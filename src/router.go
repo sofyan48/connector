@@ -1,13 +1,14 @@
 package main
 
 import (
+	"io/fs"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/gorilla/csrf"
 	"imuslab.com/zoraxy/mod/sshprox"
+	"imuslab.com/zoraxy/mod/utils"
 )
 
 /*
@@ -19,14 +20,24 @@ import (
 	If you are looking for reverse proxy handler, see Server.go in mod/dynamicproxy/
 */
 
+// webDistFolder is the build output of the admin panel, see web/README.md
+const webDistFolder = "web/dist"
+
 func FSHandler(handler http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Allow access to /script/*, /img/pubic/* and /login.html without authentication
-		if strings.HasPrefix(r.URL.Path, "/script/") ||
-			strings.HasPrefix(r.URL.Path, "/img/public/") ||
-			r.URL.Path == "/login.html" ||
-			r.URL.Path == "/reset.html" ||
-			r.URL.Path == "/favicon.png" {
+		// The admin panel (source in web/app). It has its own login page, so it is public.
+		// The data comes from the APIs, which require a login.
+		if r.URL.Path == "/" {
+			handleAdminPanel(w, r)
+			return
+		}
+		if isOldPanelPath(r.URL.Path) {
+			http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
+			return
+		}
+
+		// Allow access to the public files without authentication
+		if isPublicFilePath(r.URL.Path) {
 			if isHTMLFilePath(r.URL.Path) {
 				handleInjectHTML(w, r, r.URL.Path)
 				return
@@ -37,7 +48,7 @@ func FSHandler(handler http.Handler) http.Handler {
 
 		// Check authentication
 		if !authAgent.CheckAuth(r) && requireAuth {
-			http.Redirect(w, r, "/login.html", http.StatusTemporaryRedirect)
+			redirectToLogin(w, r)
 			return
 		}
 
@@ -88,6 +99,63 @@ func FSHandler(handler http.Handler) http.Handler {
 	})
 }
 
+// redirectToLogin sends a client without a session to the admin panel, which shows its login page
+func redirectToLogin(w http.ResponseWriter, r *http.Request) {
+	http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
+}
+
+// isOldPanelPath reports if the path was a page of the admin panel before it became a single page,
+// so that bookmarks keep working
+func isOldPanelPath(requestPath string) bool {
+	switch requestPath {
+	case "/index.html", "/login.html", "/reset.html":
+		return true
+	}
+	return false
+}
+
+// webFiles returns the admin panel and the other static files, as built by "make web"
+func webFiles() fs.FS {
+	if *development_build && utils.FileExists(webDistFolder) {
+		return os.DirFS(webDistFolder)
+	}
+	files, err := fs.Sub(webres, webDistFolder)
+	if err != nil {
+		panic("Failed to open the embedded resources: " + err.Error())
+	}
+	return files
+}
+
+// handleAdminPanel serves the page of the admin panel
+func handleAdminPanel(w http.ResponseWriter, r *http.Request) {
+	if !adminPanelExists() {
+		http.Error(w, "The admin panel is not part of this build. Run \"make build\" in src/ to build Zoraxy with it.", http.StatusServiceUnavailable)
+		return
+	}
+	handleInjectHTML(w, r, "/")
+}
+
+func adminPanelExists() bool {
+	_, err := fs.Stat(webFiles(), "index.html")
+	return err == nil
+}
+
+// isPublicFilePath reports if a file can be loaded without authentication:
+// /assets/*, /script/*, /img/public/* and /favicon.png
+func isPublicFilePath(requestPath string) bool {
+	//Encoded dots (%2e%2e) are not resolved by the mux, so "/script/../index.html" can end up here
+	for _, segment := range strings.Split(requestPath, "/") {
+		if segment == ".." {
+			return false
+		}
+	}
+
+	return strings.HasPrefix(requestPath, "/script/") ||
+		strings.HasPrefix(requestPath, "/img/public/") ||
+		strings.HasPrefix(requestPath, "/assets/") ||
+		requestPath == "/favicon.png"
+}
+
 func isHTMLFilePath(requestURI string) bool {
 	return strings.HasSuffix(requestURI, ".html") || strings.HasSuffix(requestURI, "/")
 }
@@ -95,29 +163,14 @@ func isHTMLFilePath(requestURI string) bool {
 // Serve the html file with template token injected
 func handleInjectHTML(w http.ResponseWriter, r *http.Request, relativeFilepath string) {
 	// Read the HTML file
-	var content []byte
-	var err error
-	if len(relativeFilepath) > 0 && relativeFilepath[len(relativeFilepath)-1:] == "/" {
+	if strings.HasSuffix(relativeFilepath, "/") {
 		relativeFilepath = relativeFilepath + "index.html"
 	}
-	if *development_build {
-		//Load from disk
-		targetFilePath := strings.ReplaceAll(filepath.Join("web/", relativeFilepath), "\\", "/")
-		content, err = os.ReadFile(targetFilePath)
-		if err != nil {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
-	} else {
-		//Load from embedded fs, require trimming off the prefix slash for relative path
-		relativeFilepath = strings.TrimPrefix(relativeFilepath, "/")
-		relativeFilepath = filepath.ToSlash(filepath.Join("web/", relativeFilepath))
-		content, err = webres.ReadFile(relativeFilepath)
-		if err != nil {
-			SystemWideLogger.Println("Load embedded web file failed: ", err)
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
+	content, err := fs.ReadFile(webFiles(), strings.TrimPrefix(relativeFilepath, "/"))
+	if err != nil {
+		SystemWideLogger.Println("Load web file failed: ", err)
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		return
 	}
 
 	// Convert the file content to a string

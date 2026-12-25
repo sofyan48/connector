@@ -215,6 +215,16 @@ func handleListBlacklisted(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if bltype == "ip" && sendPageOf(w, r, func() []string {
+		ips := rule.GetAllBlacklistedIp()
+		sortByAddress(ips, func(ip string) string { return ip })
+		return ips
+	}, func(query utils.PageQuery, ip string) bool {
+		return query.Matches(ip)
+	}) {
+		return
+	}
+
 	resulst := []string{}
 	switch bltype {
 	case "country":
@@ -404,6 +414,16 @@ func handleListWhitelisted(w http.ResponseWriter, r *http.Request) {
 	rule, err := accessController.GetAccessRuleByID(ruleID)
 	if err != nil {
 		utils.SendErrorResponse(w, err.Error())
+		return
+	}
+
+	if bltype == "ip" && sendPageOf(w, r, func() []*access.WhitelistEntry {
+		entries := rule.GetAllWhitelistedIp()
+		sortByAddress(entries, func(entry *access.WhitelistEntry) string { return entry.IP })
+		return entries
+	}, func(query utils.PageQuery, entry *access.WhitelistEntry) bool {
+		return query.Matches(entry.IP, entry.Comment)
+	}) {
 		return
 	}
 
@@ -636,6 +656,12 @@ func handleWhitelistTrustProxy(w http.ResponseWriter, r *http.Request) {
 // List all trusted proxies
 func handleListTrustedProxies(w http.ResponseWriter, r *http.Request) {
 	proxies := accessController.ListTrustedProxies()
+	sortByAddress(proxies, func(proxy access.TrustedProxy) string { return proxy.IP })
+	if sendPageOf(w, r, func() []access.TrustedProxy { return proxies }, func(query utils.PageQuery, proxy access.TrustedProxy) bool {
+		return query.Matches(proxy.IP, proxy.Desc)
+	}) {
+		return
+	}
 	js, _ := json.Marshal(proxies)
 	utils.SendJSONResponse(w, string(js))
 }
@@ -827,38 +853,78 @@ func handleResetDefaultTrustedProxies(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONResponse(w, string(js))
 }
 
-// List all quick ban ip address
+// List the clients of today by their number of requests. With a page parameter, clients are returned
+// one page at a time. These parameters then also apply:
+// min: only clients with at least this many requests
+// id: access rule whose blacklist is used for Banned, the default rule if not set
 func handleListQuickBan(w http.ResponseWriter, r *http.Request) {
 	currentSummary := statisticCollector.GetCurrentDailySummary()
 	type quickBanEntry struct {
 		IpAddr      string
 		Count       int
 		CountryCode string
+		Banned      bool `json:",omitempty"` //Only set on paged results
 	}
+	query, paged, err := utils.ParsePageQuery(r)
+	if err != nil {
+		utils.SendErrorResponse(w, err.Error())
+		return
+	}
+
 	result := []quickBanEntry{}
 	currentSummary.RequestClientIp.Range(func(key, value interface{}) bool {
 		ip := key.(string)
 		count := value.(int)
-		thisEntry := quickBanEntry{
+		result = append(result, quickBanEntry{
 			IpAddr: ip,
 			Count:  count,
-		}
-
-		//Get the country code
-		geoinfo, err := geodbStore.ResolveCountryCodeFromIP(ip)
-		if err == nil {
-			thisEntry.CountryCode = geoinfo.CountryIsoCode
-		}
-
-		result = append(result, thisEntry)
+		})
 		return true
 	})
 
 	//Sort result based on count
 	sort.Slice(result, func(i, j int) bool {
-		return result[i].Count > result[j].Count
+		if result[i].Count != result[j].Count {
+			return result[i].Count > result[j].Count
+		}
+		return result[i].IpAddr < result[j].IpAddr
 	})
 
+	addCountryCodes := func(entries []quickBanEntry) {
+		for i := range entries {
+			geoinfo, err := geodbStore.ResolveCountryCodeFromIP(entries[i].IpAddr)
+			if err == nil {
+				entries[i].CountryCode = geoinfo.CountryIsoCode
+			}
+		}
+	}
+
+	if paged {
+		ruleID, err := utils.GetPara(r, "id")
+		if err != nil {
+			ruleID = "default"
+		}
+		rule, err := accessController.GetAccessRuleByID(ruleID)
+		if err != nil {
+			utils.SendErrorResponse(w, err.Error())
+			return
+		}
+		minCount, _ := utils.PostInt(r, "min")
+
+		page := utils.Paginate(result, query, func(entry quickBanEntry) bool {
+			return entry.Count >= minCount && query.Matches(entry.IpAddr)
+		})
+		addCountryCodes(page.Items)
+		banned := rule.GetAllBlacklistedIp()
+		for i := range page.Items {
+			page.Items[i].Banned = utils.StringInArray(banned, page.Items[i].IpAddr)
+		}
+		js, _ := json.Marshal(page)
+		utils.SendJSONResponse(w, string(js))
+		return
+	}
+
+	addCountryCodes(result)
 	js, _ := json.Marshal(result)
 	utils.SendJSONResponse(w, string(js))
 }

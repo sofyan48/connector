@@ -3,8 +3,10 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"sort"
 	"strconv"
 
+	"imuslab.com/zoraxy/mod/dynamicproxy/redirection"
 	"imuslab.com/zoraxy/mod/utils"
 )
 
@@ -18,6 +20,12 @@ import (
 // Handle request for listing all stored redirection rules
 func handleListRedirectionRules(w http.ResponseWriter, r *http.Request) {
 	rules := redirectTable.GetAllRedirectRules()
+	sort.Slice(rules, func(i, j int) bool { return rules[i].RedirectURL < rules[j].RedirectURL })
+	if sendPageOf(w, r, func() []*redirection.RedirectRule { return rules }, func(query utils.PageQuery, rule *redirection.RedirectRule) bool {
+		return query.Matches(rule.RedirectURL, rule.TargetURL)
+	}) {
+		return
+	}
 	js, _ := json.Marshal(rules)
 	utils.SendJSONResponse(w, string(js))
 }

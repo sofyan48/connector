@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"net/http"
 	"net/http/pprof"
 
@@ -198,6 +197,7 @@ func RegisterAccessRuleAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/whitelist/trustProxy", handleWhitelistTrustProxy)
 	/* Scan Protection */
 	authRouter.HandleFunc("/api/scanprotect/get", HandleGetScanProtection)
+	authRouter.HandleFunc("/api/scanprotect/bans", HandleListScanBans)
 	authRouter.HandleFunc("/api/scanprotect/set", HandleSetScanProtection)
 	authRouter.HandleFunc("/api/scanprotect/unban", HandleUnbanScanner)
 	authRouter.HandleFunc("/api/scanprotect/ban", HandleBanScanner)
@@ -465,21 +465,10 @@ func initAPIs(targetMux *http.ServeMux) {
 	})
 
 	// Register the standard web services URLs
-	var staticWebRes http.Handler
-	webFolderExists := utils.FileExists("web")
-	if *development_build && !webFolderExists {
-		fmt.Println("Warning: Development build is enabled but 'web' folder does not exist. Falling back to embedded static resources.")
-		fmt.Println("If you are developing the web UI, please make sure to have the 'web' folder in the same directory as the executable for a better development experience with hot reload.")
+	if *development_build && !utils.FileExists(webDistFolder) {
+		fmt.Println("Warning: Development build is enabled but the '" + webDistFolder + "' folder does not exist. Falling back to embedded static resources.")
 	}
-	if *development_build && webFolderExists {
-		staticWebRes = http.FileServer(http.Dir("web/"))
-	} else {
-		subFS, err := fs.Sub(webres, "web")
-		if err != nil {
-			panic("Failed to strip 'web/' from embedded resources: " + err.Error())
-		}
-		staticWebRes = http.FileServer(http.FS(subFS))
-	}
+	staticWebRes := http.FileServer(http.FS(webFiles()))
 
 	//Add a layer of middleware for advance control
 	advHandler := FSHandler(staticWebRes)

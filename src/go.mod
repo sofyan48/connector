@@ -2,6 +2,9 @@ module imuslab.com/zoraxy
 
 go 1.26.10
 
+// Some npm packages contain Go files
+ignore ./web/node_modules
+
 require (
 	cel.dev/cel-go v0.33.5
 	github.com/armon/go-radix v1.0.0

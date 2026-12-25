@@ -120,6 +120,19 @@ func (m *Manager) HandleEditProxyConfigs(w http.ResponseWriter, r *http.Request)
 }
 
 func (m *Manager) HandleListConfigs(w http.ResponseWriter, r *http.Request) {
+	query, paged, err := utils.ParsePageQuery(r)
+	if err != nil {
+		utils.SendErrorResponse(w, err.Error())
+		return
+	}
+	if paged {
+		js, _ := json.Marshal(utils.Paginate(m.Configs, query, func(config *ProxyRelayInstance) bool {
+			return query.Matches(config.Name, config.ListeningAddress, config.ProxyTargetAddr)
+		}))
+		utils.SendJSONResponse(w, string(js))
+		return
+	}
+
 	js, _ := json.Marshal(m.Configs)
 	utils.SendJSONResponse(w, string(js))
 }

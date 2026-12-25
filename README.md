@@ -75,16 +75,18 @@ Check out our new (experimental) nginx to Zoraxy config converter!
 
 ## Build from Source
 
-Requires Go 1.23 or higher
+Requires Go 1.23 or higher, and Node.js 22.12 or higher for the admin panel
 
 ```bash
 git clone https://github.com/tobychui/zoraxy
 cd ./zoraxy/src/
 go mod tidy
-go build
+make build
 
 sudo ./zoraxy -port=:8000
 ```
+
+`make build` builds the admin panel and embeds it into the binary. A plain `go build` also works, but only includes the panel if it was built before. See [src/web/README.md](src/web/README.md).
 
 ## Usage
 

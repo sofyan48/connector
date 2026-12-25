@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { Trash2Icon } from '@lucide/vue'
+import { reactive } from 'vue'
+import ActionButton from '@/components/common/ActionButton.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import IconButton from '@/components/common/IconButton.vue'
+import Notice from '@/components/common/Notice.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import SwitchField from '@/components/common/SwitchField.vue'
+import TextField from '@/components/common/TextField.vue'
+import type { AccessToken } from '@/components/extensions/AccessTokens.vue'
+import AccessTokens, { formatTime } from '@/components/extensions/AccessTokens.vue'
+import { Badge } from '@/components/ui/badge'
+import { TableCell } from '@/components/ui/table'
+import { confirm } from '@/composables/useConfirm'
+import { useResource } from '@/composables/useResource'
+import { run } from '@/lib/action'
+import { api } from '@/lib/api'
+
+interface Connection { ID: string, Username: string, Created: number, LastUsed: number, Expires: number }
+interface McpState {
+  Settings: { Enabled: boolean, Port: number, MaskClientIPs: boolean, OAuth: { Enabled: boolean, PublicURL: string, UserIDs: string[] | null } }
+  Path: string
+  Running: boolean
+  Error: string
+  Tokens: AccessToken[] | null
+  ClientID: string
+  AuthorizeURL: string
+  Connections: Connection[] | null
+}
+const form = reactive({ enabled: false, mask: true, port: '' as number | string, oauth: false, publicURL: '', users: [] as string[] })
+const { data, error, reload } = useResource(async () => {
+  const state = await api.get<McpState>('/api/mcp/get')
+  const { Enabled, Port, MaskClientIPs, OAuth } = state.Settings
+  Object.assign(form, { enabled: Enabled, mask: MaskClientIPs, port: Port, oauth: OAuth.Enabled, publicURL: OAuth.PublicURL, users: [...OAuth.UserIDs ?? []] })
+  return state
+})
+const { data: users } = useResource(async () => await api.get<{ id: string, username: string, enable2FA: boolean }[] | null>('/api/sso/zorxauth/users/list') ?? [])
+async function save() {
+  if (await run(() => api.post('/api/mcp/set', { ...form, users: JSON.stringify(form.users) }), 'MCP settings updated')) await reload()
+}
+async function disconnect(connection: Connection) {
+  if (!await confirm({ title: `Disconnect ${connection.Username}?`, description: 'The AI client has to sign in again.', action: 'Disconnect' })) return
+  if (await run(() => api.post('/api/mcp/connection/revoke', { id: connection.ID }), 'Connection revoked')) reload()
+}
+const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 days' }, { value: '365', label: '1 year' }, { value: '0', label: 'No expiry' }]
+</script>
+
+<template>
+  <PageHeader title="MCP" description="Lets an AI client, such as a custom connector of Claude, read proxy hosts, traffic, uptime and security events. It cannot change anything.">
+    <template #badge><Badge v-if="data" :variant="data.Running ? 'success' : data.Error ? 'destructive' : 'secondary'">{{ data.Running ? 'Running' : data.Error ? 'Not running' : 'Off' }}</Badge></template>
+  </PageHeader>
+  <Notice v-if="error || data?.Error" kind="error">{{ error || data?.Error }}</Notice>
+  <SectionCard title="Settings">
+    <SwitchField v-model="form.enabled" label="Enable the MCP endpoint" />
+    <SwitchField v-model="form.mask" label="Mask client addresses" description="Only send the network of a visitor to the AI client, such as 203.0.113.0/24" />
+    <TextField v-model="form.port" type="number" min="1" max="65535" label="Port" description="Only listens on 127.0.0.1" />
+    <SwitchField v-model="form.oauth" label="Sign in with Zoraxy Auth (OAuth)" description="Users connect the AI client by signing in. Access tokens keep working." />
+    <template v-if="form.oauth">
+      <TextField v-model="form.publicURL" type="url" label="Public URL of the MCP endpoint" placeholder="https://mcp.example.com" />
+      <div class="flex flex-col gap-3">
+        <h3 class="text-sm font-medium">Users who may connect</h3>
+        <p v-if="users && !users.length" class="text-muted-foreground text-sm">No users yet. <RouterLink class="underline" to="/sso">Create one in SSO / OAuth2</RouterLink></p>
+        <SwitchField v-for="user in users" :key="user.id" :label="user.username" :description="user.enable2FA ? undefined : '2FA is off'" :model-value="form.users.includes(user.id)" @update:model-value="on => form.users = on ? [...form.users, user.id] : form.users.filter(id => id !== user.id)" />
+      </div>
+      <dl v-if="data" class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+        <dt class="font-medium">Client ID</dt><dd class="break-all"><code>{{ data.ClientID }}</code></dd>
+        <dt class="font-medium">Sign in page</dt><dd class="break-all">{{ data.AuthorizeURL || 'Not available. Enable the Zoraxy Auth gateway and set its login address first.' }}</dd>
+      </dl>
+    </template>
+    <template #footer><ActionButton :disabled="!data" :action="save">Save</ActionButton></template>
+  </SectionCard>
+  <SectionCard title="Connections" description="Users who signed in">
+    <DataTable :columns="['User', 'Connected', 'Last used', 'Expires if unused', '']" :rows="data && (data.Connections ?? [])" :row-key="row => row.ID" empty="No connection">
+      <template #default="{ row }">
+        <TableCell class="font-medium">{{ row.Username }}</TableCell>
+        <TableCell>{{ formatTime(row.Created) }}</TableCell>
+        <TableCell>{{ formatTime(row.LastUsed) }}</TableCell>
+        <TableCell>{{ formatTime(row.Expires) }}</TableCell>
+        <TableCell><IconButton :icon="Trash2Icon" label="Disconnect" destructive @click="disconnect(row)" /></TableCell>
+      </template>
+    </DataTable>
+  </SectionCard>
+  <AccessTokens path="/api/mcp" :tokens="data && (data.Tokens ?? [])" placeholder="Claude connector" :lifetimes="lifetimes" default-lifetime="90" @change="reload" />
+  <SectionCard v-if="data" title="Connect Claude">
+    <ol class="flex list-decimal flex-col gap-2 pl-5 text-sm [&_a]:underline">
+      <li><RouterLink :to="{ path: '/hosts/new', query: { target: `127.0.0.1:${data.Settings.Port}` } }">Add a host</RouterLink> for a new domain, such as mcp.example.com, with the target <code>127.0.0.1:{{ data.Settings.Port }}</code> and without TLS to the target. The domain needs a valid certificate and port 443.</li>
+      <li>Leave SSO, basic auth and CAPTCHA off for this host, as the token protects it.</li>
+      <li>Recommended: give the host its own access rule that only allows the <a href="https://platform.claude.com/docs/en/api/ip-addresses" target="_blank" rel="noopener noreferrer">outbound addresses of Anthropic</a>. All users of Claude share them, so the token is still needed.</li>
+      <li>Add a custom connector in Claude with the URL <code>https://mcp.example.com{{ data.Path }}</code> and the request header <code>Authorization</code> with the value <code>Bearer &lt;token&gt;</code>. To sign in instead, choose OAuth and enter the client ID without a secret.</li>
+      <li>Signing in also needs a public host for the Zoraxy Auth gateway. Do not limit that one to the addresses of Anthropic, as your browser opens it.</li>
+    </ol>
+    <Notice kind="warning">Tool calls are written to the system log. Security events contain text sent by attackers, so be careful in chats with connectors that can change or send something.</Notice>
+  </SectionCard>
+</template>

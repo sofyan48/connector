@@ -321,7 +321,12 @@ func (p *Protector) Bans() []Ban {
 			bans = append(bans, ban)
 		}
 	}
-	sort.Slice(bans, func(i, j int) bool { return bans[i].Expires.After(bans[j].Expires) })
+	sort.Slice(bans, func(i, j int) bool {
+		if !bans[i].Expires.Equal(bans[j].Expires) {
+			return bans[i].Expires.After(bans[j].Expires)
+		}
+		return bans[i].Source < bans[j].Source
+	})
 	return bans
 }
 

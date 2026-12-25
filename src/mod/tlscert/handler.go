@@ -251,14 +251,21 @@ func (m *Manager) HandleListDomains(w http.ResponseWriter, r *http.Request) {
 
 // Return a list of domains where the certificates covers
 func (m *Manager) HandleListCertificate(w http.ResponseWriter, r *http.Request) {
+	query, paged, err := utils.ParsePageQuery(r)
+	if err != nil {
+		utils.SendErrorResponse(w, err.Error())
+		return
+	}
+
 	filenames, err := m.ListCertDomains()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
+	// Pages always have the details of the certificates
 	showDate, _ := utils.GetBool(r, "date")
-	if showDate {
+	if showDate || paged {
 		type CertInfo struct {
 			Domain           string // Domain name of the certificate
 			Filename         string // Filename that stores the certificate
@@ -335,10 +342,19 @@ func (m *Manager) HandleListCertificate(w http.ResponseWriter, r *http.Request) 
 		sort.Slice(results, func(i, j int) bool {
 			date1, _ := time.Parse("2006-01-02 15:04:05", results[i].ExpireDate)
 			date2, _ := time.Parse("2006-01-02 15:04:05", results[j].ExpireDate)
-			return date1.Before(date2)
+			if !date1.Equal(date2) {
+				return date1.Before(date2)
+			}
+			return results[i].Filename < results[j].Filename
 		})
 
-		js, _ := json.Marshal(results)
+		var response any = results
+		if paged {
+			response = utils.Paginate(results, query, func(cert *CertInfo) bool {
+				return query.Matches(cert.Filename, cert.Domain)
+			})
+		}
+		js, _ := json.Marshal(response)
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(js)
 		return

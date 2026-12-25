@@ -1900,6 +1900,8 @@ func ReverseProxyListTags(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONResponse(w, string(js))
 }
 
+// List the root or all hosts. With a page parameter, hosts are returned one page at a time,
+// optionally filtered by search and tag. See pagedlist.go
 func ReverseProxyList(w http.ResponseWriter, r *http.Request) {
 	eptype, err := utils.PostPara(r, "type") //Support root and host
 	if err != nil {
@@ -1908,27 +1910,29 @@ func ReverseProxyList(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if eptype == "host" {
-		results := []*dynamicproxy.ProxyEndpoint{}
+		query, paged, err := utils.ParsePageQuery(r)
+		if err != nil {
+			utils.SendErrorResponse(w, err.Error())
+			return
+		}
+
+		hosts := []*dynamicproxy.ProxyEndpoint{}
 		dynamicProxyRouter.ProxyEndpoints.Range(func(key, value interface{}) bool {
-			thisEndpoint := dynamicproxy.CopyEndpoint(value.(*dynamicproxy.ProxyEndpoint))
-			//Clear the auth passwords before showing to front-end
-			cleanedCredentials := []*dynamicproxy.BasicAuthCredentials{}
-			for _, user := range thisEndpoint.AuthenticationProvider.BasicAuthCredentials {
-				cleanedCredentials = append(cleanedCredentials, &dynamicproxy.BasicAuthCredentials{
-					Username:     user.Username,
-					PasswordHash: "",
-				})
-			}
-			thisEndpoint.AuthenticationProvider.BasicAuthCredentials = cleanedCredentials
-			results = append(results, thisEndpoint)
+			hosts = append(hosts, value.(*dynamicproxy.ProxyEndpoint))
 			return true
 		})
 
-		sort.Slice(results, func(i, j int) bool {
-			return results[i].RootOrMatchingDomain < results[j].RootOrMatchingDomain
-		})
+		if paged {
+			tag, _ := utils.PostPara(r, "tag")
+			result := paginateHosts(hosts, query, tag)
+			result.Items = copyHostsWithoutPasswords(result.Items)
+			js, _ := json.Marshal(result)
+			utils.SendJSONResponse(w, string(js))
+			return
+		}
 
-		js, _ := json.Marshal(results)
+		sortHosts(hosts)
+		js, _ := json.Marshal(copyHostsWithoutPasswords(hosts))
 		utils.SendJSONResponse(w, string(js))
 	} else if eptype == "root" {
 		js, _ := json.Marshal(dynamicProxyRouter.Root)

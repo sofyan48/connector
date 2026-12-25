@@ -5,13 +5,22 @@ os = $(word 1, $(temp))
 arch = $(word 2, $(temp))
 
 #all:  web.tar.gz $(PLATFORMS) fixwindows zoraxy_file_checksum.sha1
-all:  clear_old $(PLATFORMS) fixwindows
+all:  clear_old web $(PLATFORMS) fixwindows
 
 binary: $(PLATFORMS)
 
-hash: zoraxy_file_checksum.sha1
+# Build the admin panel, then Zoraxy for this computer with the panel embedded into the binary
+build: web
+	go build
 
-web: web.tar.gz
+# Build the admin panel (web/app) into web/dist. Requires Node.js.
+# go build embeds that folder. Without this step, the binary has no admin panel.
+web:
+	cd web && npm ci && npm run build
+
+.PHONY: build web
+
+hash: zoraxy_file_checksum.sha1
 
 clean: 
 	rm -f zoraxy_*_*
@@ -39,7 +48,7 @@ web.tar.gz:
 	-mkdir ./dist/
 
 	@echo "Moving subfolders to build folder"
-	-cp -r ./web ./dist/web/
+	-cp -r ./web/dist ./dist/web/
 	-cp -r ./system ./dist/system/
 
 	@ echo "Remove sensitive information"

@@ -121,7 +121,7 @@ var (
 
 	/* Maintaince & Development Function Flags */
 	geoDbUpdate       = flag.Bool("update_geoip", false, "Download the latest GeoIP data and exit")
-	development_build = flag.Bool("dev", false, "Use external web folder for UI development and enable verbose logging")
+	development_build = flag.Bool("dev", false, "Use external web/dist folder for UI development and enable verbose logging")
 	reset_account     = flag.Bool("reset_ac", false, "Reset admin account username and password to default and exit")
 )
 
@@ -156,7 +156,7 @@ var (
 	/*
 		Binary Embedding File System
 	*/
-	//go:embed web/*
+	//go:embed all:web/dist
 	webres embed.FS
 
 	/*

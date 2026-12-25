@@ -3,7 +3,8 @@ FROM docker.io/golang:1.27.3-alpine3.24 AS build-zoraxy
 RUN mkdir -p /opt/zoraxy/source/ &&\
     mkdir -p /usr/local/bin/
 
-# If you build it yourself, you will need to add the src directory into the docker directory.
+# If you build it yourself, run "make web" in the src directory first, as the admin panel is embedded into
+# the binary. Then add the src directory into the docker directory.
 COPY ./src/ /opt/zoraxy/source/
 
 WORKDIR /opt/zoraxy/source/

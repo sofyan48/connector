@@ -9,7 +9,8 @@ tmp_dir = "tmp"
 # that folder when it stops.
 cmd = "cd src && go build -o ../tmp/zoraxy ."
 # Zoraxy runs in src/, where it keeps its data (conf, sys.db, log) and, with -dev,
-# reads the admin panel from src/web. Changes there only need a refresh of the browser.
+# reads the admin panel from src/web/dist. Build it first with "make web" in src/, or run
+# "npm run dev" in src/web/ to see changes at once.
 # air warns that build.bin is deprecated, but its replacement cannot change the folder.
 full_bin = "cd src && exec ../tmp/zoraxy -dev -mdns=false"
 include_dir = ["src"]

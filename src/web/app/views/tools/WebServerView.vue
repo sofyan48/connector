@@ -1,0 +1,90 @@
+<script setup lang="ts">
+import { reactive } from 'vue'
+import ActionButton from '@/components/common/ActionButton.vue'
+import Notice from '@/components/common/Notice.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import SwitchField from '@/components/common/SwitchField.vue'
+import TextField from '@/components/common/TextField.vue'
+import { Badge } from '@/components/ui/badge'
+import { confirm } from '@/composables/useConfirm'
+import { useResource } from '@/composables/useResource'
+import { run } from '@/lib/action'
+import type { Params } from '@/lib/api'
+import { api } from '@/lib/api'
+
+interface Status {
+  ListeningPort: number
+  EnableDirectoryListing: boolean
+  WebRoot: string
+  Running: boolean
+  DisableListenToAllInterface: boolean
+  EnableWebDAV: boolean
+  WebDAVPort: number
+  WebDAVRunning: boolean
+  UseCustomCredentials: boolean
+  CustomCredentialsUsername: string
+}
+const form = reactive({ port: '' as number | string, davPort: '' as number | string, username: '', password: '' })
+const { data, error, reload } = useResource(async () => {
+  const status = await api.get<Status>('/api/webserv/status')
+  Object.assign(form, { port: status.ListeningPort, davPort: status.WebDAVPort, username: status.CustomCredentialsUsername, password: '' })
+  return status
+})
+/** Change something, then show the state that Zoraxy reports */
+async function change(path: string, params: Params, success: string) {
+  await run(() => api.post(`/api/webserv/${path}`, params), success)
+  await reload()
+}
+const toggle = (on: boolean | undefined) => change(on ? 'start' : 'stop', {}, on ? 'Static web server started' : 'Static web server stopped')
+const toggleDav = (on: boolean | undefined) => change(on ? 'webdav/start' : 'webdav/stop', {}, on ? 'WebDAV server started' : 'WebDAV server stopped')
+async function savePort() {
+  const status = await api.get<{ Option?: { Port: number } }>('/api/proxy/status').catch(() => undefined)
+  if (status?.Option?.Port === Number(form.port) && !await confirm({ title: 'Use the port of the proxy?', description: `The proxy already listens on port ${form.port}, so one of them may not start.`, action: 'Use this port' })) return
+  await change('setPort', { port: form.port }, 'Port updated')
+}
+async function saveCredentials() {
+  if (form.username.length < 3 || form.username.length > 32) return run(async () => { throw new Error('The username needs 3 to 32 characters') })
+  if (form.password.length < 8) return run(async () => { throw new Error('The password needs at least 8 characters') })
+  await change('webdav/setCustomCredentials', { username: form.username, password: form.password }, 'Credentials updated')
+}
+</script>
+
+<template>
+  <PageHeader title="Static web server" description="Serves HTML, CSS and other files from a folder of this server" />
+  <Notice v-if="error" kind="error">{{ error }}</Notice>
+  <template v-if="data">
+    <div class="grid items-start gap-4 *:min-w-0 xl:grid-cols-2">
+      <SectionCard title="Web server">
+        <template #action><Badge :variant="data.Running ? 'success' : 'secondary'">{{ data.Running ? `Running on port ${data.ListeningPort}` : 'Stopped' }}</Badge></template>
+        <SwitchField :model-value="data.Running" label="Enable the static web server" @update:model-value="toggle" />
+        <SwitchField :model-value="data.EnableDirectoryListing" label="Directory listing" description="List the files of folders without an index file" @update:model-value="on => change('setDirList', { enable: on }, 'Directory listing updated')" />
+        <SwitchField :model-value="!data.DisableListenToAllInterface" label="Listen on all interfaces" description="When off, only this server and your proxy hosts can reach it" @update:model-value="on => change('disableListenAllInterface', { disable: !on }, 'Interfaces updated')" />
+        <TextField :model-value="`${data.WebRoot}/html/`" label="Document root" readonly description="Only changes with the -webserv startup flag of Zoraxy, for security" />
+        <TextField v-model="form.port" type="number" min="1" max="65535" label="Port">Use <code>http://127.0.0.1:{{ data.ListeningPort }}</code> as target of a host to publish it. Opening the port to the internet is not recommended.</TextField>
+        <template #footer><ActionButton :action="savePort">Save port</ActionButton></template>
+      </SectionCard>
+      <SectionCard title="WebDAV" description="Manage the files of the web server with a WebDAV client. Only listens on 127.0.0.1.">
+        <template #action><Badge :variant="data.WebDAVRunning ? 'success' : 'secondary'">{{ data.WebDAVRunning ? `Running on port ${data.WebDAVPort}` : 'Stopped' }}</Badge></template>
+        <SwitchField :model-value="data.EnableWebDAV" label="Enable the WebDAV server" @update:model-value="toggleDav" />
+        <TextField v-model="form.davPort" type="number" min="1" max="65535" label="Port" />
+        <SwitchField :model-value="data.UseCustomCredentials" label="Custom credentials" description="Instead of the admin account of Zoraxy" @update:model-value="on => change('webdav/setUseCustomCredentials', { enable: on }, on ? 'Custom credentials enabled. Set the username and password now.' : 'WebDAV uses the admin account')" />
+        <template v-if="data.UseCustomCredentials">
+          <TextField v-model="form.username" label="Username" maxlength="32" autocomplete="off" />
+          <TextField v-model="form.password" type="password" label="New password" placeholder="At least 8 characters" autocomplete="new-password" />
+          <div><ActionButton variant="outline" :action="saveCredentials">Save credentials</ActionButton></div>
+        </template>
+        <template #footer><ActionButton :action="() => change('webdav/setPort', { port: form.davPort }, 'WebDAV port updated')">Save port</ActionButton></template>
+      </SectionCard>
+    </div>
+    <SectionCard title="Connect to WebDAV" description="The server shares the whole www folder: html has your files, templates has the pages of Zoraxy.">
+      <ol class="flex list-decimal flex-col gap-3 pl-5 text-sm">
+        <li><RouterLink class="underline" :to="{ path: '/hosts/new', query: { target: `127.0.0.1:${data.WebDAVPort}` } }">Add a host</RouterLink>, such as webdav.example.com, with the target 127.0.0.1:{{ data.WebDAVPort }}. Use HTTPS, as clients send the password.</li>
+        <li><strong>Windows:</strong> use WinSCP, or map the network drive <code>\\webdav.example.com@SSL\</code> in File Explorer.</li>
+        <li><strong>macOS:</strong> press Cmd + K in Finder and enter <code>https://webdav.example.com</code>.</li>
+        <li><strong>Linux:</strong> connect with your file manager, or run <code>mount -t davfs https://webdav.example.com /mnt/webdav</code>.</li>
+        <li>Log in with {{ data.UseCustomCredentials ? 'the custom credentials' : 'your Zoraxy admin account' }}.</li>
+      </ol>
+    </SectionCard>
+  </template>
+</template>
