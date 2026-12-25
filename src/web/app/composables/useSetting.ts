@@ -11,7 +11,7 @@ export interface Setting<T> {
 }
 
 /**
- * A setting that Zoraxy reads with GET and changes with POST on the same path.
+ * A setting that Connector reads with GET and changes with POST on the same path.
  * Assigning `value` saves it at once, and restores the old value when that fails.
  */
 export function useSetting(path: string, param: string, initial: boolean, saved?: string): Setting<boolean>

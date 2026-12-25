@@ -41,7 +41,7 @@ function submit() {
     : change(() => api.post('/api/trustedproxy/add', { ip, desc }), 'Trusted proxy added')
 }
 async function remove(proxy: Proxy) {
-  if (await confirm({ title: `Remove ${proxy.IP}?`, description: 'Zoraxy ignores the forwarded headers of this address from then on.', action: 'Remove' }))
+  if (await confirm({ title: `Remove ${proxy.IP}?`, description: 'Connector ignores the forwarded headers of this address from then on.', action: 'Remove' }))
     await change(() => api.post('/api/trustedproxy/remove', { ip: proxy.IP }), 'Trusted proxy removed')
 }
 
@@ -65,7 +65,7 @@ async function reset() {
 </script>
 
 <template>
-  <PageHeader title="Trusted Proxy" description="Addresses of proxies in front of Zoraxy, such as a CDN. For requests from them, the client address is read from headers such as X-Forwarded-For. Only add proxies you control or trust.">
+  <PageHeader title="Trusted Proxy" description="Addresses of proxies in front of Connector, such as a CDN. For requests from them, the client address is read from headers such as X-Forwarded-For. Only add proxies you control or trust.">
     <Button v-if="!textMode" @click="edit()"><PlusIcon data-icon="inline-start" /> Add proxy</Button>
   </PageHeader>
   <SectionCard title="Trusted proxies" :description="textMode ? 'One entry per line: address or CIDR, description. Lines that start with # are ignored.' : undefined">

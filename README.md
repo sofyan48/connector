@@ -1,6 +1,4 @@
-![](./img/title.png)
-
-# Zoraxy
+# Connector
 
 A general purpose HTTP reverse proxy and forwarding tool. Now written in Go!
 
@@ -51,79 +49,63 @@ A general purpose HTTP reverse proxy and forwarding tool. Now written in Go!
   - Dark Theme Mode
 
 > [!NOTE]
-> The features under "Security", the alerts, the Domain API and the MCP endpoint are additions of [this fork](https://github.com/sofyan48/zoraxy). The downloads below are the official releases and do not include them, build this repository from source instead.
+> Connector is a modified version of [Zoraxy](https://github.com/tobychui/zoraxy) by tobychui and its contributors, changed by sofyan48 since December 2026. It is an independent project, not affiliated with or supported by the authors of Zoraxy. See [License](#license).
+>
+> The features under "Security", the alerts, the Domain API and the MCP endpoint are additions of Connector.
 
-## Downloads
+## Installation
 
-[Windows](https://github.com/tobychui/zoraxy/releases/latest/download/zoraxy_windows_amd64.exe)
-/ [Linux (amd64)](https://github.com/tobychui/zoraxy/releases/latest/download/zoraxy_linux_amd64)
-/ [Linux (arm64)](https://github.com/tobychui/zoraxy/releases/latest/download/zoraxy_linux_arm64)
-
-For other systems or architectures, please see [Releases](https://github.com/tobychui/zoraxy/releases/latest/) 
-
-## Getting Started
-
-[Installing Zoraxy Reverse Proxy: Your Gateway to Efficient Web Routing](https://geekscircuit.com/installing-zoraxy-reverse-proxy-your-gateway-to-efficient-web-routing/)
-
-Thank you for the well written and easy to follow tutorial by Reddit user [itsvmn](https://www.reddit.com/user/itsvmn/)! 
-If you have no background in setting up reverse proxy or web routing, you should check this out before you start setting up your Zoraxy. 
-
-### Switching from Nginx / NPM? 
-Check out our new (experimental) nginx to Zoraxy config converter!
-
-[Launch Config Converter](https://zoraxy.aroz.org/nginx2zoraxy.html)
+Use the [Docker image](docker/README.md) or build it from source.
 
 ## Build from Source
 
 Requires Go 1.23 or higher, and Node.js 22.12 or higher for the admin panel
 
 ```bash
-git clone https://github.com/tobychui/zoraxy
-cd ./zoraxy/src/
+git clone https://github.com/sofyan48/zoraxy connector
+cd ./connector/src/
 go mod tidy
 make build
 
-sudo ./zoraxy -port=:8000
+sudo ./connector -port=:8000
 ```
 
 `make build` builds the admin panel and embeds it into the binary. A plain `go build` also works, but only includes the panel if it was built before. See [src/web/README.md](src/web/README.md).
 
 ## Usage
 
-Zoraxy provides basic authentication system for standalone mode. To use it in standalone mode, follow the instructions below for your desired deployment platform.
+Connector provides basic authentication system for standalone mode. To use it in standalone mode, follow the instructions below for your desired deployment platform.
 
 ### Standalone Mode
 
-Standalone mode is the default mode for Zoraxy. This allows a single account to manage your reverse proxy server just like a basic home router. This mode is suitable for new owners to homelabs or makers starting growing their web services into multiple servers. A full "Getting Started" guide can be found [here](https://github.com/tobychui/zoraxy/wiki/Getting-Started).
+Standalone mode is the default mode for Connector. This allows a single account to manage your reverse proxy server just like a basic home router. This mode is suitable for new owners to homelabs or makers starting growing their web services into multiple servers. The wiki of Zoraxy has a full [Getting Started guide](https://github.com/tobychui/zoraxy/wiki/Getting-Started).
 
 #### Linux
 
 ```bash
-sudo ./zoraxy -port=:8000
+sudo ./connector -port=:8000
 ```
-
-Community-maintained `.deb` and `.rpm` packages of the official binaries, with a systemd service, are available at [fdefilippo/zoraxy-linux-packages](https://github.com/fdefilippo/zoraxy-linux-packages).
 
 #### Windows
 
-Download the binary executable and double click the binary file to start it.
+Build the binary executable and double click the binary file to start it.
 
 #### Raspberry Pi
 
-The installation method is same as Linux. If you are using a Raspberry Pi 4 or newer models, pick the arm64 release. For older version of Pis, use the arm (armv6) version instead.
+The installation method is same as Linux. If you are using a Raspberry Pi 4 or newer models, build for arm64. For older version of Pis, build for arm (armv6) instead.
 
 #### Other ARM SBCs or Android phone with Termux
 
-The installation method is same as Linux. For other ARM SBCs, please refer to your SBC's CPU architecture and pick the one that is suitable for your device. 
+The installation method is same as Linux. For other ARM SBCs, please refer to your SBC's CPU architecture and build for the one that is suitable for your device. 
 
 #### Docker
 
-See the [/docker](https://github.com/tobychui/zoraxy/tree/main/docker) folder for more details.
+See the [/docker](docker) folder for more details.
 
 ### Start Parameters
 
 ```
-Usage of zoraxy:
+Usage of connector:
   -acmetestmode
         Run ACME in test/staging mode
   -autorenew int
@@ -143,7 +125,7 @@ Usage of zoraxy:
   -dev
         Use external web folder for UI development
   -docker
-        Run Zoraxy in docker compatibility mode
+        Run Connector in docker compatibility mode
   -earlyrenew int
         Number of days to early renew a soon expiring certificate (days) (default 30)
   -enablelog
@@ -157,7 +139,7 @@ Usage of zoraxy:
   -mdns
         Enable mDNS scanner and transponder (default true)
   -mdnsname string
-        mDNS name, leave empty to use default (zoraxy_{node-uuid}.local)
+        mDNS name, leave empty to use default (connector_{node-uuid}.local)
   -noauth
         Disable authentication for management interface
   -plugin string
@@ -182,14 +164,14 @@ Usage of zoraxy:
 
 ### External Permission Management Mode
 
-If you already have an upstream reverse proxy server in place with permission management, you can use Zoraxy in noauth mode. To enable noauth mode, start Zoraxy with the following flag:
+If you already have an upstream reverse proxy server in place with permission management, you can use Connector in noauth mode. To enable noauth mode, start Connector with the following flag:
 
 ```bash
-./zoraxy -noauth=true
+./connector -noauth=true
 ```
 
 > [!WARNING]
-> For security reasons, you should only enable no-auth if you are running Zoraxy in a trusted environment or with another authentication management proxy in front.*
+> For security reasons, you should only enable no-auth if you are running Connector in a trusted environment or with another authentication management proxy in front.*
 
 ## Screenshots
 
@@ -197,11 +179,11 @@ If you already have an upstream reverse proxy server in place with permission ma
 
 ![](img/screenshots/2.png)
 
-More screenshots on the wikipage [Screenshots](https://github.com/tobychui/zoraxy/wiki/Screenshots)!
+The screenshots show Zoraxy, there are more in [its wiki](https://github.com/tobychui/zoraxy/wiki/Screenshots).
 
 ## FAQ
 
-There is a wikipage with [Frequently-Asked-Questions](https://github.com/tobychui/zoraxy/wiki/FAQ---Frequently-Asked-Questions)!
+The wiki of Zoraxy has a page with [Frequently-Asked-Questions](https://github.com/tobychui/zoraxy/wiki/FAQ---Frequently-Asked-Questions)!
 
 ## Global Area Network Controller
 
@@ -209,7 +191,7 @@ The ztnc plugin is maintained in a separate repository; see [ztnc](https://githu
 
 ## Alerts
 
-Zoraxy can send messages to webhooks and Telegram chats when
+Connector can send messages to webhooks and Telegram chats when
 
 - an upstream is down (not reachable or status 5xx) and when it is back online. This uses the uptime monitor, so hosts that have it turned off are not checked. That includes the hosts of the Domain API
 - a certificate could not be renewed, or expires in 14, 7, 3 or 1 days
@@ -236,7 +218,7 @@ The webhook receives a POST request with this JSON. Slack-compatible services sh
 }
 ```
 
-Alerts cannot be sent while Zoraxy or its server is down. Use a monitor on another machine to notice that.
+Alerts cannot be sent while Connector or its server is down. Use a monitor on another machine to notice that.
 
 ## Domain API
 
@@ -286,11 +268,11 @@ Send the header `Authorization: Bearer <token>` with every request.
 Errors have the form `{"error": {"code": "conflict", "message": "..."}}`. A domain that another proxy host already serves, also by a wildcard, is refused with 409.
 
 > [!WARNING]
-> Zoraxy does not check who owns a domain. Your application must do this before adding it, e.g. with a TXT record. Domains behind a CDN are not supported, because their addresses are not those of your node.
+> Connector does not check who owns a domain. Your application must do this before adding it, e.g. with a TXT record. Domains behind a CDN are not supported, because their addresses are not those of your node.
 
 ## MCP for AI Clients
 
-Zoraxy can act as an MCP server, so an AI client such as a custom connector of Claude can read the state of your node. It is off by default and cannot change anything.
+Connector can act as an MCP server, so an AI client such as a custom connector of Claude can read the state of your node. It is off by default and cannot change anything.
 
 | Tool | Returns |
 | --- | --- |
@@ -328,12 +310,12 @@ Web SSH currently only supports Linux based OSes. The following platforms are su
 Loopback web SSH connections, by default, are disabled. This means that if you are trying to connect to an address like 127.0.0.1 or localhost, the system will reject your connection for security reasons. To enable loopback for testing or development purpose, use the following flags to override the loopback checking:
 
 ```bash
-./zoraxy -sshlb=true
+./connector -sshlb=true
 ```
 
-## Community Maintained Sections
+## Community Contributions
 
-Some section of Zoraxy are contributed by our amazing community and if you have any issues regarding those sections, it would be more efficient if you can tag them directly when creating an issue report.
+These parts were contributed to Zoraxy by its community. Please report problems with Connector in [this repository](https://github.com/sofyan48/zoraxy/issues), not to them.
 
 - Forward Auth [@james-d-elliott](https://github.com/james-d-elliott)
 
@@ -345,45 +327,32 @@ Some section of Zoraxy are contributed by our amazing community and if you have 
 
 - ACME
 
-  - ACME integration (Looking for maintainer)
-
   - DNS Challenge by [@zen8841](https://github.com/zen8841)
 
 - Docker Container List by [@eyerrock](https://github.com/eyerrock)
 
 - Change Log [@Morethanevil](https://github.com/Morethanevil)
 
-### Looking for Maintainer
+## Support the Original Authors
 
-- ACME integration (Auto-renew & Zoraxy integration)
-
-- Zoraxy Auth (Build-in basic SSO feature) 
-
-- Logging (including analysis & attack prevention) Module
-
-Thank you so much for your contributions!
-
-### Notes on Security Advisories
-
-Due to recent automated / AI generated advisories, we will no longer accept security advisories directly open on Github.
-
-If you spot a secuity issue and want to create a security advisories, please contact us via Discord and provide your Github username. Then we will assign you an advisory number for filling in your advisory title. For advisories that do not have a advisory number, we will close it immediately.
-
-**Updates 2026-06-26**
-
-Due to recent floods of AI generated security advisory, Private vulnerability reporting feature of this repo is temporary closed. If you have a critical issue to report, you can reach our maintainer on Discord. 
-
-## Sponsor This Project
-
-If you like the project and want to support us, please consider a donation. You can use the links below
+Connector would not exist without Zoraxy. You can donate to its authors here:
 
 - [tobychui (Primary author)](https://paypal.me/tobychui)
 - [PassiveLemon (Docker compatibility maintainer)](https://github.com/PassiveLemon)
 
 ## License
 
-This project is open-sourced under AGPL. I open-sourced this project so everyone can check for security issues and benefit all users. **This software is intended to be free of charge. If you have acquired this software from a third-party seller, the authors of this repository bears no responsibility for any technical difficulties assistance or support.**
+Connector is free software under the [GNU Affero General Public License v3](LICENSE), like Zoraxy. It comes without any warranty.
+
+- Copyright (C) 2021-2026 tobychui and the Zoraxy contributors
+- Copyright (C) 2026 sofyan48 for the modifications since December 2026
+
+If you distribute a modified version, or let others use one over a network, you must offer them its source code under the same license. For that, change `SOURCE_URL` in [src/def.go](src/def.go) and [src/web/app/lib/source.ts](src/web/app/lib/source.ts), and the links in the HTML pages in `src/mod/`, to your own repository. [NOTICE](NOTICE) lists the parts under other licenses.
+
+### Compatibility with Zoraxy
+
+Some names stay the same on purpose, so existing setups and plugins keep working: the plugin API (`zoraxy_plugin`, `X-Zoraxy-*` headers), the header value `X-Auth-Method: zoraxy_sso`, the OAuth scope `zoraxy:read`, the folders `/opt/zoraxy/` in the Docker image and the Go module path.
 
 ### Third-Party Data
 
-Zoraxy ships with the [IP Geolocation by DB-IP](https://db-ip.com) "IP to Country Lite" database (via the [ip-location-db](https://github.com/sapics/ip-location-db) project) for country lookups, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Connector ships with the [IP Geolocation by DB-IP](https://db-ip.com) "IP to Country Lite" database (via the [ip-location-db](https://github.com/sapics/ip-location-db) project) for country lookups, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

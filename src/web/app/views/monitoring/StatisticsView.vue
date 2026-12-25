@@ -109,7 +109,7 @@ async function openEndpoints() {
     const result = await api.get<EndpointList>('/api/analytic/endpoints', { start: dates.value[0], end: dates.value[1] }, 60_000)
     endpoints.value = {
       list: { ...result, Items: (result.Items ?? []).map(({ Path, Host, Count }) => ({ Key: Path, Host, Count })) },
-      note: result.MissingDays ? `${result.MissingDays} day${result.MissingDays === 1 ? ' was' : 's were'} recorded before Zoraxy tracked the domain of endpoints and are not included.` : undefined,
+      note: result.MissingDays ? `${result.MissingDays} day${result.MissingDays === 1 ? ' was' : 's were'} recorded before Connector tracked the domain of endpoints and are not included.` : undefined,
     }
   }
   catch (e) {
@@ -139,7 +139,7 @@ const tabs = ['Overview', 'Clients', 'Visitors', 'Upstreams']
 
   <Notice v-if="error" kind="error">{{ error }}</Notice>
   <Skeleton v-else-if="!data" class="h-96" />
-  <Notice v-else-if="!data.Current.TotalRequest" title="No requests in this period">Select a longer period, or check that traffic goes through Zoraxy.</Notice>
+  <Notice v-else-if="!data.Current.TotalRequest" title="No requests in this period">Select a longer period, or check that traffic goes through Connector.</Notice>
   <template v-else>
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Card v-for="card in cards" :key="card.label" size="sm">

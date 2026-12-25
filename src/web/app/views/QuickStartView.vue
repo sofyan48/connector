@@ -21,8 +21,8 @@ const guides = computed<Guide[]>(() => [
     title: 'Basic homepage',
     text: 'Host a static website and point your domain to it',
     steps: [
-      { title: 'Point your domain to Zoraxy', text: 'Add this DNS record at your domain provider. Behind a router, use its public address and forward ports 80 and 443 to this server.', record: ['example.com', 'A', address.value ?? '93.184.215.14'] },
-      { title: 'Select what your domain shows', text: 'Select the static web server of Zoraxy, or a reverse proxy target when you already run a server such as Apache or Nginx.', to: '/default-site', link: 'Open Default Site' },
+      { title: 'Point your domain to Connector', text: 'Add this DNS record at your domain provider. Behind a router, use its public address and forward ports 80 and 443 to this server.', record: ['example.com', 'A', address.value ?? '93.184.215.14'] },
+      { title: 'Select what your domain shows', text: 'Select the static web server of Connector, or a reverse proxy target when you already run a server such as Apache or Nginx.', to: '/default-site', link: 'Open Default Site' },
       { title: 'Enable the static web server', text: 'Skip this and the next steps when you use your own web server.', to: '/web-server', link: 'Open Static Web Server' },
       { title: 'Enable WebDAV to upload files', text: 'The WebDAV server only listens on this machine, so the next step makes it reachable.', to: '/web-server', link: 'Open Static Web Server' },
       { title: 'Add a host for WebDAV', text: 'Add a DNS record for a subdomain such as webdav.example.com, then a host with it. Connect with a client such as WinSCP, Cyberduck or your file manager.', to: { path: '/hosts/new', query: { target: '127.0.0.1:5488' } }, link: 'Add host' },
@@ -47,8 +47,8 @@ const guides = computed<Guide[]>(() => [
     steps: [
       { title: 'Serve HTTPS', text: 'Set the listening port to 443 and turn on TLS. Also turn on the HTTP server on port 80 and the redirect to HTTPS, so old links keep working.', to: '/ingress', link: 'Open Ingress' },
       { title: 'Request a certificate', text: 'Enter your email address and the domains. Let\'s Encrypt is used unless you select another authority. Port 80 must be reachable, or use a DNS challenge.', to: '/acme', link: 'Open ACME' },
-      { title: 'Turn on auto renew', text: 'Free certificates only last a few months. Zoraxy can renew them before they expire.', to: '/acme', link: 'Open ACME' },
-      { title: 'Check your certificates', text: 'Zoraxy selects the matching certificate for each host. You can also upload your own ones here.', to: '/certificates', link: 'Open TLS / SSL' },
+      { title: 'Turn on auto renew', text: 'Free certificates only last a few months. Connector can renew them before they expire.', to: '/acme', link: 'Open ACME' },
+      { title: 'Check your certificates', text: 'Connector selects the matching certificate for each host. You can also upload your own ones here.', to: '/certificates', link: 'Open TLS / SSL' },
     ],
   },
   {

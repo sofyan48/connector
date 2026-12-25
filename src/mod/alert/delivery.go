@@ -62,7 +62,7 @@ func (m *Manager) Test(channelID string) (Delivery, error) {
 				Type:    TypeTest,
 				Status:  StatusInfo,
 				Title:   "Test alert",
-				Message: "Alerts of Zoraxy will be sent here.",
+				Message: "Alerts of Connector will be sent here.",
 				Time:    m.now(),
 			}}, nil), nil
 		}
@@ -181,7 +181,7 @@ func (m *Manager) post(target string, payload any) (*http.Response, error) {
 		return nil, errors.New("invalid URL")
 	}
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("User-Agent", "zoraxy-alert")
+	request.Header.Set("User-Agent", "connector-alert")
 	response, err := m.client.Do(request)
 	var urlError *url.Error
 	if errors.As(err, &urlError) {

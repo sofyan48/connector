@@ -82,7 +82,7 @@ export function formatMs(ms: number) {
   return `${ms < 10 ? ms.toFixed(1) : Math.round(ms)} ms`
 }
 
-/** The 4xx and 5xx texts are the ones that Zoraxy puts in error pages */
+/** The 4xx and 5xx texts are the ones that Connector puts in error pages */
 export const statusTexts: Record<string, string> = {
   100: 'Continue', 101: 'Switching Protocols',
   200: 'OK', 201: 'Created', 202: 'Accepted', 204: 'No Content', 206: 'Partial Content', 207: 'Multi-Status',

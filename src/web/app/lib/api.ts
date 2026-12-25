@@ -1,4 +1,4 @@
-/** An error reported by Zoraxy, or a failed request. The message can be shown to the user. */
+/** An error reported by Connector, or a failed request. The message can be shown to the user. */
 export class ApiError extends Error {
   readonly status: number
 
@@ -25,7 +25,7 @@ function getCsrfToken() {
   csrfToken ??= (async () => {
     const token = readToken(document)
     if (!token.startsWith('{{')) return token
-    // The Vite dev server does not fill in the token. It has the page of Zoraxy itself at /backend-page
+    // The Vite dev server does not fill in the token. It has the page of Connector itself at /backend-page
     const html = await (await fetch('/backend-page')).text()
     return readToken(new DOMParser().parseFromString(html, 'text/html'))
   })()
@@ -56,8 +56,8 @@ async function send(path: string, init?: RequestInit, timeout = defaultTimeout):
     response = await fetch(path, { ...init, signal: AbortSignal.timeout(timeout) })
   }
   catch (e) {
-    if (e instanceof DOMException && e.name === 'TimeoutError') throw new ApiError('Zoraxy took too long to answer', 0)
-    throw new ApiError('Zoraxy cannot be reached', 0)
+    if (e instanceof DOMException && e.name === 'TimeoutError') throw new ApiError('Connector took too long to answer', 0)
+    throw new ApiError('Connector cannot be reached', 0)
   }
 
   // Without a session, most APIs redirect to the page of this panel
@@ -83,10 +83,10 @@ async function request<T>(path: string, init?: RequestInit, timeout?: number): P
     data = text === '' ? null : JSON.parse(text)
   }
   catch {
-    throw new ApiError('Zoraxy sent an unexpected response')
+    throw new ApiError('Connector sent an unexpected response')
   }
 
-  // Zoraxy reports errors with status 200 and an "error" field
+  // Connector reports errors with status 200 and an "error" field
   if (data && typeof data === 'object' && 'error' in data) {
     throw new ApiError(String(data.error))
   }

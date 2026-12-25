@@ -15,7 +15,7 @@ import { api, withQuery } from '@/lib/api'
 import type { BrandingAsset } from './ImageCropper.vue'
 import ImageCropper from './ImageCropper.vue'
 
-/** Texts and images of the Zoraxy Auth login page */
+/** Texts and images of the Connector Auth login page */
 const base = '/api/sso/zorxauth/customization'
 const maxSize = 8 * 1024 * 1024
 const form = reactive({ brandText: '', watermarkText: '', hideWatermarkText: false, hideWatermarkIcon: false })
@@ -63,7 +63,7 @@ async function reset(asset: string, label: string) {
 <template>
   <Notice v-if="error" kind="error">{{ error }}</Notice>
   <SectionCard title="Text">
-    <TextField v-model="form.brandText" label="Brand text" maxlength="48" placeholder="Zoraxy Auth" description="In the top left corner. The default is used if empty." />
+    <TextField v-model="form.brandText" label="Brand text" maxlength="48" placeholder="Connector Auth" description="In the top left corner. The default is used if empty." />
     <TextField v-model="form.watermarkText" label="Watermark text" maxlength="48" placeholder="Authentication Gateway" description="Under the watermark icon. The default is used if empty." />
     <SwitchField v-model="form.hideWatermarkText" label="Hide the watermark text" />
     <SwitchField v-model="form.hideWatermarkIcon" label="Hide the watermark icon" />

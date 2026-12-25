@@ -1,3 +1,3 @@
 #!/bin/bash
-sudo ./zoraxy
+sudo ./connector
 

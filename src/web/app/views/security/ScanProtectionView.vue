@@ -94,7 +94,7 @@ async function unban(source: string) {
     <template #footer><ActionButton :disabled="!data" :action="save">Save</ActionButton></template>
   </SectionCard>
 
-  <SectionCard title="Banned clients" description="Bans are cleared when Zoraxy restarts.">
+  <SectionCard title="Banned clients" description="Bans are cleared when Connector restarts.">
     <template #action><Button variant="outline" size="sm" @click="bans.reload">Refresh</Button></template>
     <SearchInput v-model="bans.search" placeholder="Search banned clients" />
     <DataTable :columns="['IP address', 'Reason', 'Until', '']" :rows="bans.rows" :error="bans.error" :row-key="row => row.Source" :empty="bans.search ? 'No banned client matches your search' : 'No banned client'">

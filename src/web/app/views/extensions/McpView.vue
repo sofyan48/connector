@@ -56,7 +56,7 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
     <SwitchField v-model="form.enabled" label="Enable the MCP endpoint" />
     <SwitchField v-model="form.mask" label="Mask client addresses" description="Only send the network of a visitor to the AI client, such as 203.0.113.0/24" />
     <TextField v-model="form.port" type="number" min="1" max="65535" label="Port" description="Only listens on 127.0.0.1" />
-    <SwitchField v-model="form.oauth" label="Sign in with Zoraxy Auth (OAuth)" description="Users connect the AI client by signing in. Access tokens keep working." />
+    <SwitchField v-model="form.oauth" label="Sign in with Connector Auth (OAuth)" description="Users connect the AI client by signing in. Access tokens keep working." />
     <template v-if="form.oauth">
       <TextField v-model="form.publicURL" type="url" label="Public URL of the MCP endpoint" placeholder="https://mcp.example.com" />
       <div class="flex flex-col gap-3">
@@ -66,7 +66,7 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
       </div>
       <dl v-if="data" class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         <dt class="font-medium">Client ID</dt><dd class="break-all"><code>{{ data.ClientID }}</code></dd>
-        <dt class="font-medium">Sign in page</dt><dd class="break-all">{{ data.AuthorizeURL || 'Not available. Enable the Zoraxy Auth gateway and set its login address first.' }}</dd>
+        <dt class="font-medium">Sign in page</dt><dd class="break-all">{{ data.AuthorizeURL || 'Not available. Enable the Connector Auth gateway and set its login address first.' }}</dd>
       </dl>
     </template>
     <template #footer><ActionButton :disabled="!data" :action="save">Save</ActionButton></template>
@@ -89,7 +89,7 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
       <li>Leave SSO, basic auth and CAPTCHA off for this host, as the token protects it.</li>
       <li>Recommended: give the host its own access rule that only allows the <a href="https://platform.claude.com/docs/en/api/ip-addresses" target="_blank" rel="noopener noreferrer">outbound addresses of Anthropic</a>. All users of Claude share them, so the token is still needed.</li>
       <li>Add a custom connector in Claude with the URL <code>https://mcp.example.com{{ data.Path }}</code> and the request header <code>Authorization</code> with the value <code>Bearer &lt;token&gt;</code>. To sign in instead, choose OAuth and enter the client ID without a secret.</li>
-      <li>Signing in also needs a public host for the Zoraxy Auth gateway. Do not limit that one to the addresses of Anthropic, as your browser opens it.</li>
+      <li>Signing in also needs a public host for the Connector Auth gateway. Do not limit that one to the addresses of Anthropic, as your browser opens it.</li>
     </ol>
     <Notice kind="warning">Tool calls are written to the system log. Security events contain text sent by attackers, so be careful in chats with connectors that can change or send something.</Notice>
   </SectionCard>

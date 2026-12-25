@@ -51,7 +51,7 @@ async function remove(ca: ClientCA) {
 }
 
 const example = `# 1. Create the CA (add ca.crt here, keep ca.key private)
-openssl req -x509 -newkey rsa:4096 -nodes -keyout ca.key -out ca.crt -days 3650 -subj "/CN=My Zoraxy Client CA"
+openssl req -x509 -newkey rsa:4096 -nodes -keyout ca.key -out ca.crt -days 3650 -subj "/CN=My Connector Client CA"
 
 # 2. Create a client certificate for a device
 openssl req -newkey rsa:2048 -nodes -keyout client.key -out client.csr -subj "/CN=my-phone"
@@ -112,7 +112,7 @@ openssl pkcs12 -export -inkey client.key -in client.crt -certfile ca.crt -out cl
   </SectionCard>
 
   <FormDialog v-model:open="open" wide title="Add client CA" action="Add CA" :submit="submit">
-    <Notice kind="warning">Never add a private key here. Zoraxy only needs the public certificate of the CA.</Notice>
+    <Notice kind="warning">Never add a private key here. Connector only needs the public certificate of the CA.</Notice>
     <TextField v-model="form.name" label="Name" required maxlength="64" placeholder="Home devices CA" />
     <FileField label="Certificate file" accept=".pem,.crt,.cer" @select="async files => form.pem = await files[0]?.text() ?? ''" />
     <TextField v-model="form.pem" multiline rows="6" required label="Certificate" class="field-sizing-fixed font-mono text-xs" placeholder="-----BEGIN CERTIFICATE-----" spellcheck="false" />

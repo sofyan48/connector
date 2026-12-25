@@ -48,12 +48,14 @@ import (
 
 const (
 	/* Build Constants */
-	SYSTEM_NAME    = "Zoraxy"
+	SYSTEM_NAME    = "Connector"
 	SYSTEM_VERSION = "3.3.6"
+	SYSTEM_NOTICE  = "A modified version of Zoraxy by tobychui and contributors. Free software under the AGPLv3, without any warranty."
+	SOURCE_URL     = "https://github.com/sofyan48/zoraxy" //Where users get the source code of this version, required by the AGPL
 
 	/* System Constants */
 	WEBSERV_DEFAULT_PORT         = 5487
-	MDNS_HOSTNAME_PREFIX         = "zoraxy_" /* Follow by node UUID */
+	MDNS_HOSTNAME_PREFIX         = "connector_" /* Follow by node UUID */
 	MDNS_IDENTIFY_DEVICE_TYPE    = "Network Gateway"
 	MDNS_IDENTIFY_DOMAIN         = "zoraxy.aroz.org"
 	MDNS_IDENTIFY_VENDOR         = "imuslab.com"
@@ -74,8 +76,8 @@ var (
 	showver                    = flag.Bool("version", false, "Show version of this server")
 	allowSshLoopback           = flag.Bool("sshlb", false, "Allow loopback web ssh connection (DANGER)")
 	allowMdnsScanning          = flag.Bool("mdns", true, "Enable mDNS scanner and transponder")
-	mdnsName                   = flag.String("mdnsname", "", "mDNS name, leave empty to use default (zoraxy_{node-uuid}.local)")
-	runningInDocker            = flag.Bool("docker", false, "Run Zoraxy in docker compatibility mode")
+	mdnsName                   = flag.String("mdnsname", "", "mDNS name, leave empty to use default (connector_{node-uuid}.local)")
+	runningInDocker            = flag.Bool("docker", false, "Run Connector in docker compatibility mode")
 	enableHighSpeedGeoIPLookup = flag.Bool("fastgeoip", true, "Enable high speed geoip lookup, disable this if you are using a very small memory footprint device")
 	enableAutoUpdate           = flag.Bool("cfgupgrade", true, "Enable auto config upgrade if breaking change is detected")
 

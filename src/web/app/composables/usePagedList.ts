@@ -8,7 +8,7 @@ import { useResource } from './useResource'
 interface Page<T> { Items: T[], Total: number, Page: number, Pages: number }
 
 /**
- * A list that Zoraxy searches and sends page by page.
+ * A list that Connector searches and sends page by page.
  * A change of `params` goes back to the first page.
  */
 export function usePagedList<T>(path: string, options: {

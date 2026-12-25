@@ -1,4 +1,4 @@
-# Zoraxy admin panel
+# Connector admin panel
 
 Built with Vue 3, Tailwind CSS and [shadcn-vue](https://shadcn-vue.com).
 
@@ -20,7 +20,7 @@ make build
 
 ## Development
 
-Start Zoraxy (for example with `air` in the root of the repository), then run in this folder:
+Start Connector (for example with `air` in the root of the repository), then run in this folder:
 
 ```bash
 npm install
@@ -28,7 +28,7 @@ npm run dev
 ```
 
 Open http://localhost:5173. Requests to the API go to http://localhost:8000, set
-`ZORAXY_URL` to use another instance.
+`CONNECTOR_URL` to use another instance.
 
 ## Adding a page
 

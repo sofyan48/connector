@@ -45,7 +45,7 @@ const { data: files, error: filesError } = useResource(async () => {
   return list
 })
 
-// Zoraxy escapes the log for use in HTML, but it is shown as text here
+// Connector escapes the log for use in HTML, but it is shown as text here
 const entities: Record<string, string> = { '&lt;': '<', '&gt;': '>', '&amp;': '&', '&#34;': '"', '&#39;': '\'' }
 const unescape = (text: string) => text.replace(/&(?:lt|gt|amp|#34|#39);/g, entity => entities[entity]!)
 

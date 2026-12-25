@@ -145,7 +145,7 @@ func (m *Manager) sendDomainError(w http.ResponseWriter, err error) {
 		sendError(w, http.StatusForbidden, "limit_reached", err.Error())
 	default:
 		m.log("Request failed", err)
-		sendError(w, http.StatusInternalServerError, "internal_error", "see the system log of Zoraxy")
+		sendError(w, http.StatusInternalServerError, "internal_error", "see the system log of Connector")
 	}
 }
 

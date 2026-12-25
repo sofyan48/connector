@@ -58,12 +58,12 @@ async function save() {
       if (typeof fallback === 'number') return [key, Math.trunc(Number(value)) || fallback]
       return [key, typeof value === 'string' ? value.trim() : value]
     })))
-  }, 'Zoraxy Auth settings updated')
+  }, 'Connector Auth settings updated')
   if (done) reload()
 }
 async function clear() {
-  if (!await confirm({ title: 'Clear the Zoraxy Auth settings?', description: 'The users and group policies are kept.', action: 'Clear settings' })) return
-  if (await run(() => api.delete(`${base}/provider`), 'Zoraxy Auth settings cleared')) reload()
+  if (!await confirm({ title: 'Clear the Connector Auth settings?', description: 'The users and group policies are kept.', action: 'Clear settings' })) return
+  if (await run(() => api.delete(`${base}/provider`), 'Connector Auth settings cleared')) reload()
 }
 const headers = [
   ['X-Auth-Method', 'zoraxy_sso'],
@@ -76,7 +76,7 @@ const headers = [
 </script>
 
 <template>
-  <SectionCard title="Login gateway" description="The login page of the user system built into Zoraxy.">
+  <SectionCard title="Login gateway" description="The login page of the user system built into Connector.">
     <template #action>
       <Badge v-if="gatewayState" :variant="gatewayState.gatewayEnabled && gatewayState.isRunning ? 'success' : 'secondary'">
         {{ !gatewayState.gatewayEnabled ? 'Disabled' : gatewayState.isRunning ? `Running on port ${gatewayState.gatewayPort}` : 'Stopped' }}
@@ -91,7 +91,7 @@ const headers = [
         <li>Enable the gateway.</li>
         <li><RouterLink class="underline" :to="{ path: '/hosts/new', query: { target: `localhost:${gateway.gatewayPort}` } }">Add a host</RouterLink> for the login domain, such as auth.example.com, with the target localhost:{{ gateway.gatewayPort }}.</li>
         <li>Enter the login domain as login address below, such as https://auth.example.com.</li>
-        <li>Create users, and select Zoraxy Auth in the Security tab of your hosts.</li>
+        <li>Create users, and select Connector Auth in the Security tab of your hosts.</li>
       </ol>
       <p class="mt-3">To log out, users open <code>{{ logoutUrl }}</code> and select Logout from All Services. Add a link to it in your app.</p>
     </details>

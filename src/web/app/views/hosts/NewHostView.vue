@@ -122,7 +122,7 @@ async function create() {
   formElement.value?.querySelector('input')?.focus()
 
   if (tlsEnabled.value && !domains.some(domain => domain.includes('*'))
-    && await confirm({ title: 'Request a certificate?', description: `Zoraxy can get a certificate for ${domains.join(', ')} from your preferred CA now.`, action: 'Request certificate', destructive: false })) {
+    && await confirm({ title: 'Request a certificate?', description: `Connector can get a certificate for ${domains.join(', ')} from your preferred CA now.`, action: 'Request certificate', destructive: false })) {
     toast.info('Requesting the certificate. This can take a few minutes.')
     await run(() => requestCertificate(domains), 'Certificate installed')
   }

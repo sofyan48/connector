@@ -2,7 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import { setUnauthorizedHandler } from '@/lib/api'
 import { checkSession, session } from '@/lib/session'
 
-// Hash routes, as Zoraxy only serves files that exist
+// Hash routes, as Connector only serves files that exist
 export const router = createRouter({
   history: createWebHashHistory(),
   // A tab of the same page keeps its position
@@ -69,7 +69,7 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} | Zoraxy` : 'Zoraxy'
+  document.title = to.meta.title ? `${to.meta.title} | Connector` : 'Connector'
 })
 
 setUnauthorizedHandler(() => {

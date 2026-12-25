@@ -53,7 +53,7 @@ async function saveWaf(rules: WAFRule[]) {
 <template>
   <SectionCard title="Login" description="Who can open this host.">
     <SelectField v-model="form.authprovider" label="Authentication" :options="authMethods">
-      Forward Auth, OAuth2 and Zoraxy Auth are set up on the <RouterLink to="/sso">SSO page</RouterLink>.
+      Forward Auth, OAuth2 and Connector Auth are set up on the <RouterLink to="/sso">SSO page</RouterLink>.
     </SelectField>
     <template v-if="form.authprovider === 1">
       <h3 class="font-medium">Credentials</h3>

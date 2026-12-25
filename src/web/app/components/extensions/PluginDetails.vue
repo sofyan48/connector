@@ -50,7 +50,7 @@ const events = computed(() => Object.entries(props.spec.subscriptions_events ?? 
         <h3 class="font-medium">Permitted API endpoints</h3>
         <p v-if="!endpoints.length" class="text-muted-foreground">None</p>
         <p v-for="endpoint in endpoints" :key="endpoint.method + endpoint.endpoint" class="break-words"><code>{{ endpoint.method }} {{ endpoint.endpoint }}</code><span class="text-muted-foreground"> {{ endpoint.reason }}</span></p>
-        <p v-if="endpoints.length" class="text-muted-foreground">The plugin uses these with an API key that Zoraxy creates when the plugin starts.</p>
+        <p v-if="endpoints.length" class="text-muted-foreground">The plugin uses these with an API key that Connector creates when the plugin starts.</p>
       </section>
       <section class="flex flex-col gap-1 text-sm">
         <h3 class="font-medium">Subscribed events</h3>

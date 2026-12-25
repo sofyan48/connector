@@ -3,12 +3,12 @@ import { api } from './api'
 
 export const session = reactive({
   authenticated: false,
-  /** False when Zoraxy runs with -noauth: there is no user and nothing to log out from */
+  /** False when Connector runs with -noauth: there is no user and nothing to log out from */
   authEnabled: true,
   username: '',
 })
 
-/** Ask Zoraxy whether this browser is logged in */
+/** Ask Connector whether this browser is logged in */
 export async function checkSession() {
   if (session.authenticated) return true
   if (!(await api.get<boolean>('/api/auth/checkLogin'))) return false

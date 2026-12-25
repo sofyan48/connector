@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="/favicon.png" type="image/png">
-    <meta name="description" content="Secure authentication gateway for Zoraxy Auth.">
+    <meta name="description" content="Secure authentication gateway for Connector Auth.">
     <meta name="author" content="Zoraxy">
     <meta name="robots" content="noindex, nofollow">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -512,7 +512,7 @@
                     </form>
 
                     <div class="info-box" id="secureInfo">
-                        <p>🔒 Secured by Zoraxy Auth. This connection is encrypted end to end.</p>
+                        <p>🔒 Secured by <a href="https://github.com/sofyan48/zoraxy" target="_blank" rel="noopener">Connector Auth</a>. This connection is encrypted end to end.</p>
                     </div>
 
                     <div class="info-box warning" id="warningInfo">
@@ -771,7 +771,7 @@
         document.getElementById('username').addEventListener('input', hideError);
         document.getElementById('password').addEventListener('input', hideError);
 
-        // Password resets are handled by the Zoraxy administrator, not self-service
+        // Password resets are handled by the Connector administrator, not self-service
         document.getElementById('forgotLink').addEventListener('click', function() {
             showError('Password resets are handled by your administrator. Please contact them to regain access.');
         });

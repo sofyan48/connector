@@ -77,11 +77,11 @@ jobs:
           go-version: 'stable'
           cache-dependency-path: src/go.sum
 
-      - name: Verify dependencies (for zoraxy)
+      - name: Verify dependencies (for the main module)
         run: go mod verify
         working-directory: src
 
-      - name: Install dependencies (for zoraxy)
+      - name: Install dependencies (for the main module)
         run: go mod tidy
         working-directory: src
 

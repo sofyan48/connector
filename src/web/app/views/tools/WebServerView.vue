@@ -31,7 +31,7 @@ const { data, error, reload } = useResource(async () => {
   Object.assign(form, { port: status.ListeningPort, davPort: status.WebDAVPort, username: status.CustomCredentialsUsername, password: '' })
   return status
 })
-/** Change something, then show the state that Zoraxy reports */
+/** Change something, then show the state that Connector reports */
 async function change(path: string, params: Params, success: string) {
   await run(() => api.post(`/api/webserv/${path}`, params), success)
   await reload()
@@ -60,7 +60,7 @@ async function saveCredentials() {
         <SwitchField :model-value="data.Running" label="Enable the static web server" @update:model-value="toggle" />
         <SwitchField :model-value="data.EnableDirectoryListing" label="Directory listing" description="List the files of folders without an index file" @update:model-value="on => change('setDirList', { enable: on }, 'Directory listing updated')" />
         <SwitchField :model-value="!data.DisableListenToAllInterface" label="Listen on all interfaces" description="When off, only this server and your proxy hosts can reach it" @update:model-value="on => change('disableListenAllInterface', { disable: !on }, 'Interfaces updated')" />
-        <TextField :model-value="`${data.WebRoot}/html/`" label="Document root" readonly description="Only changes with the -webserv startup flag of Zoraxy, for security" />
+        <TextField :model-value="`${data.WebRoot}/html/`" label="Document root" readonly description="Only changes with the -webserv startup flag of Connector, for security" />
         <TextField v-model="form.port" type="number" min="1" max="65535" label="Port">Use <code>http://127.0.0.1:{{ data.ListeningPort }}</code> as target of a host to publish it. Opening the port to the internet is not recommended.</TextField>
         <template #footer><ActionButton :action="savePort">Save port</ActionButton></template>
       </SectionCard>
@@ -68,7 +68,7 @@ async function saveCredentials() {
         <template #action><Badge :variant="data.WebDAVRunning ? 'success' : 'secondary'">{{ data.WebDAVRunning ? `Running on port ${data.WebDAVPort}` : 'Stopped' }}</Badge></template>
         <SwitchField :model-value="data.EnableWebDAV" label="Enable the WebDAV server" @update:model-value="toggleDav" />
         <TextField v-model="form.davPort" type="number" min="1" max="65535" label="Port" />
-        <SwitchField :model-value="data.UseCustomCredentials" label="Custom credentials" description="Instead of the admin account of Zoraxy" @update:model-value="on => change('webdav/setUseCustomCredentials', { enable: on }, on ? 'Custom credentials enabled. Set the username and password now.' : 'WebDAV uses the admin account')" />
+        <SwitchField :model-value="data.UseCustomCredentials" label="Custom credentials" description="Instead of the admin account of Connector" @update:model-value="on => change('webdav/setUseCustomCredentials', { enable: on }, on ? 'Custom credentials enabled. Set the username and password now.' : 'WebDAV uses the admin account')" />
         <template v-if="data.UseCustomCredentials">
           <TextField v-model="form.username" label="Username" maxlength="32" autocomplete="off" />
           <TextField v-model="form.password" type="password" label="New password" placeholder="At least 8 characters" autocomplete="new-password" />
@@ -77,13 +77,13 @@ async function saveCredentials() {
         <template #footer><ActionButton :action="() => change('webdav/setPort', { port: form.davPort }, 'WebDAV port updated')">Save port</ActionButton></template>
       </SectionCard>
     </div>
-    <SectionCard title="Connect to WebDAV" description="The server shares the whole www folder: html has your files, templates has the pages of Zoraxy.">
+    <SectionCard title="Connect to WebDAV" description="The server shares the whole www folder: html has your files, templates has the pages of Connector.">
       <ol class="flex list-decimal flex-col gap-3 pl-5 text-sm">
         <li><RouterLink class="underline" :to="{ path: '/hosts/new', query: { target: `127.0.0.1:${data.WebDAVPort}` } }">Add a host</RouterLink>, such as webdav.example.com, with the target 127.0.0.1:{{ data.WebDAVPort }}. Use HTTPS, as clients send the password.</li>
         <li><strong>Windows:</strong> use WinSCP, or map the network drive <code>\\webdav.example.com@SSL\</code> in File Explorer.</li>
         <li><strong>macOS:</strong> press Cmd + K in Finder and enter <code>https://webdav.example.com</code>.</li>
         <li><strong>Linux:</strong> connect with your file manager, or run <code>mount -t davfs https://webdav.example.com /mnt/webdav</code>.</li>
-        <li>Log in with {{ data.UseCustomCredentials ? 'the custom credentials' : 'your Zoraxy admin account' }}.</li>
+        <li>Log in with {{ data.UseCustomCredentials ? 'the custom credentials' : 'your Connector admin account' }}.</li>
       </ol>
     </SectionCard>
   </template>

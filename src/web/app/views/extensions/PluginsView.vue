@@ -68,7 +68,7 @@ const saveInterval = () => run(async () => {
 </script>
 
 <template>
-  <PageHeader title="Plugins" description="Programs that add features to Zoraxy. This feature is experimental.">
+  <PageHeader title="Plugins" description="Programs that add features to Connector. This feature is experimental.">
     <Button as-child><RouterLink to="/app-store">Open App Store</RouterLink></Button>
   </PageHeader>
   <SectionCard title="Installed plugins">
@@ -103,7 +103,7 @@ const saveInterval = () => run(async () => {
   </SectionCard>
   <PluginGroups />
   <SectionCard title="For developers" description="Slows down the start of plugins and the handling of requests">
-    <SwitchField v-model="autoReload" label="Reload plugins automatically" description="When the program file of a plugin changes. Start Zoraxy with -dev=true to enable this from the start." />
+    <SwitchField v-model="autoReload" label="Reload plugins automatically" description="When the program file of a plugin changes. Start Connector with -dev=true to enable this from the start." />
     <TextField v-model="interval" type="number" min="1" max="60" label="Check interval (seconds)" />
     <template #footer><ActionButton :action="saveInterval">Save interval</ActionButton></template>
   </SectionCard>

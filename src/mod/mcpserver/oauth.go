@@ -185,7 +185,7 @@ func (o *oauthServer) serveResourceMetadata(w http.ResponseWriter, r *http.Reque
 		"authorization_servers":    []string{settings.PublicURL},
 		"scopes_supported":         []string{oauthScope},
 		"bearer_methods_supported": []string{"header"},
-		"resource_name":            "Zoraxy",
+		"resource_name":            "Connector",
 	})
 }
 
@@ -218,7 +218,7 @@ var consentPage = template.Must(template.New("consent").Parse(`<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}} - Zoraxy</title>
+<title>{{.Title}} - Connector</title>
 <style>
 :root { color-scheme: light dark; }
 body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
@@ -294,7 +294,7 @@ func (o *oauthServer) serveAuthorize(w http.ResponseWriter, r *http.Request, use
 	if !slices.Contains(settings.UserIDs, userID) {
 		o.log(fmt.Sprintf("User %q is not allowed to connect a client", username), nil)
 		serveErrorPage(w, http.StatusForbidden, "The user "+username+" is not allowed to connect an AI client. "+
-			"An administrator can change this on the MCP page of Zoraxy.")
+			"An administrator can change this on the MCP page of Connector.")
 		return
 	}
 	switch r.Method {
@@ -317,7 +317,7 @@ func (o *oauthServer) showConsent(w http.ResponseWriter, r *http.Request, settin
 	}
 	//Never redirect before these two are known to be right
 	if request.ClientID != o.client() {
-		serveErrorPage(w, http.StatusBadRequest, "The client ID is unknown. Copy it from the MCP page of Zoraxy to the connector settings.")
+		serveErrorPage(w, http.StatusBadRequest, "The client ID is unknown. Copy it from the MCP page of Connector to the settings of your AI client.")
 		return
 	}
 	if request.RedirectURI != oauthRedirectURI {
@@ -359,7 +359,7 @@ func (o *oauthServer) showConsent(w http.ResponseWriter, r *http.Request, settin
 		return
 	}
 	servePage(w, http.StatusOK, consentPageData{
-		Title:    "Connect Claude to Zoraxy?",
+		Title:    "Connect Claude to Connector?",
 		Username: username,
 		Resource: settings.PublicURL,
 		Token:    token,

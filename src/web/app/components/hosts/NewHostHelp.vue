@@ -24,8 +24,8 @@ const examples = [
     </Disclosure>
     <Disclosure title="When does the target require TLS?">
       <div class="text-muted-foreground flex flex-col gap-2 pt-2 pl-6 text-sm">
-        <p>Turn it on if the target only accepts HTTPS. It does not change how visitors connect to Zoraxy.</p>
-        <p>For example, with the domain mydomain.com and the target example.com:443, Zoraxy sends the requests for mydomain.com to example.com over HTTPS.</p>
+        <p>Turn it on if the target only accepts HTTPS. It does not change how visitors connect to Connector.</p>
+        <p>For example, with the domain mydomain.com and the target example.com:443, Connector sends the requests for mydomain.com to example.com over HTTPS.</p>
         <p>If the target has a self-signed certificate, also turn on “Ignore certificate errors”.</p>
       </div>
     </Disclosure>

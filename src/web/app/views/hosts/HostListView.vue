@@ -61,7 +61,7 @@ async function remove(host: ProxyHost) {
 </script>
 
 <template>
-  <PageHeader title="Hosts" description="Send requests for your domains to the servers behind Zoraxy.">
+  <PageHeader title="Hosts" description="Send requests for your domains to the servers behind Connector.">
     <Button as-child>
       <RouterLink to="/hosts/new"><PlusIcon data-icon="inline-start" /> Add host</RouterLink>
     </Button>

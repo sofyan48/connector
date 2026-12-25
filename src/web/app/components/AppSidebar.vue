@@ -23,6 +23,7 @@ import { usePlugins } from '@/composables/usePlugins'
 import { usePolling } from '@/composables/usePolling'
 import { navigation } from '@/lib/navigation'
 import { pluginIcon, pluginPath } from '@/lib/plugins'
+import { SOURCE_URL } from '@/lib/source'
 
 const route = useRoute()
 const { setOpenMobile, state, isMobile } = useSidebar()
@@ -58,7 +59,7 @@ function setGroupOpen(title: string, open: boolean) {
           <SidebarMenuButton size="lg" as-child>
             <RouterLink to="/">
               <AppLogo class="size-8!" />
-              <span class="text-lg font-semibold">Zoraxy</span>
+              <span class="text-lg font-semibold">Connector</span>
             </RouterLink>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -130,8 +131,9 @@ function setGroupOpen(title: string, open: boolean) {
 
     <SidebarFooter class="text-muted-foreground text-xs group-data-[collapsible=icon]:hidden">
       <p class="px-2">
-        <a href="https://zoraxy.aroz.org" target="_blank" rel="noopener" class="hover:underline">Zoraxy</a>
-        {{ info?.Version }} · AGPL
+        Connector {{ info?.Version }} ·
+        <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener" class="hover:underline">AGPL</a> ·
+        <a :href="SOURCE_URL" target="_blank" rel="noopener" class="hover:underline">Source code</a>
       </p>
     </SidebarFooter>
     <SidebarRail />

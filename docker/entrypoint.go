@@ -161,8 +161,8 @@ func startZeroTier() (*process, error) {
 	return start("zerotier-one")
 }
 
-func startZoraxy() (*process, error) {
-	log.Println("Starting Zoraxy...")
+func startConnector() (*process, error) {
+	log.Println("Starting Connector...")
 	args := []string{
 		"-autorenew=" + getenv("AUTORENEW", "86400"),
 		"-cfgupgrade=" + getenv("CFGUPGRADE", "true"),
@@ -180,7 +180,7 @@ func startZoraxy() (*process, error) {
 		"-version=" + getenv("VERSION", "false"),
 		"-webroot=" + getenv("WEBROOT", "./www"),
 	}
-	return start("zoraxy", args...)
+	return start("connector", args...)
 }
 
 func realMain() int {
@@ -202,13 +202,13 @@ func realMain() int {
 
 	if envTrue("UPDATE_GEOIP", "false") {
 		log.Println("Updating GeoIP data...")
-		if err := run("zoraxy", "-update_geoip=true"); err != nil {
+		if err := run("connector", "-update_geoip=true"); err != nil {
 			log.Println(err)
 			return 1
 		}
 	}
 
-	var zerotier, zoraxy *process
+	var zerotier, connector *process
 	var err error
 
 	defer removeZeroTierLink()
@@ -220,7 +220,7 @@ func realMain() int {
 		}
 	}
 
-	if zoraxy, err = startZoraxy(); err != nil {
+	if connector, err = startConnector(); err != nil {
 		log.Println(err)
 		terminate(zerotier) // don't leave ZeroTier orphaned
 		return 1
@@ -236,15 +236,15 @@ func realMain() int {
 	select {
 	case s := <-sigs:
 		log.Printf("Received %v. Cleaning up...", s)
-	case <-zoraxy.done:
-		log.Printf("Zoraxy exited unexpectedly: %v", zoraxy.err)
+	case <-connector.done:
+		log.Printf("Connector exited unexpectedly: %v", connector.err)
 		code = 1
 	case <-zeroTierDone:
 		log.Printf("ZeroTier-One exited unexpectedly: %v", zerotier.err)
 		code = 1
 	}
 
-	terminate(zoraxy, zerotier)
+	terminate(connector, zerotier)
 	return code
 }
 

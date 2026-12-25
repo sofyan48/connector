@@ -19,7 +19,7 @@ async function save() {
 </script>
 
 <template>
-  <Notice v-if="userCount === 0">Zoraxy runs with -noauth=true, so there is no account.</Notice>
+  <Notice v-if="userCount === 0">Connector runs with -noauth=true, so there is no account.</Notice>
   <FormCard v-else title="Change password" action="Change password" :submit="save">
     <TextField v-model="form.oldPassword" type="password" label="Current password" required autocomplete="current-password" />
     <TextField v-model="form.newPassword" type="password" label="New password" required autocomplete="new-password" />

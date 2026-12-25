@@ -110,7 +110,7 @@ const stats = computed(() => {
     { label: 'Active connections', value: data.ActiveConnections >= 0 ? formatCount(data.ActiveConnections) : '-', note: 'Established on proxy ports' },
     { label: 'Proxy hosts', value: formatCount(data.ProxyHostCount), note: 'Configured proxy rules' },
     { label: 'Upstream servers', value: formatCount(data.UpstreamCount), note: 'Active origins' },
-    { label: 'Uptime', value: formatDuration(data.SystemUptime), note: 'Since Zoraxy started' },
+    { label: 'Uptime', value: formatDuration(data.SystemUptime), note: 'Since Connector started' },
   ]
 })
 

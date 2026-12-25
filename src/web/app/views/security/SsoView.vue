@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 const tabs = [
   { value: 'forward', label: 'Forward Auth', component: ForwardAuth },
   { value: 'oauth2', label: 'OAuth 2.0', component: OAuth2 },
-  { value: 'zoraxy', label: 'Zoraxy Auth', component: ZoraxyAuth },
+  { value: 'zoraxy', label: 'Connector Auth', component: ZoraxyAuth },
   { value: 'users', label: 'Users', component: AuthUsers },
   { value: 'login', label: 'Login page', component: LoginPage },
 ]

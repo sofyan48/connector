@@ -18,7 +18,7 @@ import { run } from '@/lib/action'
 import { api } from '@/lib/api'
 import { listHosts, splitList } from '@/lib/proxy'
 
-/** Users and group policies of Zoraxy Auth */
+/** Users and group policies of Connector Auth */
 interface User {
   id: string
   username: string

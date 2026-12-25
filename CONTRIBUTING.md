@@ -1,4 +1,4 @@
-# Contributing to Zoraxy
+# Contributing to Connector
 
 The main Go module lives in `src/`. Example plugins in `example/plugins/` are
 separate Go modules. Documentation lives in `docs/`.
@@ -114,7 +114,7 @@ copy to `.git/hooks/pre-commit` (and `chmod +x`) is:
 
 ```sh
 #!/bin/sh
-# Reference pre-commit hook for Zoraxy: format check + lint.
+# Reference pre-commit hook for Connector: format check + lint.
 set -eu
 
 cd "$(git rev-parse --show-toplevel)"

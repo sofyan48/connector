@@ -8,9 +8,9 @@ import { api, errorMessage } from '@/lib/api'
 /** Checks whether a CA can reach this server */
 const domain = ref('')
 const steps = [
-  { title: 'Zoraxy listens on port 80 or 443', hint: 'ACME only works on port 80, or on port 443 with a redirect from port 80.', ok: 'Zoraxy listens on a supported port.', failed: 'Nothing listens on port 80. Change the port on the Ingress page.' },
+  { title: 'Connector listens on port 80 or 443', hint: 'ACME only works on port 80, or on port 443 with a redirect from port 80.', ok: 'Connector listens on a supported port.', failed: 'Nothing listens on port 80. Change the port on the Ingress page.' },
   { title: 'The server is reachable from the internet', hint: 'Behind a home router, forward the external ports 80 and 443 to this server.', ok: 'The server is reachable on its public IP address.', failed: 'The server is not reachable on its public IP address. Check port forwarding and the firewall.' },
-  { title: 'The domain points to this server', hint: 'New DNS records can take 5 to 10 minutes to work.', ok: 'The domain is reachable.', failed: 'The domain works, but no HTTP server answers. Check its IP address and any proxy in front of Zoraxy.' },
+  { title: 'The domain points to this server', hint: 'New DNS records can take 5 to 10 minutes to work.', ok: 'The domain is reachable.', failed: 'The domain works, but no HTTP server answers. Check its IP address and any proxy in front of Connector.' },
 ]
 const results = reactive<Record<number, { ok: boolean, text: string }>>({})
 

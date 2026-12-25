@@ -167,7 +167,7 @@ func (gs *GatewayServer) handleSetupTOTP(w http.ResponseWriter, r *http.Request,
 	}
 
 	key, err := totp.Generate(totp.GenerateOpts{
-		Issuer:      "Zoraxy Auth",
+		Issuer:      "Connector Auth",
 		AccountName: username,
 	})
 	if err != nil {

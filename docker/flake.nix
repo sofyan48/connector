@@ -36,9 +36,9 @@
           name = "build";
           runtimeInputs = with pkgs; [ docker ];
           text = ''
-            cp -lr ../src/ ./
-            docker build . -t test-zoraxy --cache-from zoraxydocker/zoraxy:latest ;\
-            rm -r ./src/
+            cp -lr ../src/ ../LICENSE ../NOTICE ./
+            docker build . -t test-connector --cache-from ghcr.io/sofyan48/connector:latest ;\
+            rm -r ./src/ ./LICENSE ./NOTICE
           '';
           meta.mainProgram = "build";
         };
@@ -55,7 +55,7 @@
           runtimeInputs = with pkgs; [ docker trivy ];
           text = ''
             ${build}
-            trivy image test-zoraxy
+            trivy image test-connector
           '';
         };
       };

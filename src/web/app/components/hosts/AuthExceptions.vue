@@ -15,7 +15,7 @@ import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
 import { api } from '@/lib/api'
 
-/** Requests that skip Basic Auth or Zoraxy Auth */
+/** Requests that skip Basic Auth or Connector Auth */
 const props = defineProps<{ host: string, method: 'basic' | 'zorxauth' }>()
 
 interface Rule {
@@ -97,7 +97,7 @@ async function remove(rule: Rule) {
         <TextField v-model="form.cidr" label="IP / CIDR" required placeholder="192.168.1.0/24" />
         <SwitchField v-model="form.trustProxy" label="Trust proxy headers" description="Read the client IP from X-Real-Ip, CF-Connecting-IP, X-Forwarded-For and similar headers" />
         <Notice v-if="form.trustProxy" kind="warning" title="Any client can forge these headers">
-          Only use this when Zoraxy sits behind a reverse proxy you trust, such as Cloudflare.
+          Only use this when Connector sits behind a reverse proxy you trust, such as Cloudflare.
         </Notice>
       </template>
     </FormDialog>

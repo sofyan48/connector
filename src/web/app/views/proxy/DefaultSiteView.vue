@@ -65,7 +65,7 @@ async function save() {
 </script>
 
 <template>
-  <PageHeader title="Default Site" description="What visitors see when they ask for a host that Zoraxy does not know." />
+  <PageHeader title="Default Site" description="What visitors see when they ask for a host that Connector does not know." />
   <Notice v-if="error" kind="error">{{ error }}</Notice>
   <SectionCard title="Response to unknown hosts">
     <RadioGroup v-model="form.option" class="gap-4">

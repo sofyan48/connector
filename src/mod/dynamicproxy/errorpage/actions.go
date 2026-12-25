@@ -83,7 +83,7 @@ var actions = []*ActionInfo{
 	{
 		ID:             ActionProxyError,
 		Name:           "Upstream Connection Error",
-		Description:    "Zoraxy is unable to connect to the upstream server",
+		Description:    "Connector is unable to connect to the upstream server",
 		StatusCode:     521,
 		LegacyTemplate: "rperror.html",
 		Builtin:        "rperror",

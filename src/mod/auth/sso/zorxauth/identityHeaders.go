@@ -97,7 +97,7 @@ func normalizeIdentityHeaderName(raw, defaultName string) (string, error) {
 	name = http.CanonicalHeaderKey(name)
 	for _, reserved := range fixedIdentityHeaders {
 		if strings.EqualFold(name, reserved) {
-			return "", fmt.Errorf("header name %s is already used by Zoraxy Auth", name)
+			return "", fmt.Errorf("header name %s is already used by Connector Auth", name)
 		}
 	}
 	for _, reserved := range reservedHeaderNames {

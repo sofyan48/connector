@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { TableCell } from '@/components/ui/table'
 import type { Credential } from '@/lib/proxy'
 
-/** Usernames and passwords for Basic Auth. Zoraxy never sends the passwords it has stored. */
+/** Usernames and passwords for Basic Auth. Connector never sends the passwords it has stored. */
 const credentials = defineModel<Credential[]>({ required: true })
 const username = ref('')
 const password = ref('')

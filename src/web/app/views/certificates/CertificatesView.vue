@@ -102,7 +102,7 @@ function mergeCertificates() {
 </script>
 
 <template>
-  <PageHeader title="TLS / SSL" description="Certificates for HTTPS. Zoraxy picks the matching one for each host.">
+  <PageHeader title="TLS / SSL" description="Certificates for HTTPS. Connector picks the matching one for each host.">
     <Button variant="outline" as-child><RouterLink to="/acme">Request with ACME</RouterLink></Button>
     <Button @click="upload()"><UploadIcon data-icon="inline-start" /> Upload certificate</Button>
   </PageHeader>
@@ -155,7 +155,7 @@ function mergeCertificates() {
     </template>
   </SectionCard>
 
-  <SectionCard title="Merge certificate files" description="Some providers give you two .cer files and a key. Merge the .cer files into the .pem file that Zoraxy needs. The files stay in your browser.">
+  <SectionCard title="Merge certificate files" description="Some providers give you two .cer files and a key. Merge the .cer files into the .pem file that Connector needs. The files stay in your browser.">
     <div class="grid gap-5 sm:grid-cols-2">
       <FileField label="Root certificate" accept=".cer,.crt,.pem" @select="async files => convert.first = await files[0]?.text() ?? ''" />
       <FileField label="Intermediate certificate" accept=".cer,.crt,.pem" @select="async files => convert.second = await files[0]?.text() ?? ''" />

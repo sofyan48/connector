@@ -14,6 +14,10 @@ Zoraxy - A general purpose HTTP reverse proxy and forwarding tool
 Author: tobychui
 License: AGPLv3
 
+This is Connector, a modified version of Zoraxy.
+Modified by sofyan48 since December 2026, see the NOTICE file and the git history.
+Source: https://github.com/sofyan48/zoraxy
+
 --------------------------------------------
 
 This program is free software: you can redistribute it and/or modify
@@ -84,6 +88,8 @@ func main() {
 	/* Maintaince Function Modes */
 	if *showver {
 		fmt.Println(SYSTEM_NAME + " - Version " + SYSTEM_VERSION)
+		fmt.Println(SYSTEM_NOTICE)
+		fmt.Println("Source code: " + SOURCE_URL)
 		os.Exit(0)
 	}
 	if *geoDbUpdate {

@@ -1,7 +1,7 @@
 services:
-  test-zoraxy:
-    image: test-zoraxy
-    container_name: test-zoraxy
+  test-connector:
+    image: test-connector
+    container_name: test-connector
     restart: 'no'
     cap_add:
       - NET_ADMIN

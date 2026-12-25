@@ -140,7 +140,7 @@ async function obtain() {
     if (custom && !request.caURL.trim()) throw new Error('Enter the URL of the ACME server')
 
     if (request.ca !== cas[0]!.value) await saveEAB(request.ca, request.caURL, request.kid, request.hmac)
-    // Zoraxy keeps the credentials it has when none are entered
+    // Connector keeps the credentials it has when none are entered
     const texts = fields.data.value?.filter(field => field.type === 'string') ?? []
     if (request.dns && texts.some(field => String(credentials.value[field.key]).trim())) {
       const values = Object.fromEntries((fields.data.value ?? []).map(({ key, type }) => {
@@ -170,7 +170,7 @@ async function obtain() {
   <PageHeader title="ACME" description="Get certificates from a public certificate authority and renew them automatically." />
   <Notice v-if="settingsError" kind="error">{{ settingsError }}</Notice>
 
-  <SectionCard title="Request a certificate" description="Zoraxy proves that it owns the domain, over port 80 and 443 or with a DNS record.">
+  <SectionCard title="Request a certificate" description="Connector proves that it owns the domain, over port 80 and 443 or with a DNS record.">
     <TextField v-model="request.domains" label="Domains" placeholder="app.example.com, www.example.com" description="Separate several domains with commas" />
     <TextField v-model="request.filename" label="Matching rule (optional)" :placeholder="detectedName || 'example.com'" description="Name of the certificate, usually the part that all domains share" />
     <SelectField v-model="request.ca" label="Certificate authority" :options="cas" />
@@ -197,7 +197,7 @@ async function obtain() {
             <TextField v-for="field in fields.data.value?.filter(f => f.advanced)" :key="field.key" type="number" min="1" :model-value="String(credentials[field.key] ?? '')" :label="field.type === 'time.Duration' ? `${field.key} (seconds)` : field.key" @update:model-value="value => credentials[field.key] = value ?? ''" />
           </div>
           <TextField v-model="request.dnsServers" label="Name servers (optional)" placeholder="ns.example.com" />
-          <SwitchField v-model="request.skipRecursive" label="Skip the check of recursive name servers" description="Zoraxy waits until the record is visible on the name servers above, or on public ones. Some CAs need this." />
+          <SwitchField v-model="request.skipRecursive" label="Skip the check of recursive name servers" description="Connector waits until the record is visible on the name servers above, or on public ones. Some CAs need this." />
           <SwitchField v-model="request.skipAuthoritative" label="Skip the check of authoritative name servers" description="For networks that block direct DNS queries to the internet" />
         </div>
       </details>

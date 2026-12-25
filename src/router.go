@@ -129,7 +129,7 @@ func webFiles() fs.FS {
 // handleAdminPanel serves the page of the admin panel
 func handleAdminPanel(w http.ResponseWriter, r *http.Request) {
 	if !adminPanelExists() {
-		http.Error(w, "The admin panel is not part of this build. Run \"make build\" in src/ to build Zoraxy with it.", http.StatusServiceUnavailable)
+		http.Error(w, "The admin panel is not part of this build. Run \"make build\" in src/ to build Connector with it.", http.StatusServiceUnavailable)
 		return
 	}
 	handleInjectHTML(w, r, "/")

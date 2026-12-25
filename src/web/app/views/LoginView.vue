@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { errorMessage } from '@/lib/api'
 import { login, needsSetup, register, session } from '@/lib/session'
+import { SOURCE_URL } from '@/lib/source'
 
 const route = useRoute()
 const router = useRouter()
@@ -66,7 +67,7 @@ async function submit() {
     </div>
     <div class="flex items-center gap-3">
       <AppLogo class="size-10" />
-      <span class="text-2xl font-semibold tracking-tight">Zoraxy</span>
+      <span class="text-2xl font-semibold tracking-tight">Connector</span>
     </div>
     <Card class="w-full max-w-sm">
       <CardHeader>
@@ -109,12 +110,16 @@ async function submit() {
             <details v-if="!setup" class="text-muted-foreground text-sm">
               <summary class="cursor-pointer">Forgot your password?</summary>
               <p class="mt-2">
-                On the server, stop Zoraxy and run it once with <code>-reset_ac</code>. Then start it as usual and create the admin account again.
+                On the server, stop Connector and run it once with <code>-reset_ac</code>. Then start it as usual and create the admin account again.
               </p>
             </details>
           </FieldGroup>
         </form>
       </CardContent>
     </Card>
+    <p class="text-muted-foreground text-xs">
+      Free software under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener" class="underline">AGPL</a> ·
+      <a :href="SOURCE_URL" target="_blank" rel="noopener" class="underline">Source code</a>
+    </p>
   </main>
 </template>

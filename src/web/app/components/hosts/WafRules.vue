@@ -15,7 +15,7 @@ import { run } from '@/lib/action'
 import type { WAFRule } from '@/lib/proxy'
 import { splitList } from '@/lib/proxy'
 
-/** Edit WAF rules. `save` stores the whole list and throws when Zoraxy refuses it. */
+/** Edit WAF rules. `save` stores the whole list and throws when Connector refuses it. */
 const props = defineProps<{ rules: WAFRule[], save: (rules: WAFRule[]) => Promise<unknown> }>()
 
 const sorted = computed(() => [...props.rules].sort((a, b) => a.priority - b.priority))
@@ -69,7 +69,7 @@ function setPreview(rule: WAFRule, preview: boolean) {
 
 async function remove(rule: WAFRule) {
   if (!await confirm({ title: `Remove WAF rule ${rule.priority}?`, description: rule.description || describe(rule), action: 'Remove rule' })) return
-  // Zoraxy refuses a list with an invalid rule, so remove all of those together
+  // Connector refuses a list with an invalid rule, so remove all of those together
   const broken = describe(rule) === invalid
   await run(() => props.save(props.rules.filter(r => r !== rule && !(broken && describe(r) === invalid))), 'WAF rule removed')
 }

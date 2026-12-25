@@ -1,0 +1,29 @@
+Connector
+Copyright (C) 2026 sofyan48
+
+Connector is a modified version of Zoraxy (https://github.com/tobychui/zoraxy),
+Copyright (C) 2021-2026 tobychui and the Zoraxy contributors.
+It has been modified by sofyan48 since December 2026, starting from the code of
+Zoraxy v3.3.6. The git history lists every change with its author and date.
+
+Connector is an independent project. It is not affiliated with, endorsed by or
+supported by the authors of Zoraxy.
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, version 3 of the License or any later version.
+It is distributed WITHOUT ANY WARRANTY. See the LICENSE file for details.
+
+Source code of this version: https://github.com/sofyan48/connector
+
+Parts under other licenses, whose texts are in the listed folders:
+
+- src/mod/dynamicproxy/dpcore       MIT, Copyright (c) 2018-present tobychui
+- src/mod/reverseproxy              MIT, Copyright (c) 2018-present tobychui
+- src/mod/websocketproxy            MIT, Copyright (c) 2024 Toby Chui,
+                                    Copyright (c) 2014 Koding, Inc.
+- src/mod/forwardproxy/cproxy       MIT, Copyright (c) 2022 Smarty
+- src/mod/sshprox/gotty             MIT, Copyright (c) 2015-2017 Iwasaki Yudai
+
+Data: IP Geolocation by DB-IP (https://db-ip.com), "IP to Country Lite",
+licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).

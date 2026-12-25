@@ -3,8 +3,8 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
-// The Zoraxy instance that `npm run dev` talks to
-const backend = process.env.ZORAXY_URL ?? 'http://localhost:8000'
+// The Connector instance that `npm run dev` talks to
+const backend = process.env.CONNECTOR_URL ?? 'http://localhost:8000'
 
 export default defineConfig({
   plugins: [vue(), tailwindcss()],

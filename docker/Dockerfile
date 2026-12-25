@@ -1,17 +1,17 @@
-## Build Zoraxy
-FROM docker.io/golang:1.27.3-alpine3.24 AS build-zoraxy
+## Build Connector
+FROM docker.io/golang:1.27.3-alpine3.24 AS build-connector
 RUN mkdir -p /opt/zoraxy/source/ &&\
     mkdir -p /usr/local/bin/
 
 # If you build it yourself, run "make web" in the src directory first, as the admin panel is embedded into
-# the binary. Then add the src directory into the docker directory.
+# the binary. Then add the src directory and the files LICENSE and NOTICE into the docker directory.
 COPY ./src/ /opt/zoraxy/source/
 
 WORKDIR /opt/zoraxy/source/
 
 RUN go mod tidy &&\
-    go build -o /usr/local/bin/zoraxy &&\
-    chmod 755 /usr/local/bin/zoraxy
+    go build -o /usr/local/bin/connector &&\
+    chmod 755 /usr/local/bin/connector
 
 # Build entrypoint
 FROM docker.io/golang:1.27.3-alpine3.24 AS build-entrypoint
@@ -20,8 +20,8 @@ COPY ./entrypoint.go /opt/zoraxy/entrypoint/
 
 WORKDIR /opt/zoraxy/entrypoint/
 
-RUN go build -o /usr/local/bin/zoraxy-entrypoint entrypoint.go &&\
-    chmod 755 /usr/local/bin/zoraxy-entrypoint
+RUN go build -o /usr/local/bin/connector-entrypoint entrypoint.go &&\
+    chmod 755 /usr/local/bin/connector-entrypoint
 
 ## Build ZeroTier
 FROM docker.io/rust:1.99-alpine AS build-zerotier
@@ -46,9 +46,13 @@ RUN apk add --update --no-cache tzdata sudo netcat-openbsd libressl-dev openssh 
 
 
 COPY --from=build-zerotier /usr/local/bin/zerotier-one /usr/local/bin/zerotier-one
-COPY --from=build-zoraxy /usr/local/bin/zoraxy /usr/local/bin/zoraxy
-COPY --from=build-entrypoint /usr/local/bin/zoraxy-entrypoint /usr/local/bin/zoraxy-entrypoint
+COPY --from=build-connector /usr/local/bin/connector /usr/local/bin/connector
+COPY --from=build-entrypoint /usr/local/bin/connector-entrypoint /usr/local/bin/connector-entrypoint
 
+# The AGPL requires these to come with the program
+COPY ./LICENSE ./NOTICE /usr/share/doc/connector/
+
+# The folders keep the name of Zoraxy, so existing volumes continue to work
 RUN mkdir -p /opt/zoraxy/plugin/ &&\
     echo "tun" | tee -a /etc/modules # For ZeroTier
 
@@ -76,9 +80,14 @@ ENV WEBROOT="./www"
 
 VOLUME [ "/opt/zoraxy/config/" ]
 
+LABEL org.opencontainers.image.title="Connector"
+LABEL org.opencontainers.image.description="HTTP reverse proxy, a modified version of Zoraxy"
+LABEL org.opencontainers.image.source="https://github.com/sofyan48/zoraxy"
+LABEL org.opencontainers.image.licenses="AGPL-3.0-or-later"
+# The container picker finds its own container with this label
 LABEL com.imuslab.zoraxy.container-identifier="Zoraxy"
 
-ENTRYPOINT [ "/usr/local/bin/zoraxy-entrypoint" ]
+ENTRYPOINT [ "/usr/local/bin/connector-entrypoint" ]
 
 HEALTHCHECK --start-period=5s --interval=15s --timeout=5s --retries=3 CMD nc -vz 127.0.0.1 $PORT || exit 1
 

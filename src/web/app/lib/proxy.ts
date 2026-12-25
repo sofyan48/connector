@@ -114,7 +114,7 @@ export const authMethods = [
   { value: 1, label: 'Basic Auth' },
   { value: 2, label: 'Forward Auth' },
   { value: 3, label: 'OAuth2' },
-  { value: 4, label: 'Zoraxy Auth' },
+  { value: 4, label: 'Connector Auth' },
 ]
 
 export const mitigationActions = [
@@ -125,7 +125,7 @@ export const mitigationActions = [
   { value: 4, label: 'CAPTCHA challenge' },
 ]
 
-// From the IANA HTTP Method Registry, the only methods Zoraxy accepts
+// From the IANA HTTP Method Registry, the only methods Connector accepts
 export const httpMethods = [
   'GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'CONNECT', 'TRACE',
   'ACL', 'BASELINE-CONTROL', 'BIND', 'CHECKIN', 'CHECKOUT', 'COPY', 'LABEL', 'LINK',

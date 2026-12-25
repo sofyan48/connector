@@ -101,7 +101,7 @@ async function remove(template: Template) {
 </script>
 
 <template>
-  <PageHeader title="Error pages" description="Shown when Zoraxy itself rejects a request or cannot reach the upstream. Changes apply at once.">
+  <PageHeader title="Error pages" description="Shown when Connector itself rejects a request or cannot reach the upstream. Changes apply at once.">
     <Button @click="createOpen = true"><PlusIcon data-icon="inline-start" /> Add template</Button>
   </PageHeader>
   <SectionCard title="Templates" description="Stored in the templates folder of the static web server. A template with the name of a status code, such as 404.html, serves all errors with that code unless another one is assigned below.">
@@ -145,7 +145,7 @@ async function remove(template: Template) {
   <FormDialog v-model:open="createOpen" title="Add template" action="Create template" :submit="create">
     <SelectField v-model="form.type" label="Type" :options="[{ value: 'code', label: 'For a status code' }, { value: 'custom', label: 'With its own name' }]" />
     <SelectField v-if="form.type === 'code'" v-model="form.code" label="Status code" :options="codes.map(code => ({ value: code, label: statusLabel(code) }))" />
-    <TextField v-else v-model="form.name" label="Name" required placeholder="maintenance" description="Zoraxy adds .html. Assign the template to a situation afterwards." />
+    <TextField v-else v-model="form.name" label="Name" required placeholder="maintenance" description="Connector adds .html. Assign the template to a situation afterwards." />
     <SelectField v-model="form.from" label="Start from" :options="[...(builtin ?? []).map(page => ({ value: page.ID, label: `Built-in: ${page.Name}` })), { value: '', label: 'Empty template' }]" />
   </FormDialog>
   <FormDialog v-model:open="renameOpen" title="Rename template" action="Rename" :submit="submitRename">

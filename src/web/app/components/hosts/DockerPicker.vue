@@ -79,9 +79,9 @@ const groups = computed(() => {
 
   const text = search.value.trim().toLowerCase()
   return [
-    { title: 'On the networks of Zoraxy', description: 'The networks must support Docker name resolution.', entries: shared },
+    { title: 'On the networks of Connector', description: 'The networks must support Docker name resolution.', entries: shared },
     { title: 'Using the host network', description: 'Enter the port after adding one.', entries: hostMode },
-    { title: 'On other networks', description: 'Not connected to the networks of Zoraxy. Configure these by hand.', entries: others },
+    { title: 'On other networks', description: 'Not connected to the networks of Connector. Configure these by hand.', entries: others },
     { title: 'Already used by a host', description: '', entries: existing },
   ].map(group => ({
     ...group,

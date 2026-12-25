@@ -5,19 +5,19 @@ root = "."
 tmp_dir = "tmp"
 
 [build]
-# The Go module is in src/. The binary must stay out of src/tmp, as Zoraxy removes
+# The Go module is in src/. The binary must stay out of src/tmp, as Connector removes
 # that folder when it stops.
-cmd = "cd src && go build -o ../tmp/zoraxy ."
-# Zoraxy runs in src/, where it keeps its data (conf, sys.db, log) and, with -dev,
+cmd = "cd src && go build -o ../tmp/connector ."
+# Connector runs in src/, where it keeps its data (conf, sys.db, log) and, with -dev,
 # reads the admin panel from src/web/dist. Build it first with "make web" in src/, or run
 # "npm run dev" in src/web/ to see changes at once.
 # air warns that build.bin is deprecated, but its replacement cannot change the folder.
-full_bin = "cd src && exec ../tmp/zoraxy -dev -mdns=false"
+full_bin = "cd src && exec ../tmp/connector -dev -mdns=false"
 include_dir = ["src"]
 include_ext = ["go", "html"]
 exclude_dir = [
   "src/web",
-  # Data written by Zoraxy
+  # Data written by Connector
   "src/conf",
   "src/log",
   "src/plugins",
@@ -30,7 +30,7 @@ exclude_regex = ["_test\\.go$"]
 delay = 1000 # ms
 log = "air_errors.log"
 stop_on_error = false # Keep the last working build running
-# Let Zoraxy save its data and free its ports before the new build starts
+# Let Connector save its data and free its ports before the new build starts
 send_interrupt = true
 kill_delay = "5s"
 

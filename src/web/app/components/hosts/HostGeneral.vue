@@ -64,7 +64,7 @@ const setPorts = (ports: string[]) => save(async () => {
 
   <SectionCard title="Logging and statistics">
     <SwitchField v-model="form.dLogging" label="Disable request logging" />
-    <SwitchField v-model="form.dErrorLogging" :disabled="form.dLogging" label="Skip failed requests in the log" description="Requests rejected or failed by Zoraxy, such as by access rules, rate limit or login" />
+    <SwitchField v-model="form.dErrorLogging" :disabled="form.dLogging" label="Skip failed requests in the log" description="Requests rejected or failed by Connector, such as by access rules, rate limit or login" />
     <SwitchField v-model="form.dSuccLogging" :disabled="form.dLogging" label="Skip successful requests in the log" description="Requests served by the upstream" />
     <SwitchField v-model="form.dStatisticCollection" label="Disable statistics" description="Requests can still be logged" />
     <SwitchField v-model="form.dErrorStatistic" :disabled="form.dStatisticCollection" label="Skip failed requests in statistics" description="Also leaves them out of the traffic map" />
