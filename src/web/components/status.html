@@ -1117,18 +1117,18 @@
     /*
         Realtime Network Activity Charts
     */
-    let netIOChartInitialized = false;
-    let netIOFetching = false;
     let networkInChart = undefined;
     let networkOutChart = undefined;
     let rxValues = [];
     let txValues = [];
     let netTimestamps = [];
-    const netDataCount = 300;
+    let netIOStream = undefined;
+    let netIORetryTimer = undefined;
+    let statusTabVisible = false;
 
-    //Format a Date as a HH:MM:SS clock label for the x-axis
-    function fmtClock(d){
-        return d.toLocaleTimeString([], { hour12: false });
+    //Format a Unix time in milliseconds as a HH:MM:SS clock label for the x-axis
+    function fmtClock(unixMilli){
+        return new Date(unixMilli).toLocaleTimeString([], { hour12: false });
     }
 
     function createRealtimeChart(canvasId, lineColor, fillRgb){
@@ -1206,59 +1206,74 @@
     }
 
     function initNetIOCharts(){
-        let now = Date.now();
-        for (var i = netDataCount - 1; i >= 0; i--){
-            netTimestamps.push(fmtClock(new Date(now - i * 1000)));
-        }
         networkInChart = createRealtimeChart('networkInChart', '#3b82f6', '59, 130, 246');
         networkOutChart = createRealtimeChart('networkOutChart', '#8b5cf6', '139, 92, 246');
-        netIOChartInitialized = true;
-        fetchNetIOData();
+        networkInChart.data.datasets[0].data = rxValues;
+        networkOutChart.data.datasets[0].data = txValues;
+
+        //Only receive data while someone can see the charts
+        new IntersectionObserver(function(entries){
+            statusTabVisible = entries[entries.length - 1].isIntersecting;
+            updateNetIOStream();
+        }).observe(document.getElementById("status"));
+        document.addEventListener("visibilitychange", updateNetIOStream);
     }
 
-    function fetchNetIOData(){
-        if (netIOFetching || !netIOChartInitialized){
-            return;
+    //Open or close the stream depending on whether the charts are visible
+    function updateNetIOStream(){
+        let wanted = statusTabVisible && !document.hidden;
+        if (wanted && netIOStream == undefined){
+            openNetIOStream();
+        }else if (!wanted){
+            closeNetIOStream();
         }
-        netIOFetching = true;
+    }
 
-        $.ajax({
-            url: '/api/stats/netstatgraph?array=true',
-            timeout: 5000,
-            success: function(data){
-                if (!data || !data.Rx || !data.Tx) {
-                    return;
-                }
+    function closeNetIOStream(){
+        clearTimeout(netIORetryTimer);
+        if (netIOStream != undefined){
+            netIOStream.close();
+            netIOStream = undefined;
+        }
+    }
 
-                if (rxValues.length == 0){
-                    rxValues.push(...data.Rx);
-                    txValues.push(...data.Tx);
-                }else{
-                    rxValues.push(data.Rx[netDataCount - 1]);
-                    rxValues.shift();
-                    txValues.push(data.Tx[netDataCount - 1]);
-                    txValues.shift();
-                    //Keep the x-axis clock labels in sync with the rolling buffer
-                    netTimestamps.push(fmtClock(new Date()));
-                    netTimestamps.shift();
-                }
-
-                $("#netInValue").text(formatBandwidth(rxValues[rxValues.length - 1]));
-                $("#netOutValue").text(formatBandwidth(txValues[txValues.length - 1]));
-
-                if (networkInChart != undefined){
-                    networkInChart.data.datasets[0].data = rxValues;
-                    networkInChart.update();
-                }
-                if (networkOutChart != undefined){
-                    networkOutChart.data.datasets[0].data = txValues;
-                    networkOutChart.update();
-                }
-            },
-            complete: function(){
-                netIOFetching = false;
-            }
+    //The server sends all buffered samples once ("history", also after each
+    //reconnect), followed by one "sample" per second
+    function openNetIOStream(){
+        clearTimeout(netIORetryTimer);
+        netIOStream = new EventSource("/api/stats/netstatstream");
+        netIOStream.addEventListener("history", function(event){
+            rxValues.length = txValues.length = netTimestamps.length = 0;
+            JSON.parse(event.data).forEach(addNetIOSample);
+            renderNetIOCharts();
         });
+        netIOStream.addEventListener("sample", function(event){
+            addNetIOSample(JSON.parse(event.data));
+            rxValues.shift();
+            txValues.shift();
+            netTimestamps.shift();
+            renderNetIOCharts();
+        });
+        netIOStream.onerror = function(){
+            //The browser reconnects by itself, except after an error response
+            if (this.readyState == EventSource.CLOSED && netIOStream === this){
+                netIOStream = undefined;
+                netIORetryTimer = setTimeout(updateNetIOStream, 5000);
+            }
+        };
+    }
+
+    function addNetIOSample(sample){
+        rxValues.push(sample.RX);
+        txValues.push(sample.TX);
+        netTimestamps.push(fmtClock(sample.Time));
+    }
+
+    function renderNetIOCharts(){
+        $("#netInValue").text(formatBandwidth(rxValues[rxValues.length - 1]));
+        $("#netOutValue").text(formatBandwidth(txValues[txValues.length - 1]));
+        networkInChart.update();
+        networkOutChart.update();
     }
 
     /*
@@ -1274,7 +1289,6 @@
 
     initNetIOCharts();
     initStatusDashboard();
-    setInterval(fetchNetIOData, 1000);
     setInterval(updateDashboardOverview, 10000);
     setInterval(updateSystemResources, 10000);
     setInterval(function(){

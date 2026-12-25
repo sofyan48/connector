@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
+	"sync"
 	"time"
 
 	"github.com/shirou/gopsutil/v4/net"
@@ -11,169 +13,188 @@ import (
 	"imuslab.com/zoraxy/mod/utils"
 )
 
-// Float stat store the change of RX and TX
+const sampleInterval = time.Second
+
+// FlowStat is the traffic rate in bits per second, measured at Time
 type FlowStat struct {
-	RX int64
-	TX int64
+	Time int64 //Unix time in milliseconds
+	RX   int64
+	TX   int64
 }
 
-// A new type of FloatStat that save the raw value from rx tx
+// RawFlowStat is the total number of bits since the system started
 type RawFlowStat struct {
 	RX int64
 	TX int64
 }
 
+// NetStatBuffers samples the network interfaces once per second. It keeps the
+// latest samples and sends each new one to the connected streams.
 type NetStatBuffers struct {
-	StatRecordCount int          //No. of record number to keep
-	PreviousStat    *RawFlowStat //The value of the last instance of netstats
-	Stats           []*FlowStat  //Statistic of the flow
-	StopChan        chan bool    //Channel to stop the ticker
-	EventTicker     *time.Ticker //Ticker for event logging
-	logger          *logger.Logger
+	logger    *logger.Logger
+	stop      chan struct{}
+	closeOnce sync.Once
+
+	//Only used by the sampler
+	previous     RawFlowStat
+	previousTime time.Time //Zero if there is no measurement yet
+
+	mu          sync.Mutex
+	stats       []FlowStat //Oldest first, the length never changes
+	subscribers map[chan FlowStat]struct{}
+	closed      bool
 }
 
 // Get a new network statistic buffers
 func NewNetStatBuffer(recordCount int, systemWideLogger *logger.Logger) (*NetStatBuffers, error) {
-	//Flood fill the stats with 0
-	initialStats := []*FlowStat{}
-	for i := 0; i < recordCount; i++ {
-		initialStats = append(initialStats, &FlowStat{
-			RX: 0,
-			TX: 0,
-		})
-	}
+	n := newBuffers(recordCount, time.Now(), systemWideLogger)
 
-	//Setup a timer to get the value from NIC accumulation stats
-	ticker := time.NewTicker(time.Second)
-
-	//Setup a stop channel
-	stopCh := make(chan bool)
-
-	currnetNetSpec := RawFlowStat{
-		RX: 0,
-		TX: 0,
-	}
-
-	thisNetBuffer := NetStatBuffers{
-		StatRecordCount: recordCount,
-		PreviousStat:    &currnetNetSpec,
-		Stats:           initialStats,
-		StopChan:        stopCh,
-		EventTicker:     ticker,
-		logger:          systemWideLogger,
-	}
-
-	//Get the initial measurements of netstats
-	rx, tx, err := thisNetBuffer.GetNetworkInterfaceStats()
+	//Get the initial measurement
+	rx, tx, err := n.GetNetworkInterfaceStats()
 	if err != nil {
 		systemWideLogger.PrintAndLog("netstat", "Unable to get NIC stats: ", err)
+	} else {
+		n.record(RawFlowStat{RX: rx, TX: tx}, time.Now())
 	}
 
-	retryCount := 0
-	for rx == 0 && tx == 0 && retryCount < 10 {
-		//Strange. Retry
-		systemWideLogger.PrintAndLog("netstat", "NIC stats return all 0. Retrying...", nil)
-		rx, tx, err = thisNetBuffer.GetNetworkInterfaceStats()
-		if err != nil {
-			systemWideLogger.PrintAndLog("netstat", "Unable to get NIC stats: ", err)
-		}
-		retryCount++
+	go n.run()
+	return n, nil
+}
+
+// newBuffers creates the buffers filled with zeros, without starting the sampler
+func newBuffers(recordCount int, now time.Time, systemWideLogger *logger.Logger) *NetStatBuffers {
+	n := &NetStatBuffers{
+		logger:      systemWideLogger,
+		stop:        make(chan struct{}),
+		stats:       make([]FlowStat, recordCount),
+		subscribers: map[chan FlowStat]struct{}{},
 	}
-
-	thisNetBuffer.PreviousStat = &RawFlowStat{
-		RX: rx,
-		TX: tx,
+	for i := range n.stats {
+		n.stats[i].Time = now.Add(-time.Duration(recordCount-1-i) * sampleInterval).UnixMilli()
 	}
+	return n
+}
 
-	// Update the buffer every second
-	go func(n *NetStatBuffers) {
-		for {
-			select {
-			case <-n.StopChan:
-				systemWideLogger.PrintAndLog("netstat", "Netstats listener stopped", nil)
-				return
-
-			case <-ticker.C:
-				if n.PreviousStat.RX == 0 && n.PreviousStat.TX == 0 {
-					//Initiation state is still not done. Ignore request
-					systemWideLogger.PrintAndLog("netstat", "No initial states. Waiting", nil)
-					return
+// run updates the buffer every second until the buffers are closed
+func (n *NetStatBuffers) run() {
+	ticker := time.NewTicker(sampleInterval)
+	defer ticker.Stop()
+	failing := false
+	for {
+		select {
+		case <-n.stop:
+			n.logger.PrintAndLog("netstat", "Netstats listener stopped", nil)
+			return
+		case <-ticker.C:
+			rx, tx, err := n.GetNetworkInterfaceStats()
+			if err != nil {
+				//Log only the first error in a row, and keep trying
+				if !failing {
+					n.logger.PrintAndLog("netstat", "Failed to get network interface stats", err)
 				}
-				// Get the latest network interface stats
-				rx, tx, err := thisNetBuffer.GetNetworkInterfaceStats()
-				if err != nil {
-					// Log the error, but don't stop the buffer
-					systemWideLogger.PrintAndLog("netstat", "Failed to get network interface stats", err)
-					continue
-				}
-
-				//Calculate the difference between this and last values
-				drx := rx - n.PreviousStat.RX
-				dtx := tx - n.PreviousStat.TX
-
-				// Push the new stats to the buffer
-				newStat := &FlowStat{
-					RX: drx,
-					TX: dtx,
-				}
-
-				//Set current rx tx as the previous rxtx
-				n.PreviousStat = &RawFlowStat{
-					RX: rx,
-					TX: tx,
-				}
-
-				newStats := n.Stats[1:]
-				newStats = append(newStats, newStat)
-
-				n.Stats = newStats
+				failing = true
+				continue
 			}
+			failing = false
+			n.record(RawFlowStat{RX: rx, TX: tx}, time.Now())
 		}
-	}(&thisNetBuffer)
+	}
+}
 
-	return &thisNetBuffer, nil
+// record adds the average rate since the previous measurement. The first
+// measurement is only the starting point.
+func (n *NetStatBuffers) record(current RawFlowStat, now time.Time) {
+	previous, elapsed := n.previous, now.Sub(n.previousTime)
+	first := n.previousTime.IsZero()
+	if !first && elapsed <= 0 {
+		return
+	}
+	n.previous, n.previousTime = current, now
+	if first {
+		return
+	}
+
+	rate := func(from int64, to int64) int64 {
+		//The counters go back if an interface is removed or reset
+		return int64(float64(max(to-from, 0)) / elapsed.Seconds())
+	}
+	stat := FlowStat{Time: now.UnixMilli(), RX: rate(previous.RX, current.RX), TX: rate(previous.TX, current.TX)}
+
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	copy(n.stats, n.stats[1:])
+	n.stats[len(n.stats)-1] = stat
+	for subscriber := range n.subscribers {
+		select {
+		case subscriber <- stat:
+		default:
+			//Too slow. End its stream, the browser reconnects and gets the history again
+			delete(n.subscribers, subscriber)
+			close(subscriber)
+		}
+	}
+}
+
+// history returns a copy of the samples, oldest first
+func (n *NetStatBuffers) history() []FlowStat {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return slices.Clone(n.stats)
+}
+
+// subscribe returns the samples so far and a channel with all later ones. The
+// channel is closed if the reader is too slow or the buffers are closed.
+func (n *NetStatBuffers) subscribe() ([]FlowStat, chan FlowStat) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	subscriber := make(chan FlowStat, 10)
+	if n.closed {
+		close(subscriber)
+	} else {
+		n.subscribers[subscriber] = struct{}{}
+	}
+	return slices.Clone(n.stats), subscriber
+}
+
+func (n *NetStatBuffers) unsubscribe(subscriber chan FlowStat) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	delete(n.subscribers, subscriber)
 }
 
 func (n *NetStatBuffers) HandleGetBufferedNetworkInterfaceStats(w http.ResponseWriter, r *http.Request) {
+	stats := n.history()
 	arr, _ := utils.GetBool(r, "array")
 	if arr {
 		//Restructure it into array
-		rx := []int{}
-		tx := []int{}
-
-		for _, state := range n.Stats {
-			rx = append(rx, int(state.RX))
-			tx = append(tx, int(state.TX))
+		info := struct {
+			Rx []int64
+			Tx []int64
+		}{[]int64{}, []int64{}}
+		for _, stat := range stats {
+			info.Rx = append(info.Rx, stat.RX)
+			info.Tx = append(info.Tx, stat.TX)
 		}
-
-		type info struct {
-			Rx []int
-			Tx []int
-		}
-
-		js, _ := json.Marshal(info{
-			Rx: rx,
-			Tx: tx,
-		})
+		js, _ := json.Marshal(info)
 		utils.SendJSONResponse(w, string(js))
 	} else {
-		js, _ := json.Marshal(n.Stats)
+		js, _ := json.Marshal(stats)
 		utils.SendJSONResponse(w, string(js))
 	}
-
 }
 
+// Close stops the sampler and ends all streams
 func (n *NetStatBuffers) Close() {
-	//Fixed issue #394 for stopping netstat listener on platforms not supported platforms
-	if n.StopChan != nil {
-		n.StopChan <- true
-		time.Sleep(300 * time.Millisecond)
-	}
-
-	if n.EventTicker != nil {
-		n.EventTicker.Stop()
-	}
-
+	n.closeOnce.Do(func() {
+		close(n.stop)
+		n.mu.Lock()
+		defer n.mu.Unlock()
+		n.closed = true
+		for subscriber := range n.subscribers {
+			delete(n.subscribers, subscriber)
+			close(subscriber)
+		}
+	})
 }
 
 func (n *NetStatBuffers) HandleGetNetworkInterfaceStats(w http.ResponseWriter, r *http.Request) {
