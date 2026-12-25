@@ -213,6 +213,11 @@
       }
 
       function loadRules() {
+        if (editingEndpoint.draft) {
+          //The host is not created yet, the form that opened this page keeps the rules
+          showRules([...parent.newProxyWAFRules]);
+          return;
+        }
         $.get(
           "/api/proxy/waf/list?ep=" + encodeURIComponent(editingEndpoint.ep),
           function (data) {
@@ -220,16 +225,17 @@
               showError(data.error);
               return;
             }
-            rules = data.sort((a, b) => a.priority - b.priority);
-            renderRules();
-            if (
-              editingPriority == undefined &&
-              $("#rulePriority").val() == ""
-            ) {
-              $("#rulePriority").val(nextPriority());
-            }
+            showRules(data);
           },
         );
+      }
+
+      function showRules(newRules) {
+        rules = newRules.sort((a, b) => a.priority - b.priority);
+        renderRules();
+        if (editingPriority == undefined && $("#rulePriority").val() == "") {
+          $("#rulePriority").val(nextPriority());
+        }
       }
 
       //Suggest the next round number after the last rule, ignoring a default rule at the end
@@ -318,7 +324,9 @@
       function saveRules(newRules, message, onSaved = undefined) {
         $("#ruleError").hide();
         $.cjax({
-          url: "/api/proxy/waf/set",
+          url: editingEndpoint.draft
+            ? "/api/proxy/waf/validate"
+            : "/api/proxy/waf/set",
           method: "POST",
           data: {
             ep: editingEndpoint.ep,
@@ -328,6 +336,9 @@
             if (data.error != undefined) {
               showError(data.error);
             } else {
+              if (editingEndpoint.draft) {
+                parent.setNewProxyWAFRules(newRules);
+              }
               parent.msgbox(message);
               if (onSaved != undefined) {
                 onSaved();

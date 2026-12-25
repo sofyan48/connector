@@ -8,6 +8,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -55,15 +56,8 @@ func HandleSetWAFRules(w http.ResponseWriter, r *http.Request) {
 		utils.SendErrorResponse(w, "rules not given")
 		return
 	}
-
-	rules := []exploits.WAFRule{}
-	decoder := json.NewDecoder(strings.NewReader(rulesJSON))
-	decoder.DisallowUnknownFields() //Do not drop unsupported Cloud Armor options silently
-	if err := decoder.Decode(&rules); err != nil {
-		sendWAFRuleError(w, "Invalid rule list given: "+err.Error())
-		return
-	}
-	if err := exploits.ValidateWAFRules(rules); err != nil {
+	rules, err := parseWAFRules(rulesJSON)
+	if err != nil {
 		sendWAFRuleError(w, err.Error())
 		return
 	}
@@ -93,6 +87,34 @@ func HandleSetWAFRules(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	utils.SendOK(w)
+}
+
+// HandleValidateWAFRules checks a rule list without saving it, for hosts that are not created yet
+func HandleValidateWAFRules(w http.ResponseWriter, r *http.Request) {
+	rulesJSON, err := utils.PostPara(r, "rules")
+	if err != nil {
+		utils.SendErrorResponse(w, "rules not given")
+		return
+	}
+	if _, err := parseWAFRules(rulesJSON); err != nil {
+		sendWAFRuleError(w, err.Error())
+		return
+	}
+	utils.SendOK(w)
+}
+
+// parseWAFRules parses and validates a JSON array of exploits.WAFRule
+func parseWAFRules(rulesJSON string) ([]exploits.WAFRule, error) {
+	rules := []exploits.WAFRule{}
+	decoder := json.NewDecoder(strings.NewReader(rulesJSON))
+	decoder.DisallowUnknownFields() //Do not drop unsupported Cloud Armor options silently
+	if err := decoder.Decode(&rules); err != nil {
+		return nil, fmt.Errorf("Invalid rule list given: %w", err) //nolint:staticcheck // shown to the user as is
+	}
+	if err := exploits.ValidateWAFRules(rules); err != nil {
+		return nil, err
+	}
+	return rules, nil
 }
 
 // sendWAFRuleError sends a message that can quote the rule, which SendErrorResponse does not escape
