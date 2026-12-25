@@ -26,6 +26,7 @@ func newTestProtector(t *testing.T, change func(*Settings)) (*Protector, *time.T
 	settings := DefaultSettings()
 	settings.Enabled = true
 	settings.MaxFailedPaths = 10
+	settings.WindowSeconds = 60
 	if change != nil {
 		change(&settings)
 	}
@@ -188,6 +189,11 @@ func TestInvalidSettings(t *testing.T) {
 		"window": func(s *Settings) { s.WindowSeconds = 0 },
 		"ban":    func(s *Settings) { s.BanMinutes = -1 },
 		"ip":     func(s *Settings) { s.ExemptIPs = []string{"office"} },
+		"baits":  func(s *Settings) { s.MaxBaitPaths = 0 },
+		"home":   func(s *Settings) { s.BaitPaths = []string{"/"} },
+		"url":    func(s *Settings) { s.BaitPaths = []string{"https://a.local/x"} },
+		"query":  func(s *Settings) { s.BaitPaths = []string{"/x?a=1"} },
+		"star":   func(s *Settings) { s.BaitPaths = []string{"/old/*"} },
 		"range":  func(s *Settings) { s.ExemptIPs = []string{"203.0.113.0/33"} },
 	} {
 		settings := DefaultSettings()
@@ -218,5 +224,75 @@ func TestLimitsAndConcurrency(t *testing.T) {
 	wg.Wait()
 	if len(p.failed) > maxTrackedSources || len(p.bans) > maxBans {
 		t.Errorf("limits exceeded: %d sources, %d bans", len(p.failed), len(p.bans))
+	}
+}
+
+// The default settings must notice an AI agent, which sends up to 14 requests and
+// then waits for its model, even if only half of its requests fail
+func TestDefaultsCatchSlowAgent(t *testing.T) {
+	p, now, _ := newTestProtector(t, func(s *Settings) { *s = DefaultSettings(); s.Enabled = true })
+	const ip = "198.51.100.1"
+	for i := 0; i < 100; i++ {
+		*now = now.Add(time.Second)
+		if i%7 == 0 {
+			*now = now.Add(31 * time.Second)
+		}
+		if p.ShouldBlock(request("/", browser), ip) {
+			return
+		}
+		status := http.StatusOK
+		if i%2 == 0 {
+			status = http.StatusNotFound
+		}
+		p.ObserveResponse(request(fmt.Sprintf("/guess-%d", i), browser), "test.local", ip, status)
+	}
+	t.Error("slow agent not banned within 100 requests")
+}
+
+func TestBaitPaths(t *testing.T) {
+	for path := range builtinBaitPaths {
+		if path != strings.ToLower(path) {
+			t.Errorf("%s can never match, it must be lowercase", path)
+		}
+	}
+	for _, c := range []struct {
+		name   string
+		paths  []string
+		status int
+		want   bool
+	}{
+		{"two different files", []string{"/.git/HEAD", "/.env"}, 404, true},
+		{"refused by a WAF rule", []string{"/.git/config", "/.ENV"}, 403, true},
+		{"same file again", []string{"/.env", "/.env", "/.env?a=1"}, 404, false},
+		{"one file", []string{"/.env", "/favicon.ico", "/robots.txt"}, 404, false},
+		{"files that exist", []string{"/.git/config", "/.env"}, 200, false},
+		{"files in a synced folder", []string{"/dav/project/.git/config", "/dav/project/.env"}, 404, false},
+	} {
+		p, _, _ := newTestProtector(t, nil)
+		for _, path := range c.paths {
+			p.ObserveResponse(request(path, browser), "test.local", "198.51.100.1", c.status)
+		}
+		if got := p.ShouldBlock(request("/", browser), "198.51.100.1"); got != c.want {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestCustomBaitPaths(t *testing.T) {
+	const ip = "198.51.100.1"
+	p, _, _ := newTestProtector(t, func(s *Settings) {
+		s.MaxBaitPaths = 1
+		s.BaitPaths = []string{" Backup.zip ", "/backup.zip", "", "/.env", "/Old/Admin"}
+	})
+	if got := strings.Join(p.Settings().BaitPaths, " "); got != "/backup.zip /old/admin" {
+		t.Errorf("paths not normalized: %s", got)
+	}
+	p.ObserveResponse(request("/old/admin/x", browser), "test.local", ip, 404)
+	if p.ShouldBlock(request("/", browser), ip) {
+		t.Error("banned for a path that is not a trap")
+	}
+	p.ObserveResponse(request("/OLD/admin", browser), "test.local", ip, 404)
+	if !p.ShouldBlock(request("/", browser), ip) {
+		t.Error("custom trap path ignored")
 	}
 }

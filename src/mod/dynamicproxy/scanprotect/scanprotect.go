@@ -7,12 +7,19 @@ package scanprotect
 
 	A source is banned for a limited time when it
 	- sends the User-Agent of a known scanning agent, or
-	- requests many different paths that fail (4xx) within a short time
+	- requests files that only scanners ask for, see builtinBaitPaths, or
+	- requests many different paths that fail (4xx)
 
-	The second check is the important one. Recent ARTEX builds pick a random
-	browser User-Agent, so the name of the tool only reveals older or unmodified builds.
+	The behavior is the important part. Recent ARTEX builds pick a random browser
+	User-Agent, so the name of the tool only reveals older or unmodified builds.
+
+	An AI agent is slow: it sends 1 to 14 requests and then waits about 30 seconds
+	for its model. The time window has to be several minutes long to notice this.
+
+	Scans that use a new IP address for every request cannot be found this way.
 
 	References:
+	https://unit42.paloaltonetworks.com/artex-and-ai-powered-red-teaming-tools/
 	https://www.vulncheck.com/blog/hunting-for-artex
 	https://www.elastic.co/guide/en/security/current/potential-agentic-offensive-frameworks-user-agent.html
 	https://github.com/RuoJi6/ARTEX/blob/main/HTTP_USER_AGENT.md
@@ -35,10 +42,47 @@ const (
 	maxTrackedSources = 20000 //Upper limit of sources with failed requests to remember
 	maxBans           = 20000 //Upper limit of banned sources to remember
 	maxFailedPaths    = 1000  //Upper limit of the MaxFailedPaths setting, bounds the memory used per source
+	maxCustomBaits    = 200   //Upper limit of the BaitPaths setting
 )
 
 // User-Agents of ARTEX, its forks and similar agents
 var scannerUserAgent = regexp.MustCompile(`(?i)(?:^|[^a-z])(?:artex|artx-|scopeweaver|antifox|cyberstrikeai|hexstrike)|^norma/`)
+
+// Files with secrets that scanners look for at the root of a site. No page links to them.
+// Paths that normal clients can request are left out, e.g. wp-login.php (bookmarks),
+// .DS_Store (Finder) or .js.map (browser developer tools)
+var builtinBaitPaths = map[string]bool{
+	"/.git":              true,
+	"/.git/":             true,
+	"/.svn":              true,
+	"/.svn/":             true,
+	"/.htaccess":         true,
+	"/.git/config":       true,
+	"/.git/head":         true,
+	"/.git/index":        true,
+	"/.svn/entries":      true,
+	"/.svn/wc.db":        true,
+	"/.env":              true,
+	"/.env.backup":       true,
+	"/.env.bak":          true,
+	"/.env.dev":          true,
+	"/.env.local":        true,
+	"/.env.old":          true,
+	"/.env.prod":         true,
+	"/.env.production":   true,
+	"/.aws/credentials":  true,
+	"/.ssh/id_rsa":       true,
+	"/.htpasswd":         true,
+	"/wp-config.php.bak": true,
+	"/wp-config.php.old": true,
+	"/backup.sql":        true,
+	"/database.sql":      true,
+	"/db.sql":            true,
+	"/dump.sql":          true,
+	"/phpinfo.php":       true,
+	"/actuator/env":      true,
+	"/actuator/heapdump": true,
+}
 
 // Settings of the scan protection, shared by all hosts
 type Settings struct {
@@ -47,6 +91,8 @@ type Settings struct {
 	MaxFailedPaths int      //Ban a source after this many different failed paths
 	WindowSeconds  int      //Time window for MaxFailedPaths
 	BanMinutes     int      //Duration of a ban
+	MaxBaitPaths   int      //Ban a source after this many different failed bait paths
+	BaitPaths      []string //Bait paths in addition to the built-in ones, matched exactly but in any letter case
 	ExemptIPs      []string //IP addresses or CIDR ranges that are never checked
 }
 
@@ -61,6 +107,7 @@ type Ban struct {
 type failures struct {
 	windowEnd time.Time
 	paths     map[uint64]struct{}
+	baits     int //Number of paths that are bait paths
 }
 
 // Protector tracks the sources of requests. It is safe for concurrent use
@@ -71,6 +118,7 @@ type Protector struct {
 	mutex    sync.RWMutex
 	settings Settings
 	exempt   []netip.Prefix
+	baits    map[string]bool //BaitPaths of the settings
 	failed   map[string]*failures
 	bans     map[string]Ban
 	seed     maphash.Seed
@@ -79,9 +127,11 @@ type Protector struct {
 // DefaultSettings returns the settings of a new installation, the protection is off
 func DefaultSettings() Settings {
 	return Settings{
-		MaxFailedPaths: 50,
-		WindowSeconds:  60,
+		MaxFailedPaths: 20,
+		WindowSeconds:  600,
 		BanMinutes:     60,
+		MaxBaitPaths:   2,
+		BaitPaths:      []string{},
 		ExemptIPs:      []string{},
 	}
 }
@@ -133,6 +183,26 @@ func (p *Protector) SetSettings(settings Settings) error {
 	}
 	settings.ExemptIPs = exemptIPs
 
+	if settings.MaxBaitPaths < 1 || settings.MaxBaitPaths > 100 {
+		return errors.New("trap paths before a ban must be between 1 and 100")
+	}
+	baits := map[string]bool{}
+	baitPaths := []string{}
+	for _, value := range settings.BaitPaths {
+		bait, err := parseBaitPath(value)
+		if err != nil {
+			return err
+		}
+		if bait != "" && !baits[bait] && !builtinBaitPaths[bait] {
+			baits[bait] = true
+			baitPaths = append(baitPaths, bait)
+		}
+	}
+	if len(baitPaths) > maxCustomBaits {
+		return fmt.Errorf("at most %d trap paths can be added", maxCustomBaits)
+	}
+	settings.BaitPaths = baitPaths
+
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
 	if !settings.Enabled || settings.Preview != p.settings.Preview {
@@ -140,6 +210,7 @@ func (p *Protector) SetSettings(settings Settings) error {
 	}
 	p.settings = settings
 	p.exempt = exempt
+	p.baits = baits
 	p.failed = map[string]*failures{}
 	return nil
 }
@@ -205,13 +276,22 @@ func (p *Protector) ObserveResponse(r *http.Request, host string, clientIP strin
 		p.failed[source] = entry
 	}
 	//The query is left out, a broken page can repeat one path with changing parameters
-	entry.paths[maphash.String(p.seed, host+r.URL.Path)] = struct{}{}
+	key := maphash.String(p.seed, host+r.URL.Path)
+	if _, known := entry.paths[key]; !known {
+		entry.paths[key] = struct{}{}
+		if path := strings.ToLower(r.URL.Path); builtinBaitPaths[path] || p.baits[path] {
+			entry.baits++
+		}
+	}
 	count := len(entry.paths)
+	baited := entry.baits >= p.settings.MaxBaitPaths
 	exceeded := count >= p.settings.MaxFailedPaths
 	window := p.settings.WindowSeconds
 	p.mutex.Unlock()
 
-	if exceeded {
+	if baited {
+		p.ban(source, fmt.Sprintf("requested trap paths, last %q on %s", truncate(r.URL.Path), truncate(host)))
+	} else if exceeded {
 		p.ban(source, fmt.Sprintf("%d different failed paths within %d seconds, last on %s", count, window, truncate(host)))
 	}
 }
@@ -323,6 +403,37 @@ func (p *Protector) sourceOf(clientIP string) (source string, bannable bool, ok 
 		return prefix.String(), bannable, true
 	}
 	return addr.String(), bannable, true
+}
+
+// BuiltinBaitPaths returns the bait paths that always apply, sorted
+func BuiltinBaitPaths() []string {
+	paths := make([]string, 0, len(builtinBaitPaths))
+	for path := range builtinBaitPaths {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
+	return paths
+}
+
+// parseBaitPath normalizes a path given by the user. Empty lines result in an empty path
+func parseBaitPath(value string) (string, error) {
+	path := strings.ToLower(strings.TrimSpace(value))
+	if path == "" {
+		return "", nil
+	}
+	if strings.Contains(path, "://") || strings.ContainsAny(path, "?#*") {
+		return "", fmt.Errorf("invalid trap path %q: give only the path, without host, query or wildcard", value)
+	}
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	if path == "/" {
+		return "", errors.New("the home page cannot be a trap path")
+	}
+	if len(path) > 256 {
+		return "", errors.New("trap paths cannot be longer than 256 characters")
+	}
+	return path, nil
 }
 
 func parsePrefix(value string) (netip.Prefix, error) {

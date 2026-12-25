@@ -34,11 +34,13 @@ func loadScanProtectionSettings() {
 // HandleGetScanProtection returns the settings and the current bans
 func HandleGetScanProtection(w http.ResponseWriter, r *http.Request) {
 	js, _ := json.Marshal(struct {
-		Settings scanprotect.Settings
-		Bans     []scanprotect.Ban
+		Settings         scanprotect.Settings
+		BuiltinBaitPaths []string
+		Bans             []scanprotect.Ban
 	}{
-		Settings: dynamicProxyRouter.ScanProtector.Settings(),
-		Bans:     dynamicProxyRouter.ScanProtector.Bans(),
+		Settings:         dynamicProxyRouter.ScanProtector.Settings(),
+		BuiltinBaitPaths: scanprotect.BuiltinBaitPaths(),
+		Bans:             dynamicProxyRouter.ScanProtector.Bans(),
 	})
 	utils.SendJSONResponse(w, string(js))
 }
