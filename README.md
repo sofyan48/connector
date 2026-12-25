@@ -20,6 +20,12 @@ A general purpose HTTP reverse proxy and forwarding tool. Now written in Go!
   - SNI support (and SAN certs)
   - DNS Challenge for Let's Encrypt and [these DNS providers](https://go-acme.github.io/lego/dns/)
 - Blacklist / Whitelist by country or IP address (single IP, CIDR or wildcard for beginners)
+- Security
+  - Custom WAF rules per host, in the format of Google Cloud Armor, with a preview mode
+  - OWASP Core Rule Set signatures for SQL injection and XSS
+  - Scan Protection, bans automated scanners by User-Agent, trap paths and failed requests
+  - Security Events, one searchable list of what the protections detected
+- [MCP endpoint](#mcp-for-ai-clients) for AI clients such as Claude (read-only)
 - Stream Proxy (TCP & UDP)
 - Integrated Up-time Monitor
 - Web-SSH Terminal
@@ -41,6 +47,9 @@ A general purpose HTTP reverse proxy and forwarding tool. Now written in Go!
   - External permission management system for easy system integration
   - SMTP config for password reset
   - Dark Theme Mode
+
+> [!NOTE]
+> The features under "Security" and the MCP endpoint are additions of [this fork](https://github.com/sofyan48/zoraxy). The downloads below are the official releases and do not include them, build this repository from source instead.
 
 ## Downloads
 
@@ -193,6 +202,32 @@ There is a wikipage with [Frequently-Asked-Questions](https://github.com/tobychu
 ## Global Area Network Controller
 
 The ztnc plugin is maintained in a separate repository; see [ztnc](https://github.com/aroz-online/ztnc).
+
+## MCP for AI Clients
+
+Zoraxy can act as an MCP server, so an AI client such as a custom connector of Claude can read the state of your node. It is off by default and cannot change anything.
+
+| Tool | Returns |
+| --- | --- |
+| `get_status` | Version, uptime and state of the proxy |
+| `list_proxy_hosts` | Proxy hosts and their upstreams |
+| `get_traffic_summary` | Traffic statistics |
+| `get_uptime` | Results of the uptime monitor |
+| `list_security_events` | Detections of the WAF, scan protection and rate limits |
+
+To set it up, open **Services > MCP** in the management interface:
+
+1. Enable the endpoint. It only listens on `127.0.0.1` (port 5490 by default).
+2. Create a proxy host for it, e.g. `mcp.example.com` to `127.0.0.1:5490`, with a valid certificate. Claude connects from the internet and only supports port 443.
+3. Choose how clients sign in:
+   - **Access token**: create a token and send it in the header `Authorization: Bearer <token>`.
+   - **OAuth**: users sign in with ZorxAuth and approve the connection. This needs a second public proxy host for the ZorxAuth gateway. Enter the client ID shown on the page in Claude, without a secret.
+4. Add `https://mcp.example.com/mcp` as a custom connector in Claude.
+
+Tokens and connections can be revoked on the same page at any time.
+
+> [!WARNING]
+> Everything the tools return is sent to the AI client, including host names and upstream addresses. Keep "Mask client IPs" on unless you need full visitor addresses, and limit the MCP host to the addresses of your AI provider with an access rule if you can.
 
 ## Web SSH
 
