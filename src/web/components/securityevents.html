@@ -1,0 +1,268 @@
+<div class="standardContainer">
+  <div class="ui basic segment">
+    <h2>Security Events</h2>
+    <p>
+      What the custom WAF rules, exploit checks, scan protection and rate limits
+      detected on all proxy hosts and the default site.<br />
+      Repeated detections of the same client are counted in one row.
+    </p>
+  </div>
+  <div class="ui divider"></div>
+  <div class="ui small form">
+    <div class="four fields">
+      <div class="field">
+        <label>Type</label>
+        <select class="secEventFilter" id="secEventType">
+          <option value="">All</option>
+          <option value="waf">WAF rule</option>
+          <option value="exploit">Exploit check</option>
+          <option value="scan">Scan</option>
+          <option value="ratelimit">Rate limit</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Severity</label>
+        <select class="secEventFilter" id="secEventSeverity">
+          <option value="">All</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Action</label>
+        <select class="secEventFilter" id="secEventAction">
+          <option value="">All</option>
+          <option value="blocked">Blocked</option>
+          <option value="banned">Banned</option>
+          <option value="preview">Preview only</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Search</label>
+        <input
+          type="text"
+          class="secEventFilter"
+          id="secEventSearch"
+          placeholder="IP, host, path, rule"
+          autocomplete="off"
+        />
+      </div>
+    </div>
+  </div>
+  <p>
+    <span id="secEventSummary"></span>
+    <button class="ui basic mini right floated button" id="secEventClear">
+      <i class="red trash icon"></i> Clear
+    </button>
+    <button
+      class="ui basic mini right floated button"
+      onclick="loadSecurityEvents()"
+    >
+      <i class="green refresh icon"></i> Refresh
+    </button>
+  </p>
+  <div style="width: 100%; overflow-x: auto; clear: both">
+    <table
+      class="ui celled unstackable very compact small table"
+      style="min-width: 600px"
+    >
+      <thead>
+        <tr>
+          <th>Last Seen</th>
+          <th>Detection</th>
+          <th>Client</th>
+          <th>Last Request</th>
+          <th>Count</th>
+        </tr>
+      </thead>
+      <tbody id="secEventList"></tbody>
+    </table>
+  </div>
+  <div style="margin-top: 1em; text-align: center">
+    <button class="ui basic small button" id="secEventPrev">Previous</button>
+    <span id="secEventPage" style="margin: 0 1em"></span>
+    <button class="ui basic small button" id="secEventNext">Next</button>
+  </div>
+  <p style="margin-top: 1em">
+    <small
+      >Up to 2000 events are kept. Queries, request bodies and cookies are never
+      recorded. Ban uses the duration of the scan protection and applies to all
+      hosts.</small
+    >
+  </p>
+</div>
+<script>
+  let secEventPage = 1;
+  let secEventRequest = 0; //Only the answer to the latest request is shown
+  let secEventSearchTimer = undefined;
+  const secEventTypes = {
+    waf: "WAF",
+    exploit: "Exploit check",
+    scan: "Scan",
+    ratelimit: "Rate limit",
+  };
+  const secEventColors = {
+    high: "#db2828",
+    medium: "#d9730d",
+    low: "#767676",
+    blocked: "#767676",
+    banned: "#db2828",
+    preview: "#2185d0",
+  };
+
+  function loadSecurityEvents() {
+    let request = ++secEventRequest;
+    $.get(
+      "/api/securityevents/list",
+      {
+        page: secEventPage,
+        type: $("#secEventType").val(),
+        severity: $("#secEventSeverity").val(),
+        action: $("#secEventAction").val(),
+        search: $("#secEventSearch").val(),
+      },
+      function (data) {
+        if (request != secEventRequest) {
+          return;
+        }
+        if (data.error != undefined) {
+          msgbox(data.error, false);
+          return;
+        }
+        secEventPage = data.Page;
+        renderSecurityEvents(data);
+      },
+    );
+  }
+
+  //Most values were sent by the client, so only insert them as text
+  function renderSecurityEvents(data) {
+    let tableBody = $("#secEventList").empty();
+    //The dark theme overrides the colors of Semantic UI labels
+    let label = (text) =>
+      $("<span>")
+        .css({
+          background: secEventColors[text] || "#767676",
+          color: "white",
+          "border-radius": "0.3em",
+          padding: "0.1em 0.5em",
+          "margin-right": "0.4em",
+          "font-size": "0.8em",
+          "white-space": "nowrap",
+        })
+        .text(text);
+    let small = (text) =>
+      $("<div>")
+        .css({ "font-size": "0.85em", opacity: 0.75 })
+        .css("word-break", "break-word")
+        .text(text);
+
+    data.Events.forEach(function (event) {
+      let row = $("<tr>").appendTo(tableBody);
+      $("<td>")
+        .text(new Date(event.LastSeen).toLocaleString())
+        .attr(
+          "title",
+          "First seen: " + new Date(event.FirstSeen).toLocaleString(),
+        )
+        .appendTo(row);
+      $("<td>")
+        .append(
+          label(event.Severity),
+          label(event.Action),
+          $("<div>").text(
+            (secEventTypes[event.Type] || event.Type) + ": " + event.Rule,
+          ),
+          small(event.Detail),
+        )
+        .appendTo(row);
+      let button = $(
+        '<button class="ui basic mini compact button" style="margin-top: 0.4em"><i class="red ban icon"></i> Ban</button>',
+      );
+      button.on("click", function () {
+        banSecurityEventClient(event.IP);
+      });
+      $("<td>")
+        .append(
+          $("<div>").text(event.IP),
+          small(event.Country || "Unknown"),
+          button,
+        )
+        .appendTo(row);
+      $("<td>")
+        .append(
+          $("<div>")
+            .css("word-break", "break-all")
+            .text(event.Method + " " + event.Host + event.Path),
+          small(event.UserAgent || "(no User-Agent)"),
+        )
+        .appendTo(row);
+      $("<td>").text(event.Count).appendTo(row);
+    });
+    if (data.Total == 0) {
+      tableBody.append(
+        `<tr><td colspan="5"><i class="ui green circle check icon"></i> No security events</td></tr>`,
+      );
+    }
+    $("#secEventSummary").text(data.Total + " events");
+    $("#secEventPage").text("Page " + data.Page + " of " + data.Pages);
+    $("#secEventPrev").toggleClass("disabled", data.Page <= 1);
+    $("#secEventNext").toggleClass("disabled", data.Page >= data.Pages);
+  }
+
+  function postSecurityEvents(url, payload, message) {
+    $.cjax({
+      url: url,
+      method: "POST",
+      data: payload,
+      success: function (data) {
+        if (data.error != undefined) {
+          msgbox(data.error, false, 5000);
+          return;
+        }
+        msgbox(message);
+        loadSecurityEvents();
+      },
+    });
+  }
+
+  function banSecurityEventClient(ip) {
+    if (confirm("Ban " + ip + " on all hosts?")) {
+      postSecurityEvents("/api/scanprotect/ban", { ip: ip }, ip + " banned");
+    }
+  }
+
+  $("#secEventClear").on("click", function () {
+    if (confirm("Remove all security events? This cannot be undone.")) {
+      postSecurityEvents(
+        "/api/securityevents/clear",
+        {},
+        "Security events cleared",
+      );
+    }
+  });
+  $("select.secEventFilter").on("change", function () {
+    secEventPage = 1;
+    loadSecurityEvents();
+  });
+  $("#secEventSearch").on("input", function () {
+    //Wait until typing stops
+    clearTimeout(secEventSearchTimer);
+    secEventSearchTimer = setTimeout(function () {
+      secEventPage = 1;
+      loadSecurityEvents();
+    }, 300);
+  });
+  $("#secEventPrev").on("click", function () {
+    secEventPage--;
+    loadSecurityEvents();
+  });
+  $("#secEventNext").on("click", function () {
+    secEventPage++;
+    loadSecurityEvents();
+  });
+
+  loadSecurityEvents();
+  tabSwitchEventBind["securityevents"] = loadSecurityEvents;
+</script>

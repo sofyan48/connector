@@ -91,3 +91,22 @@ func HandleUnbanScanner(w http.ResponseWriter, r *http.Request) {
 	}
 	utils.SendOK(w)
 }
+
+// HandleBanScanner bans the client given in ip, with the duration of the scan protection settings
+func HandleBanScanner(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "405 - Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	ip, err := utils.PostPara(r, "ip")
+	if err != nil {
+		utils.SendErrorResponse(w, "ip not given")
+		return
+	}
+	if err := dynamicProxyRouter.ScanProtector.BanClient(ip); err != nil {
+		utils.SendErrorResponse(w, err.Error())
+		return
+	}
+	SystemWideLogger.PrintAndLog("scan-protection", "Banned "+ip+" manually", nil)
+	utils.SendOK(w)
+}

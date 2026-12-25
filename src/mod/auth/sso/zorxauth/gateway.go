@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/pquerna/otp/totp"
-	"imuslab.com/zoraxy/mod/netutils"
 )
 
 // validateTOTPCode is a thin wrapper so that gateway.go can validate
@@ -83,6 +82,7 @@ func NewGatewayServer(router *AuthRouter) *GatewayServer {
 	mux.HandleFunc("/totp-verify", gs.handleTOTPVerify)
 	mux.HandleFunc("/passkey/auth/begin", gs.handlePasskeyAuthBegin)
 	mux.HandleFunc("/passkey/auth/complete", gs.handlePasskeyAuthComplete)
+	mux.HandleFunc(AuthorizePath, gs.handleAuthorize)
 	mux.HandleFunc("/user", gs.handleUserPortal)
 	mux.HandleFunc("/user/api/", gs.handleUserPortalAPI)
 
@@ -208,6 +208,10 @@ func (gs *GatewayServer) handleAuthPage(w http.ResponseWriter, r *http.Request) 
 			http.Redirect(w, r, redirectURL, http.StatusTemporaryRedirect)
 			return
 		}
+		if strings.HasPrefix(redirectURL, AuthorizePath+"?") {
+			http.Redirect(w, r, redirectURL, http.StatusSeeOther)
+			return
+		}
 
 		host := ""
 		parsedRedirectURL, err := url.Parse(redirectURL)
@@ -300,38 +304,23 @@ func (gs *GatewayServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	clientIP := netutils.GetRequesterIPUntrusted(r)
-
-	// --- Rate limiting: enforce per-minute attempt ceiling per IP ---
-	if gs.router.Options.EnableRateLimit && gs.router.Options.RateLimitPerIp > 0 {
-		if gs.router.getLoginAttemptCount(clientIP) >= int64(gs.router.Options.RateLimitPerIp) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusTooManyRequests)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"success": false,
-				"error":   "Too many login attempts. Please try again later.",
-			})
-			return
-		}
+	client := loginClient(r)
+	if !gs.router.allowLoginAttempt(client) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusTooManyRequests)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Too many login attempts. Please try again later.",
+		})
+		return
 	}
-	gs.router.incrementLoginAttempt(clientIP)
 
 	// Extract credentials
 	username := r.FormValue("username")
 	password := r.FormValue("password")
 
 	if !gs.router.ValidateUsername(username, password) {
-		// --- Exponential backoff on failed credential check ---
-		if gs.router.Options.UseExpotentialBackoff {
-			failures := gs.router.incrementLoginFailure(clientIP)
-			// delay = 100ms * 2^(failures-1), capped at 30 s
-			delay := 100 * time.Millisecond * (1 << uint(failures-1))
-			const maxDelay = 30 * time.Second
-			if delay > maxDelay || delay < 0 { // guard against int overflow on large failure counts
-				delay = maxDelay
-			}
-			time.Sleep(delay)
-		}
+		gs.router.delayFailedLogin(client)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -341,13 +330,11 @@ func (gs *GatewayServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Successful login: clear the consecutive-failure counter for this IP
-	gs.router.loginFailureCounter.Delete(clientIP)
-
 	rawRedirect := r.FormValue("redirect")
 	redirectTarget := rawRedirect
-	isDirectLogin := redirectTarget == "/"
-	if redirectTarget == "/" {
+	directTarget := gatewayTarget(rawRedirect)
+	isDirectLogin := directTarget != ""
+	if isDirectLogin {
 		protocolScheme := "http"
 		if r.URL.Scheme != "" {
 			protocolScheme = r.URL.Scheme
@@ -386,7 +373,8 @@ func (gs *GatewayServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !gs.router.ValidateUserAccessToHost(u.Username, host) {
+	//The authorize handler checks by itself if the user has access
+	if !strings.HasPrefix(directTarget, AuthorizePath) && !gs.router.ValidateUserAccessToHost(u.Username, host) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -416,6 +404,7 @@ func (gs *GatewayServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 			Protocol:       targetProtocol,
 			RedirectTarget: redirectTarget,
 			IsDirectLogin:  isDirectLogin,
+			GatewayTarget:  directTarget,
 			RememberMe:     rememberMe,
 			Expiry:         time.Now().Add(5 * time.Minute),
 		})
@@ -431,6 +420,9 @@ func (gs *GatewayServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
+
+	// Only a complete login clears the failures, or a known password would allow guessing 2FA codes
+	gs.router.loginFailureCounter.Delete(client)
 
 	//Generate a cookie for the authentication gateway domain with Domain
 	// this way next time this user is redirected to the gateway for authentication,
@@ -475,7 +467,7 @@ func (gs *GatewayServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success":        true,
-			"redirectTarget": "/user",
+			"redirectTarget": directTarget,
 		})
 		return
 	}
@@ -667,6 +659,7 @@ func (gs *GatewayServer) handleTOTPVerify(w http.ResponseWriter, r *http.Request
 	}
 
 	if !validateTOTPCode(totpCode, u.TOTPSecret) {
+		gs.router.delayFailedLogin(loginClient(r))
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -675,6 +668,8 @@ func (gs *GatewayServer) handleTOTPVerify(w http.ResponseWriter, r *http.Request
 		})
 		return
 	}
+
+	gs.router.loginFailureCounter.Delete(loginClient(r))
 
 	// TOTP is valid – create the gateway session exactly as handleLogin would.
 	cookieDuration := gs.router.Options.CookieDuration
@@ -712,7 +707,7 @@ func (gs *GatewayServer) handleTOTPVerify(w http.ResponseWriter, r *http.Request
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success":        true,
-			"redirectTarget": "/user",
+			"redirectTarget": pending.GatewayTarget,
 		})
 		return
 	}

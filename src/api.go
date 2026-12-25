@@ -200,6 +200,10 @@ func RegisterAccessRuleAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/scanprotect/get", HandleGetScanProtection)
 	authRouter.HandleFunc("/api/scanprotect/set", HandleSetScanProtection)
 	authRouter.HandleFunc("/api/scanprotect/unban", HandleUnbanScanner)
+	authRouter.HandleFunc("/api/scanprotect/ban", HandleBanScanner)
+	/* Security Events */
+	authRouter.HandleFunc("/api/securityevents/list", HandleListSecurityEvents)
+	authRouter.HandleFunc("/api/securityevents/clear", HandleClearSecurityEvents)
 	/* Quick Ban List */
 	authRouter.HandleFunc("/api/quickban/list", handleListQuickBan)
 	/* Trusted Proxies */
@@ -345,6 +349,15 @@ func RegisterPluginAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/plugins/developer/setAutoReloadInterval", pluginManager.HandleSetHotReloadInterval)
 }
 
+// Register the APIs for the settings and tokens of the MCP endpoint
+func RegisterMCPAPIs(authRouter *auth.RouterDef) {
+	authRouter.HandleFunc("/api/mcp/get", HandleGetMCP)
+	authRouter.HandleFunc("/api/mcp/set", mcpPost(HandleSetMCP))
+	authRouter.HandleFunc("/api/mcp/token/create", mcpPost(HandleCreateMCPToken))
+	authRouter.HandleFunc("/api/mcp/token/revoke", mcpPost(HandleRevokeMCPToken))
+	authRouter.HandleFunc("/api/mcp/connection/revoke", mcpPost(HandleRevokeMCPConnection))
+}
+
 // Register the APIs for Auth functions, due to scoping issue some functions are defined here
 func RegisterAuthAPIs(requireAuth bool, targetMux *http.ServeMux) {
 	targetMux.HandleFunc("/api/auth/login", authAgent.HandleLogin)
@@ -470,6 +483,7 @@ func initAPIs(targetMux *http.ServeMux) {
 	RegisterStaticWebServerAPIs(authRouter)
 	RegisterPluginAPIs(authRouter)
 	RegisterErrorPageAPIs(authRouter)
+	RegisterMCPAPIs(authRouter)
 
 	//Docker UX Optimizations
 	authRouter.HandleFunc("/api/docker/available", DockerUXOptimizer.HandleDockerAvailable)

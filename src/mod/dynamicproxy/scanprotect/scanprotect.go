@@ -103,6 +103,17 @@ type Ban struct {
 	Expires time.Time
 }
 
+// Detection describes a new ban and the request that caused it
+type Detection struct {
+	Ban
+	Preview  bool   //The ban is not enforced
+	Message  string //For the log
+	Rule     string //The check that found the source
+	ClientIP string
+	Host     string
+	Request  *http.Request
+}
+
 // failures are the different paths that failed for a source in the current window
 type failures struct {
 	windowEnd time.Time
@@ -112,8 +123,8 @@ type failures struct {
 
 // Protector tracks the sources of requests. It is safe for concurrent use
 type Protector struct {
-	log func(message string)
-	now func() time.Time
+	onBan func(Detection)
+	now   func() time.Time
 
 	mutex    sync.RWMutex
 	settings Settings
@@ -136,10 +147,10 @@ func DefaultSettings() Settings {
 	}
 }
 
-// New creates a Protector with the default settings. log receives one message for each ban
-func New(log func(message string)) *Protector {
+// New creates a Protector with the default settings. onBan is optional and called once for each ban
+func New(onBan func(Detection)) *Protector {
 	return &Protector{
-		log:      log,
+		onBan:    onBan,
 		now:      time.Now,
 		settings: DefaultSettings(),
 		failed:   map[string]*failures{},
@@ -234,7 +245,8 @@ func (p *Protector) ShouldBlock(r *http.Request, clientIP string) bool {
 			return false
 		}
 		if bannable {
-			p.ban(source, fmt.Sprintf("scanner User-Agent %q on %s", truncate(r.UserAgent()), truncate(r.Host)))
+			p.ban(source, fmt.Sprintf("scanner User-Agent %q on %s", truncate(r.UserAgent()), truncate(r.Host)),
+				Detection{Rule: "Scanner User-Agent", ClientIP: clientIP, Host: r.Host, Request: r})
 		}
 	}
 	return !preview
@@ -290,9 +302,11 @@ func (p *Protector) ObserveResponse(r *http.Request, host string, clientIP strin
 	p.mutex.Unlock()
 
 	if baited {
-		p.ban(source, fmt.Sprintf("requested trap paths, last %q on %s", truncate(r.URL.Path), truncate(host)))
+		p.ban(source, fmt.Sprintf("requested trap paths, last %q on %s", truncate(r.URL.Path), truncate(host)),
+			Detection{Rule: "Trap paths", ClientIP: clientIP, Host: host, Request: r})
 	} else if exceeded {
-		p.ban(source, fmt.Sprintf("%d different failed paths within %d seconds, last on %s", count, window, truncate(host)))
+		p.ban(source, fmt.Sprintf("%d different failed paths within %d seconds, last on %s", count, window, truncate(host)),
+			Detection{Rule: "Failed paths", ClientIP: clientIP, Host: host, Request: r})
 	}
 }
 
@@ -320,7 +334,30 @@ func (p *Protector) Unban(source string) bool {
 	return banned
 }
 
-func (p *Protector) ban(source string, reason string) {
+// BanClient bans a client on request of the administrator
+func (p *Protector) BanClient(clientIP string) error {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	if !p.settings.Enabled || p.settings.Preview {
+		return errors.New("enable scan protection and turn off its preview to ban clients")
+	}
+	source, bannable, ok := p.sourceOf(clientIP)
+	if !ok {
+		return errors.New("this address is invalid or exempt in the scan protection settings")
+	}
+	if !bannable {
+		return errors.New("private addresses cannot be banned, they are often shared by many clients")
+	}
+	now := p.now()
+	if len(p.bans) >= maxBans {
+		p.dropBans(now)
+	}
+	delete(p.failed, source)
+	p.bans[source] = Ban{Source: source, Reason: "banned manually", Expires: now.Add(time.Duration(p.settings.BanMinutes) * time.Minute)}
+	return nil
+}
+
+func (p *Protector) ban(source string, reason string, detection Detection) {
 	p.mutex.Lock()
 	if _, banned := p.activeBan(source); banned || !p.settings.Enabled {
 		//Banned by a concurrent request, or turned off in the meantime
@@ -332,16 +369,18 @@ func (p *Protector) ban(source string, reason string) {
 		p.dropBans(now)
 	}
 	delete(p.failed, source)
-	p.bans[source] = Ban{Source: source, Reason: reason, Expires: now.Add(time.Duration(p.settings.BanMinutes) * time.Minute)}
+	detection.Ban = Ban{Source: source, Reason: reason, Expires: now.Add(time.Duration(p.settings.BanMinutes) * time.Minute)}
+	detection.Preview = p.settings.Preview
+	p.bans[source] = detection.Ban
 	outcome := "Banned"
 	if p.settings.Preview {
 		outcome = "Preview: would ban"
 	}
-	message := fmt.Sprintf("%s %s for %d minutes: %s", outcome, source, p.settings.BanMinutes, reason)
+	detection.Message = fmt.Sprintf("%s %s for %d minutes: %s", outcome, source, p.settings.BanMinutes, reason)
 	p.mutex.Unlock()
 
-	if p.log != nil {
-		p.log(message)
+	if p.onBan != nil {
+		p.onBan(detection)
 	}
 }
 

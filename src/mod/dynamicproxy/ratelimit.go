@@ -2,12 +2,14 @@ package dynamicproxy
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"imuslab.com/zoraxy/mod/dynamicproxy/errorpage"
+	"imuslab.com/zoraxy/mod/dynamicproxy/secevents"
 )
 
 // IpTable is a rate limiter implementation using sync.Map with atomic int64
@@ -69,6 +71,13 @@ func (router *Router) handleRateLimit(w http.ResponseWriter, r *http.Request, pe
 	router.rateLimitCounter.Increment(ip)
 
 	if router.rateLimitCounter.Exceeded(ip, int64(pe.RateLimit)) {
+		router.recordSecurityEvent(r, r.Host, ip, secevents.Event{
+			Type:     secevents.TypeRateLimit,
+			Severity: secevents.SeverityLow,
+			Action:   secevents.ActionBlocked,
+			Rule:     "Rate limit",
+			Detail:   fmt.Sprintf("More than %d requests per second", pe.RateLimit),
+		})
 		router.errorPages().ServeErrorPage(w, errorpage.ActionRateLimit, http.StatusTooManyRequests)
 		return errors.New("rate limit exceeded")
 	}

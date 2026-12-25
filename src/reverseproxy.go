@@ -256,6 +256,7 @@ func ReverseProxyInit() {
 
 	dynamicProxyRouter = dprouter
 	loadScanProtectionSettings()
+	startSecurityEvents()
 	// Signal that the router is ready
 	select {
 	case dynamicProxyRouterReady <- true:

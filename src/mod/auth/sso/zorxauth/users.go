@@ -2,8 +2,6 @@ package zorxauth
 
 import (
 	"bytes"
-	"crypto/sha512"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -55,12 +53,6 @@ func userToResponse(user *User) *UserResponse {
 		AllowedHosts:   user.AllowedHosts,
 		Enable2FA:      user.Enable2FA,
 	}
-}
-
-func hashPassword(raw string) string {
-	h := sha512.New()
-	h.Write([]byte(raw))
-	return hex.EncodeToString(h.Sum(nil))
 }
 
 func (ar *AuthRouter) userDbKey(username string) string {
@@ -314,11 +306,17 @@ func (ar *AuthRouter) HandleUserCreate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	passwordHash, err := hashPassword(password)
+	if err != nil {
+		utils.SendErrorResponse(w, "failed to hash the password")
+		return
+	}
+
 	user := &User{
 		ID:           uuid.NewString(),
 		Username:     username,
 		Email:        email,
-		PasswordHash: hashPassword(password),
+		PasswordHash: passwordHash,
 		AllowedHosts: normalizeAllowedHosts(r.FormValue("allowedHosts")),
 	}
 
@@ -387,7 +385,12 @@ func (ar *AuthRouter) HandleUserUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if password := strings.TrimSpace(r.FormValue("password")); password != "" {
-		user.PasswordHash = hashPassword(password)
+		passwordHash, err := hashPassword(password)
+		if err != nil {
+			utils.SendErrorResponse(w, "failed to hash the password")
+			return
+		}
+		user.PasswordHash = passwordHash
 	}
 
 	if _, ok := r.Form["allowedHosts"]; ok {
@@ -551,13 +554,14 @@ func (ar *AuthRouter) ValidateUsername(username, password string) bool {
 		}
 
 		if matchedUser == nil {
+			verifyPassword("", password) //Takes as long as for a known user
 			return false
 		}
 
 		user = matchedUser
 	}
 
-	return user.PasswordHash != "" && user.PasswordHash == hashPassword(password)
+	return verifyPassword(user.PasswordHash, password)
 }
 
 func (ar *AuthRouter) HandleDisableUserTOTP(w http.ResponseWriter, r *http.Request) {

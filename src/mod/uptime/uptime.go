@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sort"
 	"time"
 
 	"imuslab.com/zoraxy/mod/info/logger"
@@ -324,6 +325,34 @@ func (m *Monitor) CleanRecords() {
 		}
 	}
 	m.logMutex.Unlock()
+}
+
+// TargetSummary is the latest state of a target and its history in short
+type TargetSummary struct {
+	Latest       Record
+	Checks       int //Number of recorded checks
+	OnlineChecks int
+}
+
+// Summaries returns the state of all targets with records, ordered by ID
+func (m *Monitor) Summaries() []TargetSummary {
+	m.logMutex.RLock()
+	defer m.logMutex.RUnlock()
+	summaries := []TargetSummary{}
+	for _, records := range m.OnlineStatusLog {
+		if len(records) == 0 {
+			continue
+		}
+		summary := TargetSummary{Latest: *records[len(records)-1], Checks: len(records)}
+		for _, record := range records {
+			if record.Online {
+				summary.OnlineChecks++
+			}
+		}
+		summaries = append(summaries, summary)
+	}
+	sort.Slice(summaries, func(i, j int) bool { return summaries[i].Latest.ID < summaries[j].Latest.ID })
+	return summaries
 }
 
 /*

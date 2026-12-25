@@ -134,7 +134,11 @@ func (gs *GatewayServer) handleChangePassword(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	u.PasswordHash = hashPassword(newPassword)
+	u.PasswordHash, err = hashPassword(newPassword)
+	if err != nil {
+		utils.SendErrorResponse(w, "failed to hash the new password")
+		return
+	}
 	if err := gs.router.saveUser(u, u.Username); err != nil {
 		utils.SendErrorResponse(w, "failed to save new password: "+err.Error())
 		return

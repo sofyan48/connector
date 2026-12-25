@@ -29,6 +29,7 @@ import (
 	"imuslab.com/zoraxy/mod/geodb"
 	"imuslab.com/zoraxy/mod/info/logger"
 	"imuslab.com/zoraxy/mod/info/logviewer"
+	"imuslab.com/zoraxy/mod/mcpserver"
 	"imuslab.com/zoraxy/mod/mdns"
 	"imuslab.com/zoraxy/mod/netstat"
 	"imuslab.com/zoraxy/mod/pathrule"
@@ -161,6 +162,7 @@ var (
 	*/
 	sysdb          *database.Database              //System database
 	authAgent      *auth.AuthAgent                 //Authentication agent
+	mcpServer      *mcpserver.Server               //Read-only MCP endpoint for AI clients
 	tlsCertManager *tlscert.Manager                //TLS / SSL management
 	mtlsManager    *mtls.Manager                   //Client CA store for mTLS (client certificate authentication)
 	redirectTable  *redirection.RuleTable          //Handle special redirection rule sets

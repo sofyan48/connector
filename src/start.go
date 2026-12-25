@@ -463,11 +463,18 @@ func finalSequence() {
 
 	//Set the host specific TLS behavior resolver for resolving TLS behavior for each hostname
 	tlsCertManager.SetHostSpecificTlsBehavior(dynamicProxyRouter.ResolveHostSpecificTlsBehaviorForHostname)
+
+	//Start the MCP endpoint if it is enabled
+	startMCPServer()
 }
 
 /* Shutdown Sequence */
 func ShutdownSeq() {
 	SystemWideLogger.Println("Shutting down " + SYSTEM_NAME)
+	if mcpServer != nil {
+		SystemWideLogger.Println("Closing MCP endpoint")
+		mcpServer.Close()
+	}
 	SystemWideLogger.Println("Closing Netstats Listener")
 	if netstatBuffers != nil {
 		netstatBuffers.Close()
@@ -527,6 +534,11 @@ func ShutdownSeq() {
 	//Remove the tmp folder
 	SystemWideLogger.Println("Cleaning up tmp files")
 	os.RemoveAll(TMP_FOLDER)
+
+	if dynamicProxyRouter != nil {
+		SystemWideLogger.Println("Saving security events")
+		saveSecurityEvents()
+	}
 
 	//Close database
 	SystemWideLogger.Println("Stopping system database")

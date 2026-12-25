@@ -133,7 +133,7 @@ func TestReplaceSessionDoesNotReviveRemovedSession(t *testing.T) {
 
 func mustCreateUser(t *testing.T, ar *AuthRouter, username string) *User {
 	t.Helper()
-	user := &User{Username: username, PasswordHash: hashPassword("secret")}
+	user := &User{Username: username, PasswordHash: legacyPasswordHash("secret")}
 	if err := ar.saveUser(user, ""); err != nil {
 		t.Fatalf("saveUser(%q): %v", username, err)
 	}

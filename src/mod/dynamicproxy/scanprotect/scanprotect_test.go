@@ -17,10 +17,10 @@ func newTestProtector(t *testing.T, change func(*Settings)) (*Protector, *time.T
 	logs := &[]string{}
 	var logMutex sync.Mutex
 	now := time.Unix(1000, 0)
-	p := New(func(message string) {
+	p := New(func(detection Detection) {
 		logMutex.Lock()
 		defer logMutex.Unlock()
-		*logs = append(*logs, message)
+		*logs = append(*logs, detection.Message)
 	})
 	p.now = func() time.Time { return now }
 	settings := DefaultSettings()
@@ -294,5 +294,25 @@ func TestCustomBaitPaths(t *testing.T) {
 	p.ObserveResponse(request("/OLD/admin", browser), "test.local", ip, 404)
 	if !p.ShouldBlock(request("/", browser), ip) {
 		t.Error("custom trap path ignored")
+	}
+}
+
+func TestBanClient(t *testing.T) {
+	p, _, _ := newTestProtector(t, func(s *Settings) { s.ExemptIPs = []string{"203.0.113.0/24"} })
+	for _, ip := range []string{"203.0.113.9", "192.168.1.5", "nonsense"} {
+		if p.BanClient(ip) == nil {
+			t.Errorf("%s must not be bannable", ip)
+		}
+	}
+	if err := p.BanClient("198.51.100.1"); err != nil || !p.ShouldBlock(request("/", browser), "198.51.100.1") {
+		t.Errorf("client not banned: %v", err)
+	}
+	settings := p.Settings()
+	settings.Preview = true
+	if err := p.SetSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	if p.BanClient("198.51.100.1") == nil {
+		t.Error("a ban that is not enforced must be refused")
 	}
 }

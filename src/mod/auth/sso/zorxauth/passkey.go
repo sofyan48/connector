@@ -48,7 +48,8 @@ type PendingPasskeyRegistration struct {
 type PendingPasskeyAuth struct {
 	SessionData    *webauthnlib.SessionData
 	RedirectTarget string
-	IsDirectLogin  bool // true when no redirect target was provided (direct gateway access)
+	IsDirectLogin  bool   // true when no redirect target was provided (direct gateway access)
+	GatewayTarget  string // Where to go on the gateway after a direct login
 	Expiry         time.Time
 }
 
@@ -325,8 +326,9 @@ func (gs *GatewayServer) handlePasskeyAuthBegin(w http.ResponseWriter, r *http.R
 
 	rawRedirect := r.FormValue("redirect")
 	redirectTarget := rawRedirect
-	isDirectLogin := redirectTarget == "/"
-	if redirectTarget == "/" {
+	directTarget := gatewayTarget(rawRedirect)
+	isDirectLogin := directTarget != ""
+	if isDirectLogin {
 		protocolScheme := "http"
 		if r.URL.Scheme != "" {
 			protocolScheme = r.URL.Scheme
@@ -351,6 +353,7 @@ func (gs *GatewayServer) handlePasskeyAuthBegin(w http.ResponseWriter, r *http.R
 		SessionData:    sessionData,
 		RedirectTarget: redirectTarget,
 		IsDirectLogin:  isDirectLogin,
+		GatewayTarget:  directTarget,
 		Expiry:         time.Now().Add(5 * time.Minute),
 	})
 	time.AfterFunc(5*time.Minute, func() { gs.router.pendingPasskeyAuth.Delete(token) })
@@ -471,7 +474,8 @@ func (gs *GatewayServer) handlePasskeyAuthComplete(w http.ResponseWriter, r *htt
 		targetProtocol = "http"
 	}
 
-	if !gs.router.ValidateUserAccessToHost(foundUser.Username, host) && r.Host != host {
+	if !strings.HasPrefix(pending.GatewayTarget, AuthorizePath) &&
+		!gs.router.ValidateUserAccessToHost(foundUser.Username, host) && r.Host != host {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusForbidden)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -513,7 +517,7 @@ func (gs *GatewayServer) handlePasskeyAuthComplete(w http.ResponseWriter, r *htt
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success":        true,
-			"redirectTarget": "/user",
+			"redirectTarget": pending.GatewayTarget,
 		})
 		return
 	}

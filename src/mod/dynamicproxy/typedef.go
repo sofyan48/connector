@@ -28,6 +28,7 @@ import (
 	"imuslab.com/zoraxy/mod/dynamicproxy/permissionpolicy"
 	"imuslab.com/zoraxy/mod/dynamicproxy/redirection"
 	"imuslab.com/zoraxy/mod/dynamicproxy/scanprotect"
+	"imuslab.com/zoraxy/mod/dynamicproxy/secevents"
 	"imuslab.com/zoraxy/mod/dynamicproxy/rewrite"
 	"imuslab.com/zoraxy/mod/mtls"
 	"imuslab.com/zoraxy/mod/geodb"
@@ -144,7 +145,8 @@ type Router struct {
 	rateLimterStop   chan bool              //Stop channel for rate limiter
 	rateLimitCounter RequestCountPerIpTable //Request counter for rate limter
 
-	ScanProtector *scanprotect.Protector //Detects and bans scanners on all hosts
+	ScanProtector  *scanprotect.Protector //Detects and bans scanners on all hosts
+	SecurityEvents *secevents.Store       //Detections of the security features, nil to not record them
 
 	captchaSessionStore *captcha.SessionStore //CAPTCHA session store for tracking verified sessions
 

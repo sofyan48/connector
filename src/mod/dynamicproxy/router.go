@@ -11,6 +11,7 @@ import (
 
 	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
 	"imuslab.com/zoraxy/mod/dynamicproxy/exploits"
+	"imuslab.com/zoraxy/mod/dynamicproxy/secevents"
 	"imuslab.com/zoraxy/mod/netutils"
 	"imuslab.com/zoraxy/mod/utils"
 )
@@ -184,9 +185,16 @@ func (pe *ProxyEndpoint) InitializeExploitDetector() {
 
 // handleScanProtection rejects requests from scanners. Return true if the request is blocked
 func (router *Router) handleScanProtection(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint) bool {
-	if !router.ScanProtector.ShouldBlock(r, router.GetClientIPForEndpoint(r, sep)) {
+	clientIP := router.GetClientIPForEndpoint(r, sep)
+	if !router.ScanProtector.ShouldBlock(r, clientIP) {
 		return false
 	}
+	router.recordSecurityEvent(r, r.Host, clientIP, secevents.Event{
+		Type:     secevents.TypeScan,
+		Severity: secevents.SeverityLow,
+		Action:   secevents.ActionBlocked,
+		Rule:     "Banned client or scanner",
+	})
 	http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
 	router.logRequest(r, false, http.StatusForbidden, "scan-blocked", strings.Split(r.Host, ":")[0], "blocked", sep)
 	return true
@@ -205,6 +213,12 @@ func (router *Router) handleExploitDetection(w http.ResponseWriter, r *http.Requ
 	}
 
 	if detector.CheckIsAttack(w, r) {
+		router.recordSecurityEvent(r, originalHostname, router.GetClientIPForEndpoint(r, sep), secevents.Event{
+			Type:     secevents.TypeExploit,
+			Severity: secevents.SeverityMedium,
+			Action:   secevents.ActionBlocked,
+			Rule:     "Built-in exploit and crawler checks",
+		})
 		router.logRequest(r, false, detector.GetResponseStatusCode(), "exploit-blocked", originalHostname, "blocked", sep)
 		return true
 	}
@@ -220,14 +234,7 @@ func (router *Router) handleWAFRules(w http.ResponseWriter, r *http.Request, sep
 		OriginIP: netutils.GetRequesterIPUntrusted(r),
 		UserIP:   clientIP,
 		RegionCode: func() string {
-			if router.Option.GeodbStore == nil {
-				return ""
-			}
-			countryInfo, err := router.Option.GeodbStore.ResolveCountryCodeFromIP(clientIP)
-			if err != nil {
-				return ""
-			}
-			return strings.ToUpper(countryInfo.CountryIsoCode)
+			return router.resolveCountryCode(clientIP)
 		},
 		SetReadDeadline: http.NewResponseController(w).SetReadDeadline,
 	}
@@ -244,10 +251,33 @@ func (router *Router) handleWAFRules(w http.ResponseWriter, r *http.Request, sep
 		}
 		router.Option.Logger.PrintAndLog("waf", message, nil)
 	}
+	recordMatch := func(action secevents.Action, match *exploits.WAFMatch) {
+		event := secevents.Event{
+			Type:     secevents.TypeWAF,
+			Severity: secevents.SeverityMedium,
+			Action:   action,
+			Rule:     fmt.Sprintf("Rule %d", match.Priority),
+			Detail:   match.Description,
+		}
+		if len(match.Signatures) > 0 {
+			//An attack signature is a stronger sign than a rule on e.g. the path
+			event.Severity = secevents.SeverityHigh
+			event.Detail = strings.Join(match.Signatures, " ")
+		}
+		router.recordSecurityEvent(r, originalHostname, clientIP, event)
+	}
 	if previewed != nil {
 		logMatch("Preview", previewed)
+		recordMatch(secevents.ActionPreview, previewed)
 	}
 	if wafRequest.BodyTimedOut {
+		router.recordSecurityEvent(r, originalHostname, clientIP, secevents.Event{
+			Type:     secevents.TypeWAF,
+			Severity: secevents.SeverityLow,
+			Action:   secevents.ActionBlocked,
+			Rule:     "Body timeout",
+			Detail:   "The request body did not arrive in time to be inspected",
+		})
 		//The rest of the body cannot be read anymore, so the request cannot be forwarded
 		w.Header().Set("Connection", "close")
 		http.Error(w, http.StatusText(http.StatusRequestTimeout), http.StatusRequestTimeout)
@@ -262,6 +292,7 @@ func (router *Router) handleWAFRules(w http.ResponseWriter, r *http.Request, sep
 		//The access log has no room for the signatures, which are needed to tune false positives
 		logMatch("Enforced", rule)
 	}
+	recordMatch(secevents.ActionBlocked, rule)
 	statusCode := rule.DenyStatusCode()
 	http.Error(w, http.StatusText(statusCode), statusCode)
 	//Name the rule in the access log only, statistics count every block as "exploit-blocked"

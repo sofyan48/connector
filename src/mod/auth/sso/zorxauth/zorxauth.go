@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"imuslab.com/zoraxy/mod/database"
@@ -68,6 +67,9 @@ func NewAuthRouter(db *database.Database, log *logger.Logger) *AuthRouter {
 	// Load gateway sessions from database
 	authRouter.loadGatewaySessions()
 
+	// Replace password hashes of older versions
+	authRouter.upgradePasswordHashes()
+
 	// Initialize group policy store (load from disk)
 	authRouter.initGroupPolicyStore()
 
@@ -113,44 +115,6 @@ func (ar *AuthRouter) generateValidationCodeForUser(user *User) string {
 	})
 
 	return validationCode
-}
-
-// startLoginRateLimitTicker resets per-IP login attempt counters every minute.
-func (ar *AuthRouter) startLoginRateLimitTicker() {
-	ticker := time.NewTicker(time.Minute)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ar.rateLimitResetStop:
-			return
-		case <-ticker.C:
-			ar.loginAttemptCounter.Range(func(key, _ interface{}) bool {
-				ar.loginAttemptCounter.Delete(key)
-				return true
-			})
-		}
-	}
-}
-
-// getLoginAttemptCount returns the number of login attempts made by ip in the current minute window.
-func (ar *AuthRouter) getLoginAttemptCount(ip string) int64 {
-	v, ok := ar.loginAttemptCounter.Load(ip)
-	if !ok {
-		return 0
-	}
-	return atomic.LoadInt64(v.(*int64))
-}
-
-// incrementLoginAttempt records a login attempt (successful or not) from ip.
-func (ar *AuthRouter) incrementLoginAttempt(ip string) {
-	v, _ := ar.loginAttemptCounter.LoadOrStore(ip, new(int64))
-	atomic.AddInt64(v.(*int64), 1)
-}
-
-// incrementLoginFailure records a consecutive login failure for ip and returns the new failure count.
-func (ar *AuthRouter) incrementLoginFailure(ip string) int64 {
-	v, _ := ar.loginFailureCounter.LoadOrStore(ip, new(int64))
-	return atomic.AddInt64(v.(*int64), 1)
 }
 
 // loadBrowserSessions loads existing browser sessions from database into memory

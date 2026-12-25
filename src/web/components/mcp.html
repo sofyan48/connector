@@ -1,0 +1,360 @@
+<div class="standardContainer">
+  <div class="ui basic segment">
+    <h2>MCP for AI Clients</h2>
+    <p>
+      Lets an AI client, such as a custom connector of Claude, read the state of
+      this node.<br />
+      It can read proxy hosts, traffic, uptime and security events. It cannot
+      change anything.
+    </p>
+  </div>
+  <div class="ui divider"></div>
+  <div class="ui form">
+    <div class="field">
+      <div class="ui toggle checkbox">
+        <input type="checkbox" id="mcpEnabled" />
+        <label>Enable MCP endpoint</label>
+      </div>
+    </div>
+    <div class="field">
+      <div class="ui toggle checkbox">
+        <input type="checkbox" id="mcpMask" />
+        <label
+          >Mask client IPs<br />
+          <small
+            >Only the network of a visitor is sent to the AI client, e.g.
+            203.0.113.0/24</small
+          ></label
+        >
+      </div>
+    </div>
+    <div class="field">
+      <label>Port</label>
+      <input type="number" id="mcpPort" min="1" max="65535" />
+      <small
+        >Only listens on 127.0.0.1. Status: <span id="mcpStatus"></span
+      ></small>
+    </div>
+    <h4 class="ui dividing header">Sign in with ZorxAuth (OAuth)</h4>
+    <div class="field">
+      <div class="ui toggle checkbox">
+        <input type="checkbox" id="mcpOAuth" />
+        <label
+          >Let users connect Claude by signing in<br />
+          <small>Access tokens created below keep working</small></label
+        >
+      </div>
+    </div>
+    <div class="field">
+      <label>Public URL of the MCP endpoint</label>
+      <input
+        type="text"
+        id="mcpPublicURL"
+        placeholder="https://mcp.example.com"
+        autocomplete="off"
+      />
+    </div>
+    <div class="field">
+      <label>Users who may connect Claude</label>
+      <div id="mcpUsers"></div>
+    </div>
+    <div class="field">
+      <label>Client ID</label>
+      <code id="mcpClientID" style="word-break: break-all"></code>
+    </div>
+    <p>
+      <small
+        >Sign in page: <span id="mcpAuthorizeURL" style="word-break: break-all"></span
+      ></small>
+    </p>
+    <button class="ui basic button" onclick="saveMCPSettings()">
+      <i class="green save icon"></i> Save
+    </button>
+  </div>
+
+  <h4 class="ui dividing header">Connections</h4>
+  <table class="ui celled unstackable very compact table">
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Connected</th>
+        <th>Last Used</th>
+        <th>Expires if Unused</th>
+        <th>Revoke</th>
+      </tr>
+    </thead>
+    <tbody id="mcpConnections"></tbody>
+  </table>
+
+  <h4 class="ui dividing header">Access Tokens</h4>
+  <table class="ui celled unstackable very compact table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Created</th>
+        <th>Expires</th>
+        <th>Last Used</th>
+        <th>Revoke</th>
+      </tr>
+    </thead>
+    <tbody id="mcpTokens"></tbody>
+  </table>
+  <div class="ui form">
+    <div class="two fields">
+      <div class="field">
+        <label>Name</label>
+        <input
+          type="text"
+          id="mcpTokenName"
+          maxlength="64"
+          placeholder="Claude connector"
+          autocomplete="off"
+        />
+      </div>
+      <div class="field">
+        <label>Lifetime</label>
+        <select id="mcpTokenDays">
+          <option value="30">30 days</option>
+          <option value="90" selected>90 days</option>
+          <option value="365">1 year</option>
+          <option value="0">No expiry</option>
+        </select>
+      </div>
+    </div>
+    <button class="ui basic button" onclick="createMCPToken()">
+      <i class="green add icon"></i> Create Token
+    </button>
+  </div>
+  <div class="ui message" id="mcpNewToken" style="display: none">
+    <p>Copy this token now. It cannot be shown again.</p>
+    <code id="mcpNewTokenValue" style="word-break: break-all"></code>
+    <div style="margin-top: 0.8em">
+      <button class="ui basic mini button" onclick="copyMCPToken()">
+        <i class="copy icon"></i> Copy
+      </button>
+      <button class="ui basic mini button" onclick="hideMCPToken()">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <h4 class="ui dividing header">Connect Claude</h4>
+  <ol>
+    <li>
+      Create a proxy host for a new domain, e.g. mcp.example.com, with the
+      upstream <code id="mcpUpstream"></code>, without TLS to the upstream. The
+      domain needs a valid certificate and port 443.
+    </li>
+    <li>
+      Leave SSO, basic auth and CAPTCHA off for this host, the token protects it.
+    </li>
+    <li>
+      Recommended: give this host its own access rule that only whitelists the
+      <a
+        href="https://platform.claude.com/docs/en/api/ip-addresses"
+        target="_blank"
+        rel="noopener"
+        >outbound addresses of Anthropic</a
+      >. These are shared by all users of Claude, so the token is still needed.
+    </li>
+    <li>
+      Add a custom connector in Claude with the URL
+      <code>https://mcp.example.com<span id="mcpPath"></span></code> and the
+      request header <code>Authorization</code> with the value
+      <code>Bearer &lt;token&gt;</code>. To sign in instead, choose OAuth and
+      enter the client ID above without a secret.
+    </li>
+    <li>
+      Signing in also needs a public proxy host for the ZorxAuth gateway. Do not
+      limit that host to the addresses of Anthropic, your browser opens it.
+    </li>
+  </ol>
+  <p>
+    <small
+      >Tool calls are written to the system log. Security events contain text
+      sent by attackers, so be careful with chats that also use connectors which
+      can change or send something.</small
+    >
+  </p>
+</div>
+<script>
+  /* MCP endpoint */
+  function initMCP() {
+    $.get("/api/mcp/get", function (data) {
+      if (data.error != undefined) {
+        msgbox(data.error, false);
+        return;
+      }
+      $("#mcpEnabled").prop("checked", data.Settings.Enabled);
+      $("#mcpMask").prop("checked", data.Settings.MaskClientIPs);
+      $("#mcpPort").val(data.Settings.Port);
+      $("#mcpStatus").text(
+        data.Running
+          ? "running"
+          : data.Error
+            ? "not running, " + data.Error
+            : "off",
+      );
+      $("#mcpUpstream").text("127.0.0.1:" + data.Settings.Port);
+      $("#mcpPath").text(data.Path);
+
+      $("#mcpOAuth").prop("checked", data.Settings.OAuth.Enabled);
+      $("#mcpPublicURL").val(data.Settings.OAuth.PublicURL);
+      $("#mcpClientID").text(data.ClientID);
+      $("#mcpAuthorizeURL").text(
+        data.AuthorizeURL ||
+          "not available, enable the ZorxAuth gateway and set its SSO redirect URL first",
+      );
+      loadMCPUsers(data.Settings.OAuth.UserIDs);
+
+      let time = (unix, none) =>
+        unix == 0 ? none : new Date(unix * 1000).toLocaleString();
+      let connections = $("#mcpConnections").empty();
+      data.Connections.forEach(function (connection) {
+        let row = $("<tr>").appendTo(connections);
+        $("<td>").text(connection.Username).appendTo(row);
+        $("<td>").text(time(connection.Created, "")).appendTo(row);
+        $("<td>").text(time(connection.LastUsed, "")).appendTo(row);
+        $("<td>").text(time(connection.Expires, "")).appendTo(row);
+        let button = $(
+          '<button class="ui basic red tiny icon button" title="Revoke"><i class="red trash icon"></i></button>',
+        );
+        button.on("click", function () {
+          if (confirm("Disconnect Claude for " + connection.Username + "?")) {
+            postMCP(
+              "/api/mcp/connection/revoke",
+              { id: connection.ID },
+              function () {
+                msgbox("Connection revoked");
+              },
+            );
+          }
+        });
+        $("<td>").append(button).appendTo(row);
+      });
+      if (data.Connections.length == 0) {
+        connections.append(`<tr><td colspan="5">No connections</td></tr>`);
+      }
+
+      let tableBody = $("#mcpTokens").empty();
+      data.Tokens.forEach(function (token) {
+        let row = $("<tr>").appendTo(tableBody);
+        $("<td>").css("word-break", "break-word").text(token.Name).appendTo(row);
+        $("<td>").text(time(token.Created, "")).appendTo(row);
+        $("<td>")
+          .text(
+            time(token.Expires, "Never") + (token.Expired ? " (expired)" : ""),
+          )
+          .appendTo(row);
+        $("<td>").text(time(token.LastUsed, "Never")).appendTo(row);
+        let button = $(
+          '<button class="ui basic red tiny icon button" title="Revoke"><i class="red trash icon"></i></button>',
+        );
+        button.on("click", function () {
+          if (confirm("Revoke the token " + token.Name + "?")) {
+            postMCP("/api/mcp/token/revoke", { id: token.ID }, function () {
+              msgbox("Token revoked");
+            });
+          }
+        });
+        $("<td>").append(button).appendTo(row);
+      });
+      if (data.Tokens.length == 0) {
+        tableBody.append(`<tr><td colspan="5">No tokens</td></tr>`);
+      }
+    });
+  }
+
+  function loadMCPUsers(allowed) {
+    $.get("/api/sso/zorxauth/users/list", function (users) {
+      let list = $("#mcpUsers").empty();
+      if (!Array.isArray(users) || users.length == 0) {
+        list.text("No ZorxAuth users. Create one on the SSO / OAuth2 page.");
+        return;
+      }
+      users.forEach(function (user) {
+        $('<label style="display: block; margin-bottom: 0.3em">')
+          .append(
+            $('<input type="checkbox" class="mcpUser">')
+              .val(user.id)
+              .prop("checked", allowed.includes(user.id))
+              .css("margin-right", "0.5em"),
+            document.createTextNode(
+              user.username + (user.enable2FA ? "" : " (2FA is off)"),
+            ),
+          )
+          .appendTo(list);
+      });
+    });
+  }
+
+  function postMCP(url, payload, done) {
+    $.cjax({
+      url: url,
+      method: "POST",
+      data: payload,
+      success: function (data) {
+        if (data.error != undefined) {
+          msgbox(data.error, false, 5000);
+        } else {
+          done(data);
+        }
+        initMCP();
+      },
+    });
+  }
+
+  function saveMCPSettings() {
+    postMCP(
+      "/api/mcp/set",
+      {
+        enabled: $("#mcpEnabled").is(":checked"),
+        mask: $("#mcpMask").is(":checked"),
+        port: parseInt($("#mcpPort").val()) || 0,
+        oauth: $("#mcpOAuth").is(":checked"),
+        publicURL: $("#mcpPublicURL").val(),
+        users: JSON.stringify(
+          $(".mcpUser:checked")
+            .map((_, input) => input.value)
+            .get(),
+        ),
+      },
+      function () {
+        msgbox("MCP settings updated");
+      },
+    );
+  }
+
+  function createMCPToken() {
+    postMCP(
+      "/api/mcp/token/create",
+      { name: $("#mcpTokenName").val(), days: $("#mcpTokenDays").val() },
+      function (data) {
+        $("#mcpTokenName").val("");
+        $("#mcpNewTokenValue").text(data.Token);
+        $("#mcpNewToken").show();
+      },
+    );
+  }
+
+  function copyMCPToken() {
+    let token = $("#mcpNewTokenValue").text();
+    if (navigator.clipboard == undefined) {
+      //Not available if the management interface is opened without HTTPS
+      window.getSelection().selectAllChildren($("#mcpNewTokenValue")[0]);
+      msgbox("Press Ctrl+C to copy the selected token");
+      return;
+    }
+    navigator.clipboard.writeText(token).then(function () {
+      msgbox("Token copied");
+    });
+  }
+
+  function hideMCPToken() {
+    $("#mcpNewTokenValue").text("");
+    $("#mcpNewToken").hide();
+  }
+
+  initMCP();
+  tabSwitchEventBind["mcp"] = initMCP;
+</script>

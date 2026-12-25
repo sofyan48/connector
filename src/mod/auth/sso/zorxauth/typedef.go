@@ -2,6 +2,7 @@ package zorxauth
 
 import (
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"imuslab.com/zoraxy/mod/database"
@@ -107,7 +108,8 @@ type PendingTOTPSession struct {
 	Protocol       string
 	RedirectTarget string
 	RememberMe     bool
-	IsDirectLogin  bool // true when no redirect target was provided (direct gateway access)
+	IsDirectLogin  bool   // true when no redirect target was provided (direct gateway access)
+	GatewayTarget  string // Where to go on the gateway after a direct login
 	Expiry         time.Time
 }
 
@@ -142,6 +144,9 @@ type AuthRouter struct {
 	loginAttemptCounter sync.Map  // IP -> *int64, total attempts in current minute window
 	loginFailureCounter sync.Map  // IP -> *int64, consecutive failures used for exponential backoff
 	rateLimitResetStop  chan bool // stop channel for the per-minute counter reset ticker
+
+	/* Authorization of other modules, see authorize.go */
+	authorizeHandler atomic.Pointer[AuthorizeHandler]
 
 	/* 2FA */
 	pendingTOTPSessions sync.Map // totp_token (string) -> *PendingTOTPSession (pending login 2FA)

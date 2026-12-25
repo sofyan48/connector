@@ -22,6 +22,7 @@ import (
 	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
 	"imuslab.com/zoraxy/mod/dynamicproxy/errorpage"
 	"imuslab.com/zoraxy/mod/dynamicproxy/scanprotect"
+	"imuslab.com/zoraxy/mod/dynamicproxy/secevents"
 	"imuslab.com/zoraxy/mod/netutils"
 	"imuslab.com/zoraxy/mod/pathmatch"
 )
@@ -152,11 +153,8 @@ func NewDynamicProxy(option RouterOption) (*Router, error) {
 		secondaryStopChans:  make(map[string]chan bool),
 	}
 
-	thisRouter.ScanProtector = scanprotect.New(func(message string) {
-		if option.Logger != nil {
-			option.Logger.PrintAndLog("scan-protection", message, nil)
-		}
-	})
+	thisRouter.ScanProtector = scanprotect.New(thisRouter.handleScannerBan)
+	thisRouter.SecurityEvents = secevents.New(thisRouter.resolveCountryCode)
 
 	thisRouter.mux = &ProxyHandler{
 		Parent: &thisRouter,
