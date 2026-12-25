@@ -34,6 +34,7 @@ import (
 	"time"
 
 	"golang.org/x/time/rate"
+	"imuslab.com/zoraxy/mod/apitoken"
 )
 
 const (
@@ -350,7 +351,7 @@ func (o *oauthServer) showConsent(w http.ResponseWriter, r *http.Request, settin
 	o.dropExpired()
 	full := len(o.consents) >= maxPending
 	if !full {
-		o.consents[hashToken(token)] = pendingConsent{request, userID, o.now().Add(consentLifetime)}
+		o.consents[apitoken.Hash(token)] = pendingConsent{request, userID, o.now().Add(consentLifetime)}
 	}
 	o.mutex.Unlock()
 	if full {
@@ -369,7 +370,7 @@ func (o *oauthServer) showConsent(w http.ResponseWriter, r *http.Request, settin
 func (o *oauthServer) answerConsent(w http.ResponseWriter, r *http.Request, settings OAuthSettings, userID string, username string) {
 	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	//The form token proves that this user saw the consent page for exactly this request
-	hash := hashToken(r.PostFormValue("consent"))
+	hash := apitoken.Hash(r.PostFormValue("consent"))
 	o.mutex.Lock()
 	consent, ok := o.consents[hash]
 	if ok && consent.userID == userID {
@@ -392,7 +393,7 @@ func (o *oauthServer) answerConsent(w http.ResponseWriter, r *http.Request, sett
 	full := len(o.codes) >= maxPending
 	if !full {
 		consent.expires = o.now().Add(codeLifetime)
-		o.codes[hashToken(code)] = pendingCode{pendingConsent: consent}
+		o.codes[apitoken.Hash(code)] = pendingCode{pendingConsent: consent}
 	}
 	o.mutex.Unlock()
 	if full {
@@ -482,7 +483,7 @@ func (o *oauthServer) userAllowed(settings OAuthSettings, userID string) (string
 func (o *oauthServer) exchangeCode(settings OAuthSettings, clientID string, code string, redirectURI string, verifier string) (string, string, error) {
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
-	hash := hashToken(code)
+	hash := apitoken.Hash(code)
 	pending, ok := o.codes[hash]
 	if !ok || !o.now().Before(pending.expires) {
 		return "", "", errInvalidGrant
@@ -526,7 +527,7 @@ func (o *oauthServer) exchangeCode(settings OAuthSettings, clientID string, code
 func (o *oauthServer) refresh(settings OAuthSettings, secret string) (string, string, error) {
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
-	hash := hashToken(secret)
+	hash := apitoken.Hash(secret)
 	now := o.now()
 	for _, g := range o.grants {
 		for i := range g.Refresh {
@@ -567,7 +568,7 @@ func (o *oauthServer) issue(g *grant) (access string, refresh string) {
 		if len(tokens) >= maxTokensPerGrant {
 			tokens = slices.Delete(tokens, 0, len(tokens)-maxTokensPerGrant+1)
 		}
-		return append(tokens, issuedToken{Hash: hashToken(secret), Expires: now.Add(lifetime)})
+		return append(tokens, issuedToken{Hash: apitoken.Hash(secret), Expires: now.Add(lifetime)})
 	}
 	access, refresh = newSecret(accessTokenPrefix), newSecret(refreshTokenPrefix)
 	g.Access = add(g.Access, access, accessTokenLifetime)
@@ -579,9 +580,9 @@ func (o *oauthServer) issue(g *grant) (access string, refresh string) {
 func (o *oauthServer) verify(secret string) (id string, username string, allowed bool, err error) {
 	settings := o.settings()
 	if !settings.Enabled || !strings.HasPrefix(secret, accessTokenPrefix) {
-		return "", "", false, errInvalidToken
+		return "", "", false, apitoken.ErrInvalid
 	}
-	hash := hashToken(secret)
+	hash := apitoken.Hash(secret)
 	now := o.now()
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
@@ -593,20 +594,20 @@ func (o *oauthServer) verify(secret string) (id string, username string, allowed
 		}
 		username, ok := o.userAllowed(settings, g.UserID)
 		if !ok {
-			return "", "", false, errInvalidToken
+			return "", "", false, apitoken.ErrInvalid
 		}
 		limiter := o.limiters[g.UserID]
 		if limiter == nil {
 			limiter = rate.NewLimiter(requestsPerSecond, requestBurst)
 			o.limiters[g.UserID] = limiter
 		}
-		if now.Sub(g.LastUsed) >= lastUsedInterval {
+		if now.Sub(g.LastUsed) >= apitoken.LastUsedInterval {
 			g.LastUsed = now
 			o.saveLocked() //Only informative, the request does not depend on it
 		}
 		return g.ID, username, limiter.AllowN(now, 1), nil
 	}
-	return "", "", false, errInvalidToken
+	return "", "", false, apitoken.ErrInvalid
 }
 
 /*

@@ -350,13 +350,22 @@ func RegisterPluginAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/plugins/developer/setAutoReloadInterval", pluginManager.HandleSetHotReloadInterval)
 }
 
+// Register the APIs for managing the domain API. The API itself is served by domainapi.Manager
+func RegisterDomainAPIAPIs(authRouter *auth.RouterDef) {
+	authRouter.HandleFunc("/api/domainapi/get", HandleGetDomainAPI)
+	authRouter.HandleFunc("/api/domainapi/set", postOnly(HandleSetDomainAPI))
+	authRouter.HandleFunc("/api/domainapi/token/create", postOnly(HandleCreateDomainAPIToken))
+	authRouter.HandleFunc("/api/domainapi/token/revoke", postOnly(HandleRevokeDomainAPIToken))
+	authRouter.HandleFunc("/api/domainapi/domain/remove", postOnly(HandleRemoveDomainAPIDomain))
+}
+
 // Register the APIs for the settings and tokens of the MCP endpoint
 func RegisterMCPAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/mcp/get", HandleGetMCP)
-	authRouter.HandleFunc("/api/mcp/set", mcpPost(HandleSetMCP))
-	authRouter.HandleFunc("/api/mcp/token/create", mcpPost(HandleCreateMCPToken))
-	authRouter.HandleFunc("/api/mcp/token/revoke", mcpPost(HandleRevokeMCPToken))
-	authRouter.HandleFunc("/api/mcp/connection/revoke", mcpPost(HandleRevokeMCPConnection))
+	authRouter.HandleFunc("/api/mcp/set", postOnly(HandleSetMCP))
+	authRouter.HandleFunc("/api/mcp/token/create", postOnly(HandleCreateMCPToken))
+	authRouter.HandleFunc("/api/mcp/token/revoke", postOnly(HandleRevokeMCPToken))
+	authRouter.HandleFunc("/api/mcp/connection/revoke", postOnly(HandleRevokeMCPConnection))
 }
 
 // Register the APIs for Auth functions, due to scoping issue some functions are defined here
@@ -485,6 +494,7 @@ func initAPIs(targetMux *http.ServeMux) {
 	RegisterPluginAPIs(authRouter)
 	RegisterErrorPageAPIs(authRouter)
 	RegisterMCPAPIs(authRouter)
+	RegisterDomainAPIAPIs(authRouter)
 
 	//Docker UX Optimizations
 	authRouter.HandleFunc("/api/docker/available", DockerUXOptimizer.HandleDockerAvailable)

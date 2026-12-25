@@ -466,6 +466,9 @@ func finalSequence() {
 
 	//Start the MCP endpoint if it is enabled
 	startMCPServer()
+
+	//Start the domain API
+	startDomainAPI()
 }
 
 /* Shutdown Sequence */
@@ -474,6 +477,10 @@ func ShutdownSeq() {
 	if mcpServer != nil {
 		SystemWideLogger.Println("Closing MCP endpoint")
 		mcpServer.Close()
+	}
+	if domainAPI != nil {
+		SystemWideLogger.Println("Closing domain API")
+		domainAPI.Close()
 	}
 	SystemWideLogger.Println("Closing Netstats Listener")
 	if netstatBuffers != nil {

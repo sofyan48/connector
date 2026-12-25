@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"imuslab.com/zoraxy/mod/apitoken"
 	"imuslab.com/zoraxy/mod/mcpserver"
 	"imuslab.com/zoraxy/mod/utils"
 )
@@ -27,8 +28,8 @@ func startMCPServer() {
 	mcpServer.Start()
 }
 
-// mcpPost wraps handlers that change something. The CSRF middleware does not check GET requests
-func mcpPost(handler http.HandlerFunc) http.HandlerFunc {
+// postOnly wraps handlers that change something. The CSRF middleware does not check GET requests
+func postOnly(handler http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "405 - Method Not Allowed", http.StatusMethodNotAllowed)
@@ -47,7 +48,7 @@ func HandleGetMCP(w http.ResponseWriter, r *http.Request) {
 		Path     string
 		Running  bool
 		Error    string
-		Tokens   []mcpserver.TokenInfo
+		Tokens   []apitoken.Info
 
 		ClientID     string
 		AuthorizeURL string //Empty if ZorxAuth is not set up

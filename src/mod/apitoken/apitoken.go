@@ -1,4 +1,10 @@
-package mcpserver
+package apitoken
+
+/*
+	apitoken.go
+
+	Bearer tokens for the machine interfaces of Zoraxy. Only their hashes are stored
+*/
 
 import (
 	"crypto/rand"
@@ -17,17 +23,15 @@ import (
 )
 
 const (
-	tokenPrefix      = "zmcp_" //Makes a leaked token recognizable
-	maxTokens        = 20
-	maxTokenNameLen  = 64
-	maxTokenDays     = 3650
-	lastUsedInterval = 5 * time.Minute //Limits database writes
+	maxTokens       = 20
+	maxTokenNameLen = 64
+	maxTokenDays    = 3650
 
-	requestsPerSecond = 2
-	requestBurst      = 30
+	LastUsedInterval = 5 * time.Minute //Limits database writes
 )
 
-var errInvalidToken = errors.New("invalid or expired token")
+// ErrInvalid is returned for unknown, revoked and expired tokens
+var ErrInvalid = errors.New("invalid or expired token")
 
 // Token is what is stored about an access token. The secret itself is only known to its user
 type Token struct {
@@ -39,8 +43,8 @@ type Token struct {
 	LastUsed time.Time //Zero if it was never used
 }
 
-// TokenInfo is a Token without its hash
-type TokenInfo struct {
+// Info is a Token without its hash
+type Info struct {
 	ID       string
 	Name     string
 	Created  int64
@@ -49,20 +53,30 @@ type TokenInfo struct {
 	Expired  bool
 }
 
-type tokenStore struct {
+// Options of a Store
+type Options struct {
+	Prefix string     //Makes a leaked token recognizable
+	Rate   rate.Limit //Requests per second of each token
+	Burst  int
+	Save   func([]Token) error
+}
+
+type Store struct {
+	Now func() time.Time //Replaced in tests
+
+	options  Options
 	mutex    sync.Mutex
 	tokens   map[string]Token //By hash
 	limiters map[string]*rate.Limiter
-	save     func([]Token) error
-	now      func() time.Time
 }
 
-func newTokenStore(tokens []Token, save func([]Token) error) *tokenStore {
-	s := &tokenStore{
+// New creates a store with the tokens saved before
+func New(tokens []Token, options Options) *Store {
+	s := &Store{
+		Now:      time.Now,
+		options:  options,
 		tokens:   map[string]Token{},
 		limiters: map[string]*rate.Limiter{},
-		save:     save,
-		now:      time.Now,
 	}
 	for _, token := range tokens {
 		s.tokens[token.Hash] = token
@@ -70,7 +84,8 @@ func newTokenStore(tokens []Token, save func([]Token) error) *tokenStore {
 	return s
 }
 
-func hashToken(secret string) string {
+// Hash returns the hash under which a secret is stored
+func Hash(secret string) string {
 	hash := sha256.Sum256([]byte(secret))
 	return hex.EncodeToString(hash[:])
 }
@@ -80,7 +95,7 @@ func (t *Token) expired(now time.Time) bool {
 }
 
 // listLocked returns the tokens, the oldest first. The mutex must be held
-func (s *tokenStore) listLocked() []Token {
+func (s *Store) listLocked() []Token {
 	tokens := make([]Token, 0, len(s.tokens))
 	for _, token := range s.tokens {
 		tokens = append(tokens, token)
@@ -94,7 +109,8 @@ func (s *tokenStore) listLocked() []Token {
 	return tokens
 }
 
-func (s *tokenStore) list() []TokenInfo {
+// List returns the tokens without their hashes, the oldest first
+func (s *Store) List() []Info {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	unix := func(t time.Time) int64 {
@@ -103,22 +119,22 @@ func (s *tokenStore) list() []TokenInfo {
 		}
 		return t.Unix()
 	}
-	infos := []TokenInfo{}
+	infos := []Info{}
 	for _, token := range s.listLocked() {
-		infos = append(infos, TokenInfo{
+		infos = append(infos, Info{
 			ID:       token.ID,
 			Name:     token.Name,
 			Created:  unix(token.Created),
 			Expires:  unix(token.Expires),
 			LastUsed: unix(token.LastUsed),
-			Expired:  token.expired(s.now()),
+			Expired:  token.expired(s.Now()),
 		})
 	}
 	return infos
 }
 
-// create returns the secret of a new token. days is the lifetime, 0 for no expiry
-func (s *tokenStore) create(name string, days int) (string, error) {
+// Create returns the secret of a new token. days is the lifetime, 0 for no expiry
+func (s *Store) Create(name string, days int) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len(name) > maxTokenNameLen || strings.ContainsFunc(name, unicode.IsControl) {
 		return "", fmt.Errorf("token name must have 1 to %d characters", maxTokenNameLen)
@@ -131,35 +147,35 @@ func (s *tokenStore) create(name string, days int) (string, error) {
 	if _, err := rand.Read(random); err != nil {
 		return "", err
 	}
-	secret := tokenPrefix + base64.RawURLEncoding.EncodeToString(random)
-	hash := hashToken(secret)
+	secret := s.options.Prefix + base64.RawURLEncoding.EncodeToString(random)
+	hash := Hash(secret)
 
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if len(s.tokens) >= maxTokens {
 		return "", fmt.Errorf("at most %d tokens are allowed, revoke one first", maxTokens)
 	}
-	token := Token{ID: hash[:12], Name: name, Hash: hash, Created: s.now()}
+	token := Token{ID: hash[:12], Name: name, Hash: hash, Created: s.Now()}
 	if days > 0 {
 		token.Expires = token.Created.AddDate(0, 0, days)
 	}
 	s.tokens[hash] = token
-	if err := s.save(s.listLocked()); err != nil {
+	if err := s.options.Save(s.listLocked()); err != nil {
 		delete(s.tokens, hash)
 		return "", err
 	}
 	return secret, nil
 }
 
-// revoke removes a token and returns its name. It stops working even if saving fails
-func (s *tokenStore) revoke(id string) (string, error) {
+// Revoke removes a token and returns its name. It stops working even if saving fails
+func (s *Store) Revoke(id string) (string, error) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	for hash, token := range s.tokens {
 		if token.ID == id {
 			delete(s.tokens, hash)
 			delete(s.limiters, hash)
-			if err := s.save(s.listLocked()); err != nil {
+			if err := s.options.Save(s.listLocked()); err != nil {
 				return token.Name, fmt.Errorf("token revoked until the next restart only, saving failed: %w", err)
 			}
 			return token.Name, nil
@@ -168,31 +184,31 @@ func (s *tokenStore) revoke(id string) (string, error) {
 	return "", errors.New("token not found")
 }
 
-// verify returns the token of a secret and whether its rate limit allows the request
-func (s *tokenStore) verify(secret string) (token Token, allowed bool, err error) {
+// Verify returns the token of a secret and whether its rate limit allows the request
+func (s *Store) Verify(secret string) (token Token, allowed bool, err error) {
 	//Looking up the hash does not leak how much of a guessed secret is right
-	hash := hashToken(secret)
+	hash := Hash(secret)
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	now := s.now()
+	now := s.Now()
 	token, ok := s.tokens[hash]
 	if !ok || token.expired(now) {
-		return Token{}, false, errInvalidToken
+		return Token{}, false, ErrInvalid
 	}
 
 	limiter := s.limiters[hash]
 	if limiter == nil {
-		limiter = rate.NewLimiter(requestsPerSecond, requestBurst)
+		limiter = rate.NewLimiter(s.options.Rate, s.options.Burst)
 		s.limiters[hash] = limiter
 	}
 	if !limiter.AllowN(now, 1) {
 		return token, false, nil
 	}
 
-	if now.Sub(token.LastUsed) >= lastUsedInterval {
+	if now.Sub(token.LastUsed) >= LastUsedInterval {
 		token.LastUsed = now
 		s.tokens[hash] = token
-		s.save(s.listLocked()) //Only informative, the request does not depend on it
+		s.options.Save(s.listLocked()) //Only informative, the request does not depend on it
 	}
 	return token, true, nil
 }

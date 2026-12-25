@@ -25,6 +25,7 @@ A general purpose HTTP reverse proxy and forwarding tool. Now written in Go!
   - OWASP Core Rule Set signatures for SQL injection and XSS
   - Scan Protection, bans automated scanners by User-Agent, trap paths and failed requests
   - Security Events, one searchable list of what the protections detected
+- [Domain API](#domain-api) for applications that serve the domains of their customers
 - [MCP endpoint](#mcp-for-ai-clients) for AI clients such as Claude (read-only)
 - Stream Proxy (TCP & UDP)
 - Integrated Up-time Monitor
@@ -49,7 +50,7 @@ A general purpose HTTP reverse proxy and forwarding tool. Now written in Go!
   - Dark Theme Mode
 
 > [!NOTE]
-> The features under "Security" and the MCP endpoint are additions of [this fork](https://github.com/sofyan48/zoraxy). The downloads below are the official releases and do not include them, build this repository from source instead.
+> The features under "Security", the Domain API and the MCP endpoint are additions of [this fork](https://github.com/sofyan48/zoraxy). The downloads below are the official releases and do not include them, build this repository from source instead.
 
 ## Downloads
 
@@ -202,6 +203,56 @@ There is a wikipage with [Frequently-Asked-Questions](https://github.com/tobychu
 ## Global Area Network Controller
 
 The ztnc plugin is maintained in a separate repository; see [ztnc](https://github.com/aroz-online/ztnc).
+
+## Domain API
+
+For multi-tenant applications. There are two kinds of tenant domains:
+
+- **Subdomains of your own domain**, e.g. `tenant.app.example.com`: no API needed. Create one proxy host `*.app.example.com` and a wildcard certificate with the DNS challenge. Your application finds the tenant by the `Host` header.
+- **Domains of the tenants**, e.g. `customer.com`: your application adds them with the Domain API. Each domain gets its own proxy host, and a certificate that is renewed automatically.
+
+### Setup
+
+1. In the Ingress settings, listen on port 443 with TLS, enable the HTTP server on port 80 and the redirect to HTTPS. Set an email address for ACME in the certificate settings.
+2. Open **Services > Domain API**, enter the allowed upstreams and the DNS targets (public IP addresses or hostnames of your node), then enable the API.
+3. Create a token for your application.
+
+The API is served on the management port (8000 by default). Let your application reach it through a private network, do not open this port to the internet.
+
+### Usage
+
+Send the header `Authorization: Bearer <token>` with every request.
+
+| Request | Result |
+| --- | --- |
+| `PUT /api/v1/domains/{domain}` | Adds the domain (201), or checks it again (200). Optional body: `{"upstream": "http://10.0.0.5:3000"}` |
+| `GET /api/v1/domains/{domain}` | State of the domain |
+| `GET /api/v1/domains` | State of all domains |
+| `DELETE /api/v1/domains/{domain}` | Removes the domain with its host and certificate (204) |
+
+```json
+{
+  "domain": "customer.com",
+  "upstream": "http://10.0.0.5:3000",
+  "status": "waiting_dns",
+  "error": "the domain has no DNS records yet",
+  "dns_targets": ["edge.example.com"],
+  "next_check": "2026-12-25T09:03:05Z",
+  "created": "2026-12-25T09:02:05Z"
+}
+```
+
+| Status | Meaning |
+| --- | --- |
+| `waiting_dns` | The DNS records do not point to one of `dns_targets` yet. Checked automatically for 7 days |
+| `issuing` | The certificate is being obtained, or the domain waits for its turn: about 90 certificates per hour are requested. If `error` is set, it is tried again at `next_check` |
+| `active` | The domain has a valid certificate. If `error` is set, its renewal has a problem |
+| `failed` | Given up. Send `PUT` again to retry |
+
+Errors have the form `{"error": {"code": "conflict", "message": "..."}}`. A domain that another proxy host already serves, also by a wildcard, is refused with 409.
+
+> [!WARNING]
+> Zoraxy does not check who owns a domain. Your application must do this before adding it, e.g. with a TXT record. Domains behind a CDN are not supported, because their addresses are not those of your node.
 
 ## MCP for AI Clients
 

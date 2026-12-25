@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-acme/lego/v5/acme"
@@ -64,6 +65,8 @@ type ACMEHandler struct {
 	TestMode       bool
 	KeyFileMode    os.FileMode
 	PublicFileMode os.FileMode
+
+	http01Mutex sync.Mutex //The HTTP-01 challenges share Port
 }
 
 // NewACME creates a new ACMEHandler instance.
@@ -274,6 +277,8 @@ func (a *ACMEHandler) ObtainCert(domains []string, certificateName string, email
 			return false, err
 		}
 	} else {
+		a.http01Mutex.Lock()
+		defer a.http01Mutex.Unlock()
 		err = client.Challenge.SetHTTP01Provider(http01.NewProviderServer("", a.Port))
 		if err != nil {
 			a.Logf("Failed to resolve HTTP01 Provider", err)

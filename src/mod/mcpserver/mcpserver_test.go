@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"imuslab.com/zoraxy/mod/apitoken"
 	"imuslab.com/zoraxy/mod/database"
 	"imuslab.com/zoraxy/mod/database/dbinc"
 	"imuslab.com/zoraxy/mod/info/logger"
@@ -70,7 +71,7 @@ func TestAccess(t *testing.T) {
 	}{
 		{"no token", EndpointPath, nil, 401},
 		{"wrong token", EndpointPath, map[string]string{"Authorization": bearer + "x"}, 401},
-		{"stored hash", EndpointPath, map[string]string{"Authorization": "Bearer " + hashToken(secret)}, 401},
+		{"stored hash", EndpointPath, map[string]string{"Authorization": "Bearer " + apitoken.Hash(secret)}, 401},
 		{"basic auth", EndpointPath, map[string]string{"Authorization": "Basic " + secret}, 401},
 		{"valid", EndpointPath, map[string]string{"Authorization": bearer}, 200},
 		{"claude origin", EndpointPath, map[string]string{"Authorization": bearer, "Origin": "https://claude.ai"}, 200},
@@ -111,7 +112,7 @@ func TestAccess(t *testing.T) {
 func TestExpiryAndRateLimit(t *testing.T) {
 	s, _ := newTestServer(t)
 	now := time.Now()
-	s.tokens.now = func() time.Time { return now }
+	s.tokens.Now = func() time.Time { return now }
 	secret, err := s.CreateToken("test", 1)
 	if err != nil {
 		t.Fatal(err)
@@ -137,7 +138,7 @@ func TestExpiryAndRateLimit(t *testing.T) {
 
 func TestCreateLimits(t *testing.T) {
 	s, _ := newTestServer(t)
-	for _, name := range []string{"", "  ", "a\nb", strings.Repeat("a", maxTokenNameLen+1)} {
+	for _, name := range []string{"", "  ", "a\nb", strings.Repeat("a", 65)} {
 		if _, err := s.CreateToken(name, 1); err == nil {
 			t.Errorf("name %q accepted", name)
 		}
@@ -145,7 +146,7 @@ func TestCreateLimits(t *testing.T) {
 	if _, err := s.CreateToken("a", -1); err == nil {
 		t.Error("negative lifetime accepted")
 	}
-	for i := 0; i < maxTokens; i++ {
+	for i := 0; i < 20; i++ {
 		if _, err := s.CreateToken("a", 0); err != nil {
 			t.Fatal(err)
 		}

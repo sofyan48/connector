@@ -43,6 +43,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/gorilla/csrf"
 	"imuslab.com/zoraxy/mod/auth"
+	"imuslab.com/zoraxy/mod/domainapi"
 	"imuslab.com/zoraxy/mod/geodb"
 	"imuslab.com/zoraxy/mod/update"
 	"imuslab.com/zoraxy/mod/utils"
@@ -144,6 +145,11 @@ func main() {
 	entryMux := http.NewServeMux()
 	entryMux.Handle("/plugin/", pluginAPIMux)            //For plugins API access
 	entryMux.Handle("/", csrfMiddleware(webminPanelMux)) //For webmin UI access, require csrf token
+
+	//For other programs, every request needs a token. domainAPI is set in finalSequence
+	entryMux.HandleFunc(domainapi.PathPrefix, func(w http.ResponseWriter, r *http.Request) {
+		domainAPI.Handler().ServeHTTP(w, r)
+	})
 
 	// Start the reverse proxy server in go routine
 	go func() {

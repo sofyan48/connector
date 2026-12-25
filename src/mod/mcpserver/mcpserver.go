@@ -28,6 +28,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"golang.org/x/time/rate"
+	"imuslab.com/zoraxy/mod/apitoken"
 	"imuslab.com/zoraxy/mod/database"
 	"imuslab.com/zoraxy/mod/info/logger"
 )
@@ -63,10 +64,15 @@ type Options struct {
 	SSO      SSO               //Signs in users for OAuth
 }
 
+const (
+	requestsPerSecond = 2
+	requestBurst      = 30
+)
+
 type Server struct {
 	options Options
 	handler http.Handler
-	tokens  *tokenStore
+	tokens  *apitoken.Store
 	oauth   *oauthServer
 
 	mutex      sync.Mutex //Held while settings change
@@ -98,15 +104,18 @@ func New(options Options) *Server {
 			s.settings = settings
 		}
 	}
-	tokens := []Token{}
+	tokens := []apitoken.Token{}
 	if options.Database.KeyExists(dbTable, "tokens") {
 		if err := options.Database.Read(dbTable, "tokens", &tokens); err != nil {
 			s.log("Unable to load the tokens", err)
 			tokens = nil
 		}
 	}
-	s.tokens = newTokenStore(tokens, func(tokens []Token) error {
-		return options.Database.Write(dbTable, "tokens", tokens)
+	s.tokens = apitoken.New(tokens, apitoken.Options{
+		Prefix: "zmcp_",
+		Rate:   requestsPerSecond,
+		Burst:  requestBurst,
+		Save:   func(tokens []apitoken.Token) error { return options.Database.Write(dbTable, "tokens", tokens) },
 	})
 	s.oauth = s.newOAuthServer()
 	s.handler = s.newHandler()
@@ -203,7 +212,7 @@ func (s *Server) checkOrigin(next http.Handler) http.Handler {
 
 func (s *Server) requireToken(next http.Handler) http.Handler {
 	verifier := func(_ context.Context, secret string, r *http.Request) (*auth.TokenInfo, error) {
-		token, allowed, err := s.tokens.verify(secret)
+		token, allowed, err := s.tokens.Verify(secret)
 		id, name := token.ID, token.Name
 		if err != nil {
 			id, name, allowed, err = s.oauth.verify(secret)
@@ -411,14 +420,14 @@ func (s *Server) SetSettings(settings Settings) error {
 }
 
 // Tokens lists the tokens without their secrets
-func (s *Server) Tokens() []TokenInfo {
-	return s.tokens.list()
+func (s *Server) Tokens() []apitoken.Info {
+	return s.tokens.List()
 }
 
 // CreateToken returns the secret of a new token, which cannot be shown again.
 // days is the lifetime, 0 for no expiry
 func (s *Server) CreateToken(name string, days int) (string, error) {
-	secret, err := s.tokens.create(name, days)
+	secret, err := s.tokens.Create(name, days)
 	if err == nil {
 		s.log(fmt.Sprintf("Token %q created", strings.TrimSpace(name)), nil)
 	}
@@ -427,7 +436,7 @@ func (s *Server) CreateToken(name string, days int) (string, error) {
 
 // RevokeToken makes a token unusable at once
 func (s *Server) RevokeToken(id string) error {
-	name, err := s.tokens.revoke(id)
+	name, err := s.tokens.Revoke(id)
 	if name != "" {
 		s.log(fmt.Sprintf("Token %q revoked", name), nil)
 	}

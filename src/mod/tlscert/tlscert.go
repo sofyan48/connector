@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 
 	"imuslab.com/zoraxy/mod/info/logger"
 	"imuslab.com/zoraxy/mod/utils"
@@ -35,10 +36,10 @@ type HostSpecificTlsBehavior struct {
 }
 
 type Manager struct {
-	CertStore    string         //Path where all the certs are stored
-	LoadedCerts  []*CertCache   //A list of loaded certs
-	Logger       *logger.Logger //System wide logger for debug mesage
-	FallbackCert string        //Name of the fallback/default certificate (no file renaming)
+	CertStore    string                       //Path where all the certs are stored
+	loadedCerts  atomic.Pointer[[]*CertCache] //A list of loaded certs, replaced as a whole
+	Logger       *logger.Logger               //System wide logger for debug mesage
+	FallbackCert string                       //Name of the fallback/default certificate (no file renaming)
 
 	/* External handlers */
 	hostSpecificTlsBehavior func(serverName string) (*HostSpecificTlsBehavior, error) // Function to get host specific TLS behavior, if nil, use global TLS options
@@ -106,9 +107,8 @@ func NewManager(certStore string, logger *logger.Logger) (*Manager, error) {
 		writeFileWithMode(filepath.Dir(priKey), filepath.Base(priKey), buildInPriKey, defaultPrivateKeyFileMode)
 	}
 
-	thisManager := Manager{
+	thisManager := &Manager{
 		CertStore:               certStore,
-		LoadedCerts:             []*CertCache{},
 		hostSpecificTlsBehavior: defaultHostSpecificTlsBehavior, //Default to no SNI and no auto HTTPS
 		Logger:                  logger,
 	}
@@ -123,12 +123,13 @@ func NewManager(certStore string, logger *logger.Logger) (*Manager, error) {
 		}
 	}
 
+	thisManager.loadedCerts.Store(&[]*CertCache{})
 	err := thisManager.UpdateLoadedCertList()
 	if err != nil {
 		return nil, err
 	}
 
-	return &thisManager, nil
+	return thisManager, nil
 }
 
 // Default host specific TLS behavior
@@ -188,14 +189,14 @@ func (m *Manager) UpdateLoadedCertList() error {
 	}
 
 	//Replace runtime cert array
-	m.LoadedCerts = certList
+	m.loadedCerts.Store(&certList)
 
 	return nil
 }
 
 // Match cert by CN
 func (m *Manager) CertMatchExists(serverName string) bool {
-	for _, certCacheEntry := range m.LoadedCerts {
+	for _, certCacheEntry := range *m.loadedCerts.Load() {
 		if certCacheEntry.Cert.VerifyHostname(serverName) == nil || certCacheEntry.Cert.Issuer.CommonName == serverName {
 			return true
 		}
@@ -206,7 +207,7 @@ func (m *Manager) CertMatchExists(serverName string) bool {
 // Get cert entry by matching server name, return pubKey and priKey if found
 // check with CertMatchExists before calling to the load function
 func (m *Manager) GetCertByX509CNHostname(serverName string) (string, string) {
-	for _, certCacheEntry := range m.LoadedCerts {
+	for _, certCacheEntry := range *m.loadedCerts.Load() {
 		if certCacheEntry.Cert.VerifyHostname(serverName) == nil || certCacheEntry.Cert.Issuer.CommonName == serverName {
 			return certCacheEntry.PubKey, certCacheEntry.PriKey
 		}
