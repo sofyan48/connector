@@ -17,6 +17,7 @@ import (
 
 	"imuslab.com/zoraxy/mod/access"
 	"imuslab.com/zoraxy/mod/acme"
+	"imuslab.com/zoraxy/mod/alert"
 	"imuslab.com/zoraxy/mod/auth"
 	"imuslab.com/zoraxy/mod/auth/sso/forward"
 	"imuslab.com/zoraxy/mod/auth/sso/zorxauth"
@@ -165,6 +166,7 @@ var (
 	authAgent      *auth.AuthAgent                 //Authentication agent
 	mcpServer      *mcpserver.Server               //Read-only MCP endpoint for AI clients
 	domainAPI      *domainapi.Manager              //API for programs that serve the domains of their customers
+	alertManager   *alert.Manager                  //Sends alerts to the administrator
 	tlsCertManager *tlscert.Manager                //TLS / SSL management
 	mtlsManager    *mtls.Manager                   //Client CA store for mTLS (client certificate authentication)
 	redirectTable  *redirection.RuleTable          //Handle special redirection rule sets

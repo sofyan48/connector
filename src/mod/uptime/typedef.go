@@ -49,6 +49,7 @@ type Config struct {
 	Interval             int //Check interval for online targets in seconds (default 300)
 	MaxRecordsStore      int
 	OnlineStateNotify    func(upstreamIP string, isOnline bool)
+	OnCheck              func(record Record) //Called with the result of every check, optional
 	Logger               *logger.Logger
 	Verbal               bool
 	OfflineCheckInterval int //Check interval for offline targets in seconds (default 30)

@@ -119,6 +119,7 @@ type RouterOption struct {
 	/* Utilities */
 	DevelopmentMode bool           //Enable development mode, provide more debug information in headers
 	Logger          *logger.Logger //Logger for reverse proxy requests
+	OnScannerBan    func(scanprotect.Detection) //Called when the scan protection bans a client, optional
 }
 
 /* Router Object */

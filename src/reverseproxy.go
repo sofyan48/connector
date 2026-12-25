@@ -247,6 +247,7 @@ func ReverseProxyInit() {
 		/* Utilities */
 		DevelopmentMode: *development_build,
 		Logger:          SystemWideLogger,
+		OnScannerBan:    alertOnScannerBan,
 	})
 
 	if err != nil {
@@ -306,6 +307,7 @@ func ReverseProxyInit() {
 			Interval:          300,                                //5 minutes
 			MaxRecordsStore:   288,                                //1 day
 			OnlineStateNotify: loadBalancer.NotifyHostOnlineState, //Notify the load balancer for online state
+			OnCheck:           alertOnUptimeCheck,                 //Alert if a target is down
 			Logger:            SystemWideLogger,                   //Logger
 			Verbal:            *development_build,                 //Enable verbose logging in dev mode
 		})

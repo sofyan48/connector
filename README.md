@@ -25,6 +25,7 @@ A general purpose HTTP reverse proxy and forwarding tool. Now written in Go!
   - OWASP Core Rule Set signatures for SQL injection and XSS
   - Scan Protection, bans automated scanners by User-Agent, trap paths and failed requests
   - Security Events, one searchable list of what the protections detected
+- [Alerts](#alerts) by webhook and Telegram when something needs your attention
 - [Domain API](#domain-api) for applications that serve the domains of their customers
 - [MCP endpoint](#mcp-for-ai-clients) for AI clients such as Claude (read-only)
 - Stream Proxy (TCP & UDP)
@@ -50,7 +51,7 @@ A general purpose HTTP reverse proxy and forwarding tool. Now written in Go!
   - Dark Theme Mode
 
 > [!NOTE]
-> The features under "Security", the Domain API and the MCP endpoint are additions of [this fork](https://github.com/sofyan48/zoraxy). The downloads below are the official releases and do not include them, build this repository from source instead.
+> The features under "Security", the alerts, the Domain API and the MCP endpoint are additions of [this fork](https://github.com/sofyan48/zoraxy). The downloads below are the official releases and do not include them, build this repository from source instead.
 
 ## Downloads
 
@@ -203,6 +204,37 @@ There is a wikipage with [Frequently-Asked-Questions](https://github.com/tobychu
 ## Global Area Network Controller
 
 The ztnc plugin is maintained in a separate repository; see [ztnc](https://github.com/aroz-online/ztnc).
+
+## Alerts
+
+Zoraxy can send messages to webhooks and Telegram chats when
+
+- an upstream is down (not reachable or status 5xx) and when it is back online. This uses the uptime monitor, so hosts that have it turned off are not checked. That includes the hosts of the Domain API
+- a certificate could not be renewed, or expires in 14, 7, 3 or 1 days
+- Scan Protection banned a client. The first ban is sent at once, more bans are summarized
+- there are many failed logins to the management interface, or somebody logs in from a new address
+
+Add up to 20 channels under **Services > Alerts** and select which of these alerts each one receives, e.g. upstreams for the operations team and logins for yourself. Send a test to each channel, then enable the alerts. For Telegram, create a bot with [@BotFather](https://t.me/BotFather) and send it a message first, as bots cannot start a chat.
+
+The webhook receives a POST request with this JSON. Slack-compatible services show the `text`. `status` is `problem`, `resolved` or `info`, and `type` is `upstream`, `certificate`, `scanner`, `login` or `test`.
+
+```json
+{
+  "node": "my-server",
+  "text": "[my-server]\n🔴 Upstream is down: example.com\n...",
+  "alerts": [
+    {
+      "type": "upstream",
+      "status": "problem",
+      "title": "Upstream is down: example.com",
+      "message": "http://10.0.0.5:3000/ cannot be reached, 3 checks in a row failed.",
+      "time": "2026-01-01T12:00:00Z"
+    }
+  ]
+}
+```
+
+Alerts cannot be sent while Zoraxy or its server is down. Use a monitor on another machine to notice that.
 
 ## Domain API
 

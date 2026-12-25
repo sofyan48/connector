@@ -37,7 +37,8 @@ type AutoRenewer struct {
 	RenewTickInterval int64
 	EarlyRenewDays    int //How many days before cert expire to renew certificate
 	TickerstopChan    chan bool
-	Logger            *logger.Logger //System wide logger
+	Logger            *logger.Logger                                        //System wide logger
+	OnRenewFailure    func(certName string, domains []string, reason error) //Optional
 }
 
 type ExpiredCerts struct {
@@ -47,7 +48,8 @@ type ExpiredCerts struct {
 
 // Create an auto renew agent, require config filepath and auto scan & renew interval (seconds)
 // Set renew check interval to 0 for auto (1 day)
-func NewAutoRenewer(config string, certFolder string, renewCheckInterval int64, earlyRenewDays int, AcmeHandler *ACMEHandler, logger *logger.Logger) (*AutoRenewer, error) {
+// onRenewFailure is optional and called for each certificate that could not be renewed
+func NewAutoRenewer(config string, certFolder string, renewCheckInterval int64, earlyRenewDays int, AcmeHandler *ACMEHandler, logger *logger.Logger, onRenewFailure func(certName string, domains []string, reason error)) (*AutoRenewer, error) {
 	if renewCheckInterval == 0 {
 		renewCheckInterval = 86400 //1 day
 	}
@@ -91,6 +93,7 @@ func NewAutoRenewer(config string, certFolder string, renewCheckInterval int64, 
 		RenewTickInterval: renewCheckInterval,
 		EarlyRenewDays:    earlyRenewDays,
 		Logger:            logger,
+		OnRenewFailure:    onRenewFailure,
 	}
 
 	thisRenewer.Logf("ACME early renew set to "+fmt.Sprint(earlyRenewDays)+" days and check interval set to "+fmt.Sprint(renewCheckInterval)+" seconds", nil)
@@ -409,6 +412,9 @@ func (a *AutoRenewer) renewExpiredDomains(certs []*ExpiredCerts) ([]string, erro
 		_, err = a.AcmeHandler.ObtainCert(expiredCert.Domains, certName, a.RenewerConfig.Email, certInfo.AcmeName, certInfo.AcmeUrl, certInfo.SkipTLS, certInfo.UseDNS, certInfo.PropTimeout, dnsServers, certInfo.DisableRecursiveNssCheck, certInfo.DisableAuthoritativeNssCheck)
 		if err != nil {
 			a.Logf("Renew "+fileName+"("+strings.Join(expiredCert.Domains, ",")+") failed", err)
+			if a.OnRenewFailure != nil {
+				a.OnRenewFailure(certName, expiredCert.Domains, err)
+			}
 		} else {
 			a.Logf("Successfully renewed "+filepath.Base(expiredCert.Filepath), nil)
 			renewedCertFiles = append(renewedCertFiles, filepath.Base(expiredCert.Filepath))

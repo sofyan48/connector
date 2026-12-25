@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"sort"
 	"time"
 
@@ -77,7 +78,7 @@ func NewUptimeMonitor(config *Config) (*Monitor, error) {
 // list using the offline timeout setting, these will not go into the online status log
 func (m *Monitor) shadowPingTargets() {
 	m.targetMutex.Lock()
-	var targets []*Target = m.offlineTargets
+	targets := slices.Clone(m.offlineTargets) //The list is changed in place
 	m.targetMutex.Unlock()
 	m.pingTargets(time.Duration(m.Config.OfflineCheckTimeout)*time.Second, targets, false)
 }
@@ -136,14 +137,22 @@ func (m *Monitor) pingTargets(timeout time.Duration, targets []*Target, requireO
 			}
 
 			// Handle state transitions
-			if !online && targetExistsInList(m.onlineTargets, target.ID) {
+			m.targetMutex.Lock()
+			wasOnline := targetExistsInList(m.onlineTargets, target.ID)
+			wasOffline := targetExistsInList(m.offlineTargets, target.ID)
+			m.targetMutex.Unlock()
+			if !online && wasOnline {
 				// Was in online list but check failed -> move to offline list
 				m.moveTargetToOffline(target)
 				m.Config.Logger.PrintAndLog(LOG_MODULE_NAME, "Target "+target.Name+" ("+target.URL+") went offline, switching to fast check interval", nil)
-			} else if online && targetExistsInList(m.offlineTargets, target.ID) {
+			} else if online && wasOffline {
 				// Was in offline list but check succeeded -> move back to online list
 				m.moveTargetToOnline(target)
 				m.Config.Logger.PrintAndLog(LOG_MODULE_NAME, "Target "+target.Name+" ("+target.URL+") is back online, reverting to normal check interval", nil)
+			}
+
+			if m.Config.OnCheck != nil {
+				m.Config.OnCheck(thisRecord)
 			}
 
 			// Append record to the status log if required

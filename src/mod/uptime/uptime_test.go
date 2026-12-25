@@ -75,3 +75,33 @@ func TestGetWebsiteStatusInvalidURL(t *testing.T) {
 		t.Errorf("expected error for invalid method")
 	}
 }
+
+// OnCheck gets the status code of answers, and 0 if there was none
+func TestOnCheck(t *testing.T) {
+	server := httptest.NewServer(http.NotFoundHandler())
+	defer server.Close()
+	closed := httptest.NewServer(http.NotFoundHandler())
+	closed.Close()
+	records := make(chan Record, 2)
+	_, err := NewUptimeMonitor(&Config{
+		Targets: []*Target{
+			{ID: "up", URL: server.URL, Protocol: "http"},
+			{ID: "down", URL: closed.URL, Protocol: "http"},
+		},
+		Interval: 300,
+		OnCheck:  func(record Record) { records <- record },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		select {
+		case record := <-records:
+			if want := map[string]int{"up": 404, "down": 0}[record.ID]; record.StatusCode != want {
+				t.Errorf("%s: got status %d, want %d", record.ID, record.StatusCode, want)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("no result")
+		}
+	}
+}

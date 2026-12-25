@@ -34,6 +34,9 @@ func (router *Router) handleScannerBan(detection scanprotect.Detection) {
 		Rule:     detection.Rule,
 		Detail:   detection.Reason,
 	})
+	if router.Option.OnScannerBan != nil {
+		router.Option.OnScannerBan(detection)
+	}
 }
 
 // resolveCountryCode returns the uppercase ISO code of the country of an IP address, empty if unknown

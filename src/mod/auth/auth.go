@@ -28,6 +28,7 @@ type AuthAgent struct {
 	Database                *db.Database
 	LoginRedirectionHandler func(http.ResponseWriter, *http.Request)
 	Logger                  *logger.Logger
+	OnLogin                 func(r *http.Request, username string, success bool) //Called after the password was checked, optional
 }
 
 type AuthEndpoints struct {
@@ -129,10 +130,16 @@ func (a *AuthAgent) HandleLogin(w http.ResponseWriter, r *http.Request) {
 
 		//Print the login message to console
 		a.Logger.PrintAndLog("auth", username+" logged in.", nil)
+		if a.OnLogin != nil {
+			a.OnLogin(r, username, true)
+		}
 		utils.SendOK(w)
 	} else {
 		//Password incorrect
 		a.Logger.PrintAndLog("auth", username+" login request rejected: "+rejectionReason, nil)
+		if a.OnLogin != nil {
+			a.OnLogin(r, username, false)
+		}
 
 		utils.SendErrorResponse(w, rejectionReason)
 		return

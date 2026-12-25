@@ -126,6 +126,9 @@ func startupSequence() {
 	os.MkdirAll(TMP_FOLDER, 0775)
 	os.MkdirAll(CONF_HTTP_PROXY, 0775)
 
+	//Start the alerts before the modules that report something
+	startAlerts()
+
 	//Create an auth agent
 	sessionKey, err := auth.GetSessionKey(sysdb, SystemWideLogger)
 	if err != nil {
@@ -135,6 +138,7 @@ func startupSequence() {
 		//Not logged in. Redirecting to login page
 		http.Redirect(w, r, "/login.html", http.StatusTemporaryRedirect)
 	})
+	authAgent.OnLogin = alertOnLogin
 
 	// Create an API key manager for plugin authentication
 	pluginApiKeyManager = auth.NewAPIKeyManager()
@@ -371,6 +375,7 @@ func startupSequence() {
 		*acmeCertAutoRenewDays,
 		acmeHandler,
 		SystemWideLogger,
+		alertManager.RenewalFailed,
 	)
 	if err != nil {
 		log.Fatal(err)
@@ -481,6 +486,10 @@ func ShutdownSeq() {
 	if domainAPI != nil {
 		SystemWideLogger.Println("Closing domain API")
 		domainAPI.Close()
+	}
+	if alertManager != nil {
+		SystemWideLogger.Println("Closing alerts")
+		alertManager.Close()
 	}
 	SystemWideLogger.Println("Closing Netstats Listener")
 	if netstatBuffers != nil {

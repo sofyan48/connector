@@ -359,6 +359,15 @@ func RegisterDomainAPIAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/domainapi/domain/remove", postOnly(HandleRemoveDomainAPIDomain))
 }
 
+// Register the APIs for the settings of the alerts
+func RegisterAlertAPIs(authRouter *auth.RouterDef) {
+	authRouter.HandleFunc("/api/alert/get", HandleGetAlerts)
+	authRouter.HandleFunc("/api/alert/set", postOnly(HandleSetAlerts))
+	authRouter.HandleFunc("/api/alert/channel/set", postOnly(HandleSetAlertChannel))
+	authRouter.HandleFunc("/api/alert/channel/remove", postOnly(HandleRemoveAlertChannel))
+	authRouter.HandleFunc("/api/alert/channel/test", postOnly(HandleTestAlertChannel))
+}
+
 // Register the APIs for the settings and tokens of the MCP endpoint
 func RegisterMCPAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/mcp/get", HandleGetMCP)
@@ -495,6 +504,7 @@ func initAPIs(targetMux *http.ServeMux) {
 	RegisterErrorPageAPIs(authRouter)
 	RegisterMCPAPIs(authRouter)
 	RegisterDomainAPIAPIs(authRouter)
+	RegisterAlertAPIs(authRouter)
 
 	//Docker UX Optimizations
 	authRouter.HandleFunc("/api/docker/available", DockerUXOptimizer.HandleDockerAvailable)

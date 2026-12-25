@@ -22,6 +22,10 @@ func TestSecurityEvents(t *testing.T) {
 	for _, plainHTTP := range []bool{false, true} {
 		router := newTestWAFRouter(t)
 		router.ScanProtector = scanprotect.New(router.handleScannerBan)
+		reported := []string{}
+		router.Option.OnScannerBan = func(detection scanprotect.Detection) {
+			reported = append(reported, detection.Source+" "+detection.Host)
+		}
 		router.SecurityEvents = secevents.New(nil)
 		settings := scanprotect.DefaultSettings()
 		settings.Enabled = true
@@ -63,6 +67,9 @@ func TestSecurityEvents(t *testing.T) {
 		send("198.51.100.2", "/", "norma/0.4", 1000)
 		send("198.51.100.2", "/", "test", 1000)
 
+		if strings.Join(reported, ",") != "198.51.100.2 test.local:8080" {
+			t.Errorf("reported bans: %v", reported)
+		}
 		got := []string{}
 		for _, e := range router.SecurityEvents.List() {
 			got = append(got, fmt.Sprintf("%s %s %s %s x%d", e.Type, e.Action, e.Severity, e.Rule, e.Count))

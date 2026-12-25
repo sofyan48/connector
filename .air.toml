@@ -1,0 +1,46 @@
+# Live reload for development: run `air` in the root of the repository.
+# Admin panel: http://localhost:8000
+
+root = "."
+tmp_dir = "tmp"
+
+[build]
+# The Go module is in src/. The binary must stay out of src/tmp, as Zoraxy removes
+# that folder when it stops.
+cmd = "cd src && go build -o ../tmp/zoraxy ."
+# Zoraxy runs in src/, where it keeps its data (conf, sys.db, log) and, with -dev,
+# reads the admin panel from src/web. Changes there only need a refresh of the browser.
+# air warns that build.bin is deprecated, but its replacement cannot change the folder.
+full_bin = "cd src && exec ../tmp/zoraxy -dev -mdns=false"
+include_dir = ["src"]
+include_ext = ["go", "html"]
+exclude_dir = [
+  "src/web",
+  # Data written by Zoraxy
+  "src/conf",
+  "src/log",
+  "src/plugins",
+  "src/tmp",
+  "src/www",
+  # Output of the Makefile
+  "src/dist",
+]
+exclude_regex = ["_test\\.go$"]
+delay = 1000 # ms
+log = "air_errors.log"
+stop_on_error = false # Keep the last working build running
+# Let Zoraxy save its data and free its ports before the new build starts
+send_interrupt = true
+kill_delay = "5s"
+
+[log]
+time = true
+
+[color]
+main = "magenta"
+watcher = "cyan"
+build = "yellow"
+runner = "green"
+
+[misc]
+clean_on_exit = true
