@@ -27,6 +27,7 @@ import (
 	"imuslab.com/zoraxy/mod/dynamicproxy/loadbalance"
 	"imuslab.com/zoraxy/mod/dynamicproxy/permissionpolicy"
 	"imuslab.com/zoraxy/mod/dynamicproxy/redirection"
+	"imuslab.com/zoraxy/mod/dynamicproxy/scanprotect"
 	"imuslab.com/zoraxy/mod/dynamicproxy/rewrite"
 	"imuslab.com/zoraxy/mod/mtls"
 	"imuslab.com/zoraxy/mod/geodb"
@@ -142,6 +143,8 @@ type Router struct {
 
 	rateLimterStop   chan bool              //Stop channel for rate limiter
 	rateLimitCounter RequestCountPerIpTable //Request counter for rate limter
+
+	ScanProtector *scanprotect.Protector //Detects and bans scanners on all hosts
 
 	captchaSessionStore *captcha.SessionStore //CAPTCHA session store for tracking verified sessions
 
@@ -330,6 +333,9 @@ type ProxyEndpoint struct {
 	BlockCommonExploits bool //Enable blocking of common exploits (SQLi, XSS, etc.)
 	BlockAICrawlers     bool //Enable blocking of AI crawlers and bots
 	MitigationAction    int  //Action to take when exploit/crawler detected (0=404, 1=403, 2=400, 3=Drop, 4=Delay, 5=Captcha)
+
+	//Custom WAF rules, in the format of Google Cloud Armor security policy rules
+	WAFRules []exploits.WAFRule
 
 	//Allowed HTTP Methods
 	AllowedMethods []HTTPMethod //HTTP methods accepted by this endpoint, other methods get a 405 response. Empty to allow all methods

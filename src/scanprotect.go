@@ -1,0 +1,91 @@
+package main
+
+/*
+	scanprotect.go
+
+	API handlers for the scan protection, which applies to all proxy hosts
+*/
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"imuslab.com/zoraxy/mod/dynamicproxy/scanprotect"
+	"imuslab.com/zoraxy/mod/utils"
+)
+
+const scanProtectionDBKey = "scanProtection"
+
+// loadScanProtectionSettings applies the saved settings to the router
+func loadScanProtectionSettings() {
+	if !sysdb.KeyExists("settings", scanProtectionDBKey) {
+		return
+	}
+	settings := scanprotect.DefaultSettings()
+	err := sysdb.Read("settings", scanProtectionDBKey, &settings)
+	if err == nil {
+		err = dynamicProxyRouter.ScanProtector.SetSettings(settings)
+	}
+	if err != nil {
+		SystemWideLogger.PrintAndLog("scan-protection", "Unable to load the settings, scan protection is off", err)
+	}
+}
+
+// HandleGetScanProtection returns the settings and the current bans
+func HandleGetScanProtection(w http.ResponseWriter, r *http.Request) {
+	js, _ := json.Marshal(struct {
+		Settings scanprotect.Settings
+		Bans     []scanprotect.Ban
+	}{
+		Settings: dynamicProxyRouter.ScanProtector.Settings(),
+		Bans:     dynamicProxyRouter.ScanProtector.Bans(),
+	})
+	utils.SendJSONResponse(w, string(js))
+}
+
+// HandleSetScanProtection replaces the settings. settings is a JSON object of scanprotect.Settings
+func HandleSetScanProtection(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		//The CSRF middleware does not check GET requests
+		http.Error(w, "405 - Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	settingsJSON, err := utils.PostPara(r, "settings")
+	if err != nil {
+		utils.SendErrorResponse(w, "settings not given")
+		return
+	}
+	settings := scanprotect.DefaultSettings()
+	if err := json.Unmarshal([]byte(settingsJSON), &settings); err != nil {
+		sendWAFRuleError(w, "Invalid settings given: "+err.Error())
+		return
+	}
+	if err := dynamicProxyRouter.ScanProtector.SetSettings(settings); err != nil {
+		sendWAFRuleError(w, err.Error())
+		return
+	}
+	if err := sysdb.Write("settings", scanProtectionDBKey, dynamicProxyRouter.ScanProtector.Settings()); err != nil {
+		SystemWideLogger.PrintAndLog("scan-protection", "Unable to save the settings", err)
+		utils.SendErrorResponse(w, "Settings applied but could not be saved")
+		return
+	}
+	utils.SendOK(w)
+}
+
+// HandleUnbanScanner lifts the ban of a source listed by HandleGetScanProtection
+func HandleUnbanScanner(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "405 - Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	source, err := utils.PostPara(r, "source")
+	if err != nil {
+		utils.SendErrorResponse(w, "source not given")
+		return
+	}
+	if !dynamicProxyRouter.ScanProtector.Unban(source) {
+		utils.SendErrorResponse(w, "This source is not banned")
+		return
+	}
+	utils.SendOK(w)
+}

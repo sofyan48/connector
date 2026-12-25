@@ -78,6 +78,10 @@ func RegisterHTTPProxyAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/proxy/header/handleHostOverwrite", HandleHostOverwrite)
 	authRouter.HandleFunc("/api/proxy/header/handlePermissionPolicy", HandlePermissionPolicy)
 	authRouter.HandleFunc("/api/proxy/header/handleWsHeaderBehavior", HandleWsHeaderBehavior)
+	/* Reverse proxy custom WAF rules */
+	authRouter.HandleFunc("/api/proxy/waf/list", HandleListWAFRules)
+	authRouter.HandleFunc("/api/proxy/waf/set", HandleSetWAFRules)
+	authRouter.HandleFunc("/api/proxy/waf/validate", HandleValidateWAFRules)
 	/* Reverse proxy auth related */
 	authRouter.HandleFunc("/api/proxy/auth/exceptions/list", ListProxyBasicAuthExceptionPaths)
 	authRouter.HandleFunc("/api/proxy/auth/exceptions/add", AddProxyBasicAuthExceptionPaths)
@@ -192,6 +196,10 @@ func RegisterAccessRuleAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/whitelist/enable", handleWhitelistEnable)
 	authRouter.HandleFunc("/api/whitelist/allowLocal", handleWhitelistAllowLoopback)
 	authRouter.HandleFunc("/api/whitelist/trustProxy", handleWhitelistTrustProxy)
+	/* Scan Protection */
+	authRouter.HandleFunc("/api/scanprotect/get", HandleGetScanProtection)
+	authRouter.HandleFunc("/api/scanprotect/set", HandleSetScanProtection)
+	authRouter.HandleFunc("/api/scanprotect/unban", HandleUnbanScanner)
 	/* Quick Ban List */
 	authRouter.HandleFunc("/api/quickban/list", handleListQuickBan)
 	/* Trusted Proxies */

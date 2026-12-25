@@ -706,6 +706,8 @@
                                 </div>
                             </div>
                              <small style="opacity:0.7;">Select how the system should respond when malicious or automated traffic is detected.</small>
+                            <br>
+                            <button class="ui basic compact small button editWAFRulesBtn" style="margin-left: 0.4em; margin-top: 0.4em;"><i class="ui red shield alternate icon"></i> Custom WAF Rules</button>
                             <div class="ui divider"></div>
                             <!-- Allowed HTTP Methods -->
                             <label><b>Allowed HTTP Methods <span style="opacity:0.6; font-weight:normal;">(optional)</span></b></label>
@@ -1501,6 +1503,14 @@
         showEditorSideWrapper("snippet/zorxAuthExceptionEditor.html?t=" + Date.now() + "#" + payload);
     }
 
+
+    function editWAFRules(uuid){
+        let payload = encodeURIComponent(JSON.stringify({
+            ept: "host",
+            ep: uuid
+        }));
+        showEditorSideWrapper("snippet/wafRuleEditor.html?t=" + Date.now() + "#" + payload);
+    }
 
     function quickEditVdir(uuid){
         openTabById("vdir");
@@ -2302,6 +2312,10 @@
 
         editor.find(".editZorxAuthExceptionsBtn").off("click").on("click", function(){
             editZorxAuthExceptions(uuid);
+        });
+
+        editor.find(".editWAFRulesBtn").off("click").on("click", function(){
+            editWAFRules(uuid);
         });
 
         // Rate limit: load with .val() so the shared modal shows each proxy's saved value (#1107)

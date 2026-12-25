@@ -2,13 +2,16 @@ package dynamicproxy
 
 import (
 	"errors"
+	"fmt"
 	"log"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
 
 	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
 	"imuslab.com/zoraxy/mod/dynamicproxy/exploits"
+	"imuslab.com/zoraxy/mod/netutils"
 	"imuslab.com/zoraxy/mod/utils"
 )
 
@@ -166,10 +169,103 @@ func (h *Router) GetProxyEndpointByAlias(alias string) (*ProxyEndpoint, error) {
 
 // InitializeExploitDetector initializes or updates the exploit detector for this proxy endpoint
 func (pe *ProxyEndpoint) InitializeExploitDetector() {
-	if pe.BlockCommonExploits || pe.BlockAICrawlers {
-		exploitRespType := exploits.ExploitsRequestResponseType(pe.MitigationAction)
-		pe.detector = exploits.NewExploitDetector(pe.BlockCommonExploits, pe.BlockAICrawlers, exploitRespType)
-	} else {
+	if !pe.BlockCommonExploits && !pe.BlockAICrawlers && len(pe.WAFRules) == 0 {
 		pe.detector = nil
+		return
 	}
+
+	exploitRespType := exploits.ExploitsRequestResponseType(pe.MitigationAction)
+	detector := exploits.NewExploitDetector(pe.BlockCommonExploits, pe.BlockAICrawlers, exploitRespType)
+	if err := detector.SetWAFRules(pe.WAFRules); err != nil && pe.parent != nil && pe.parent.Option.Logger != nil {
+		pe.parent.Option.Logger.PrintAndLog("waf", "Skipped invalid WAF rules on "+pe.RootOrMatchingDomain, err)
+	}
+	pe.detector = detector
+}
+
+// handleScanProtection rejects requests from scanners. Return true if the request is blocked
+func (router *Router) handleScanProtection(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint) bool {
+	if !router.ScanProtector.ShouldBlock(r, router.GetClientIPForEndpoint(r, sep)) {
+		return false
+	}
+	http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+	router.logRequest(r, false, http.StatusForbidden, "scan-blocked", strings.Split(r.Host, ":")[0], "blocked", sep)
+	return true
+}
+
+// handleExploitDetection checks the request against the custom WAF rules and the
+// built-in exploit patterns of the endpoint. Return true if the request is blocked
+func (router *Router) handleExploitDetection(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint, originalHostname string) bool {
+	detector := sep.detector
+	if detector == nil {
+		return false
+	}
+
+	if detector.HasWAFRules() && router.handleWAFRules(w, r, sep, originalHostname) {
+		return true
+	}
+
+	if detector.CheckIsAttack(w, r) {
+		router.logRequest(r, false, detector.GetResponseStatusCode(), "exploit-blocked", originalHostname, "blocked", sep)
+		return true
+	}
+	return false
+}
+
+// handleWAFRules evaluates the custom WAF rules. Return true if the request is denied.
+// An allow rule only ends the evaluation of the custom rules, later checks still apply
+func (router *Router) handleWAFRules(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint, originalHostname string) bool {
+	clientIP := router.GetClientIPForEndpoint(r, sep)
+	wafRequest := &exploits.WAFRequest{
+		Request:  r,
+		OriginIP: netutils.GetRequesterIPUntrusted(r),
+		UserIP:   clientIP,
+		RegionCode: func() string {
+			if router.Option.GeodbStore == nil {
+				return ""
+			}
+			countryInfo, err := router.Option.GeodbStore.ResolveCountryCodeFromIP(clientIP)
+			if err != nil {
+				return ""
+			}
+			return strings.ToUpper(countryInfo.CountryIsoCode)
+		},
+		SetReadDeadline: http.NewResponseController(w).SetReadDeadline,
+	}
+	rule, previewed := sep.detector.EvaluateWAFRules(wafRequest)
+
+	logMatch := func(outcome string, match *exploits.WAFMatch) {
+		if router.Option.Logger == nil {
+			return
+		}
+		message := fmt.Sprintf("%s rule %d %s matched on %s: %s %q from %s",
+			outcome, match.Priority, match.Action, sep.RootOrMatchingDomain, r.Method, r.URL.EscapedPath(), clientIP)
+		if len(match.Signatures) > 0 {
+			message += ", signatures: " + strings.Join(match.Signatures, " ")
+		}
+		router.Option.Logger.PrintAndLog("waf", message, nil)
+	}
+	if previewed != nil {
+		logMatch("Preview", previewed)
+	}
+	if wafRequest.BodyTimedOut {
+		//The rest of the body cannot be read anymore, so the request cannot be forwarded
+		w.Header().Set("Connection", "close")
+		http.Error(w, http.StatusText(http.StatusRequestTimeout), http.StatusRequestTimeout)
+		router.logRequestWithResponseInfoAs(r, false, http.StatusRequestTimeout, "exploit-blocked:waf-body-timeout", "exploit-blocked", originalHostname, "blocked", sep, 0, "")
+		return true
+	}
+	if rule == nil || rule.Action == exploits.WAFActionAllow {
+		return false
+	}
+
+	if len(rule.Signatures) > 0 {
+		//The access log has no room for the signatures, which are needed to tune false positives
+		logMatch("Enforced", rule)
+	}
+	statusCode := rule.DenyStatusCode()
+	http.Error(w, http.StatusText(statusCode), statusCode)
+	//Name the rule in the access log only, statistics count every block as "exploit-blocked"
+	logClass := fmt.Sprintf("exploit-blocked:waf-%d", rule.Priority)
+	router.logRequestWithResponseInfoAs(r, false, statusCode, logClass, "exploit-blocked", originalHostname, "blocked", sep, 0, "")
+	return true
 }

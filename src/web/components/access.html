@@ -43,6 +43,7 @@
                 <a class="accesscontrol item active" data-tab="tab_blacklist"><i class="ui red circle times icon"></i> Blacklist</a>
                 <a class="accesscontrol item" data-tab="tab_whitelist"><i class="ui green check circle icon"></i> Whitelist</a>
                 <a class="accesscontrol item" data-tab="tab_quickban"><i class="ui red ban icon"></i> Quick Ban</a>
+                <a class="accesscontrol item" data-tab="tab_scanprotect"><i class="ui blue shield alternate icon"></i> Scan Protection</a>
             </div>
 
             <!-- Blacklist Conguration Menu-->
@@ -717,6 +718,61 @@
                     </tbody>
                 </table>
                 <div class="pagination"></div>
+            </div>
+            <!-- Scan protection, not bound to an access rule -->
+            <div class="ui bottom attached tab segment" data-tab="tab_scanprotect">
+                <h2>Scan Protection</h2>
+                <p>Ban automated scanners such as ARTEX for a limited time. <b>Applies to all proxy hosts and the default site</b>, regardless of the access rule selected on the left.<br>
+                A client is banned if it sends the User-Agent of a known scanning agent, or requests many different paths that fail (4xx).</p>
+                <div class="ui form" id="scanProtectForm">
+                    <div class="field">
+                        <div class="ui toggle checkbox">
+                            <input type="checkbox" id="scanProtectEnabled">
+                            <label>Enable Scan Protection</label>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <div class="ui checkbox">
+                            <input type="checkbox" id="scanProtectPreview">
+                            <label>Preview<br><small>Only list and log what would be banned, nothing is blocked</small></label>
+                        </div>
+                    </div>
+                    <div class="three fields">
+                        <div class="field">
+                            <label>Different failed paths</label>
+                            <input type="number" id="scanProtectPaths" min="5" max="1000">
+                        </div>
+                        <div class="field">
+                            <label>Within (seconds)</label>
+                            <input type="number" id="scanProtectWindow" min="1" max="3600">
+                        </div>
+                        <div class="field">
+                            <label>Ban for (minutes)</label>
+                            <input type="number" id="scanProtectBan" min="1" max="43200">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>Never check these IP addresses or CIDR ranges, one per line</label>
+                        <textarea id="scanProtectExempt" rows="3" placeholder="203.0.113.0/24"></textarea>
+                        <small>If Zoraxy runs behind a CDN or another proxy, set up Trusted Proxies and enable trusting proxy headers in the access rules of your hosts first. Otherwise the address of the CDN is banned instead of the scanner. Private addresses are never banned.</small>
+                    </div>
+                    <button class="ui basic button" onclick="saveScanProtection();"><i class="ui green save icon"></i> Save</button>
+                </div>
+                <div class="ui divider"></div>
+                <h4>Banned Clients <button onclick="initScanProtection();" class="ui green small right floated circular basic icon button"><i class="ui refresh icon"></i></button></h4>
+                <p>Bans are cleared when Zoraxy restarts.</p>
+                <table class="ui celled unstackable very compact table">
+                    <thead>
+                        <tr>
+                        <th>IP</th>
+                        <th>Reason</th>
+                        <th>Until</th>
+                        <th>Unban</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scanProtectBans">
+                    </tbody>
+                </table>
             </div>
         </div>  
     </div>
@@ -1559,6 +1615,72 @@
         })
     }
     initBlacklistQuickBanTable();
+
+    /* Scan Protection */
+    function initScanProtection(){
+        $.get("/api/scanprotect/get", function(data){
+            if (data.error != undefined){
+                msgbox(data.error, false);
+                return;
+            }
+            let settings = data.Settings;
+            $("#scanProtectEnabled").prop("checked", settings.Enabled);
+            $("#scanProtectPreview").prop("checked", settings.Preview);
+            $("#scanProtectPaths").val(settings.MaxFailedPaths);
+            $("#scanProtectWindow").val(settings.WindowSeconds);
+            $("#scanProtectBan").val(settings.BanMinutes);
+            $("#scanProtectExempt").val(settings.ExemptIPs.join("\n"));
+
+            let tableBody = $("#scanProtectBans").empty();
+            data.Bans.forEach(function(ban){
+                let row = $("<tr>").appendTo(tableBody);
+                $("<td>").text(ban.Source + (settings.Preview ? " (preview)" : "")).appendTo(row);
+                //The reason contains text sent by the client
+                $("<td>").css("word-break", "break-word").text(ban.Reason).appendTo(row);
+                $("<td>").text(new Date(ban.Expires).toLocaleString()).appendTo(row);
+                let button = $('<button class="ui basic green tiny icon button" title="Unban"><i class="green check icon"></i></button>');
+                button.on("click", function(){ unbanScanner(ban.Source); });
+                $("<td>").append(button).appendTo(row);
+            });
+            if (data.Bans.length == 0){
+                tableBody.append(`<tr><td colspan="4"><i class="ui green circle check icon"></i> No banned clients</td></tr>`);
+            }
+        });
+    }
+    initScanProtection();
+
+    function postScanProtection(url, payload, message){
+        $.cjax({
+            url: url,
+            method: "POST",
+            data: payload,
+            success: function(data){
+                if (data.error != undefined){
+                    msgbox(data.error, false);
+                    return;
+                }
+                msgbox(message);
+                initScanProtection();
+            }
+        });
+    }
+
+    function saveScanProtection(){
+        postScanProtection("/api/scanprotect/set", {
+            settings: JSON.stringify({
+                Enabled: $("#scanProtectEnabled").is(":checked"),
+                Preview: $("#scanProtectPreview").is(":checked"),
+                MaxFailedPaths: parseInt($("#scanProtectPaths").val()) || 0,
+                WindowSeconds: parseInt($("#scanProtectWindow").val()) || 0,
+                BanMinutes: parseInt($("#scanProtectBan").val()) || 0,
+                ExemptIPs: $("#scanProtectExempt").val().split("\n")
+            })
+        }, "Scan protection updated");
+    }
+
+    function unbanScanner(source){
+        postScanProtection("/api/scanprotect/unban", { source: source }, source + " unbanned");
+    }
 
     function getCountryISOFromQuickBan(ip){
         if (access_ip_country_map[ip] === "") {

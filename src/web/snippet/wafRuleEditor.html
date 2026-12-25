@@ -1,0 +1,427 @@
+<!doctype html>
+<html>
+  <head>
+    <!-- Notes: This should be open in its original path-->
+    <meta charset="utf-8" />
+    <meta name="zoraxy.csrf.Token" content="{{.csrfToken}}" />
+    <link rel="stylesheet" href="../script/semantic/semantic.min.css" />
+    <script src="../script/jquery-3.6.0.min.js"></script>
+    <script src="../script/semantic/semantic.min.js"></script>
+    <script src="../script/utils.js"></script>
+  </head>
+  <body>
+    <link rel="stylesheet" href="../darktheme.css" />
+    <script src="../script/darktheme.js"></script>
+    <br />
+    <div class="ui container">
+      <div class="ui form">
+        <p>
+          WAF rules of <code class="epname"></code>. The matching rule with the
+          lowest priority number decides, requests that match no rule are
+          allowed.
+        </p>
+        <table class="ui basic very compact unstackable celled table">
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>Match</th>
+              <th>Action</th>
+              <th>Preview</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="ruleList"></tbody>
+        </table>
+        <div class="ui divider"></div>
+        <h4 id="formTitle">Add Rule</h4>
+        <div class="field">
+          <label>Priority</label>
+          <input
+            type="number"
+            id="rulePriority"
+            min="0"
+            max="2147483647"
+            autocomplete="off"
+          />
+          <small
+            >0 is evaluated first. Leave gaps, e.g. 1000, 1010, to insert rules
+            later</small
+          >
+        </div>
+        <div class="field">
+          <label>Description (Optional)</label>
+          <input
+            type="text"
+            id="ruleDescription"
+            maxlength="256"
+            placeholder="Block admin panel"
+            autocomplete="off"
+          />
+        </div>
+        <div class="field">
+          <label>Mode</label>
+          <select id="ruleMode">
+            <option value="advanced">Advanced (expression)</option>
+            <option value="basic">Basic (source IP ranges)</option>
+          </select>
+        </div>
+        <div class="field modeField" data-mode="advanced">
+          <label>Expression</label>
+          <textarea
+            id="ruleExpression"
+            rows="3"
+            maxlength="2048"
+            spellcheck="false"
+            style="font-family: monospace"
+            placeholder="request.path.urlDecode().lower().startsWith('/admin')"
+          ></textarea>
+        </div>
+        <div class="field modeField" data-mode="basic" style="display: none">
+          <label>Source IP Ranges</label>
+          <input
+            type="text"
+            id="ruleIPRanges"
+            placeholder="198.51.100.0/24, 2001:db8::/32"
+            autocomplete="off"
+          />
+          <small
+            >Up to 10 addresses or CIDRs, separated by commas. * matches any
+            address</small
+          >
+        </div>
+        <div class="field">
+          <label>Action</label>
+          <select id="ruleAction">
+            <option value="deny(403)">Deny (403 Forbidden)</option>
+            <option value="deny(404)">Deny (404 Not Found)</option>
+            <option value="deny(502)">Deny (502 Bad Gateway)</option>
+            <option value="allow">Allow</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>
+            <input type="checkbox" id="rulePreview" />
+            Preview only (log matches without enforcing the action)
+          </label>
+        </div>
+        <div
+          id="ruleError"
+          class="ui negative message"
+          style="display: none; word-break: break-word"
+        ></div>
+        <button class="ui basic button" id="saveRuleBtn">
+          <i class="green save icon"></i> Save Rule
+        </button>
+        <button
+          class="ui basic button"
+          id="cancelEditBtn"
+          style="display: none"
+        >
+          Cancel
+        </button>
+      </div>
+      <div class="ui basic message">
+        <p>
+          Rules follow the
+          <a
+            href="https://docs.cloud.google.com/armor/docs/create-security-policy-rules"
+            target="_blank"
+            rel="noopener"
+            >Google Cloud Armor</a
+          >
+          rule definition.
+        </p>
+        <ul>
+          <li>
+            Attributes: <code>origin.ip</code>, <code>origin.user_ip</code>,
+            <code>origin.region_code</code>, <code>request.method</code>,
+            <code>request.path</code>, <code>request.query</code>,
+            <code>request.scheme</code>, <code>request.headers['name']</code>
+            (lowercase names)
+          </li>
+          <li>
+            Functions: <code>contains</code>, <code>startsWith</code>,
+            <code>endsWith</code>, <code>matches</code>, <code>lower</code>,
+            <code>upper</code>, <code>urlDecode</code>,
+            <code>urlDecodeUni</code>, <code>base64Decode</code>,
+            <code>utf8ToUnicode</code>, <code>inIpRange</code>,
+            <code>has</code>, <code>size</code>, <code>int</code>
+          </li>
+          <li>
+            Path and query are not decoded, use <code>urlDecode()</code>, and
+            before <code>lower()</code>: <code>%41</code> only becomes a letter
+            when it is decoded. Write regular expressions as raw strings:
+            <code>matches(r'union\s+select')</code>
+          </li>
+          <li>
+            <code>origin.ip</code> and Basic mode use the address of the
+            connection. Behind another proxy or CDN, use
+            <code>origin.user_ip</code>, which follows the trusted proxy
+            settings.
+          </li>
+          <li>
+            Allow only skips the remaining rules in this list. Block Common
+            Exploits and the other protections still apply.
+          </li>
+          <li>
+            OWASP signatures for SQL injection and XSS:
+            <code
+              >evaluatePreconfiguredWaf('sqli-v422-stable', {'sensitivity':
+              1})</code
+            >
+            or <code>'xss-v422-stable'</code>. Sensitivity goes from 1 to 4
+            (default), higher levels find more attacks but also block more
+            legitimate requests. Start with 1 and Preview.
+          </li>
+          <li>
+            If a signature blocks legitimate requests, copy its ID from the
+            system log and exclude it:
+            <code
+              >{'sensitivity': 1, 'opt_out_rule_ids':
+              ['owasp-crs-v042200-id942100-sqli']}</code
+            >
+          </li>
+          <li>
+            The signatures check the first 8 KB of the path, query, each header
+            and the body (forms, JSON and XML). Other expressions cannot read
+            the body.
+          </li>
+          <li>
+            Checking the body waits up to 15 seconds for its first 8 KB, then
+            answers with 408, also in Preview. Exclude paths that stream JSON:
+            <code
+              >!request.path.startsWith('/stream') &&
+              evaluatePreconfiguredWaf(...)</code
+            >
+          </li>
+        </ul>
+      </div>
+      <br /><br />
+    </div>
+    <script>
+      let editingEndpoint = {};
+      let rules = [];
+      let editingPriority = undefined; //Priority of the rule in the form, undefined for a new rule
+
+      try {
+        editingEndpoint = JSON.parse(
+          decodeURIComponent(window.location.hash.substr(1)),
+        );
+        $(".epname").text(editingEndpoint.ep);
+      } catch (ex) {
+        console.log("Unable to load endpoint data from hash", ex);
+      }
+
+      function loadRules() {
+        $.get(
+          "/api/proxy/waf/list?ep=" + encodeURIComponent(editingEndpoint.ep),
+          function (data) {
+            if (data.error != undefined) {
+              showError(data.error);
+              return;
+            }
+            rules = data.sort((a, b) => a.priority - b.priority);
+            renderRules();
+            if (
+              editingPriority == undefined &&
+              $("#rulePriority").val() == ""
+            ) {
+              $("#rulePriority").val(nextPriority());
+            }
+          },
+        );
+      }
+
+      //Suggest the next round number after the last rule, ignoring a default rule at the end
+      function nextPriority() {
+        let used = rules.map((r) => r.priority).filter((p) => p < 2147480000);
+        return used.length == 0
+          ? 1000
+          : Math.floor(Math.max(...used) / 10) * 10 + 10;
+      }
+
+      //The message can quote the rule, so it must not be rendered as HTML like in msgbox
+      function showError(message) {
+        $("#ruleError").text(message).show();
+      }
+
+      const invalidRule = "(invalid rule)";
+
+      //A rule from a hand-edited config file can be incomplete, list it so it can be removed
+      function describeMatch(rule) {
+        if (rule.match.expr) {
+          return rule.match.expr.expression;
+        }
+        return rule.match.config?.srcIpRanges?.join(", ") || invalidRule;
+      }
+
+      function renderRules() {
+        let tbody = $("#ruleList").empty();
+        if (rules.length == 0) {
+          tbody.html(
+            `<tr><td colspan="5"><i class="ui green circle check icon"></i> No WAF Rule</td></tr>`,
+          );
+          return;
+        }
+        rules.forEach(function (rule) {
+          let row = $(`<tr>
+                        <td class="priority"></td>
+                        <td style="word-break: break-all;"><div class="description"></div><code class="match"></code></td>
+                        <td class="action"></td>
+                        <td><input type="checkbox" class="preview"></td>
+                        <td style="white-space: nowrap;">
+                          <button class="ui basic mini circular icon button edit" title="Edit"><i class="edit icon"></i></button>
+                          <button class="ui basic mini circular icon button remove" title="Remove"><i class="red trash icon"></i></button>
+                        </td>
+                    </tr>`);
+          row.find(".priority").text(rule.priority);
+          row.find(".description").text(rule.description || "");
+          row.find(".match").text(describeMatch(rule));
+          row.find(".action").text(rule.action);
+          row
+            .find(".preview")
+            .prop("checked", rule.preview)
+            .on("change", function () {
+              saveRules(
+                rules.map((r) =>
+                  r === rule ? { ...r, preview: this.checked } : r,
+                ),
+                this.checked
+                  ? "WAF rule set to preview"
+                  : "WAF rule is now enforced",
+              );
+            });
+          row.find(".edit").on("click", () => editRule(rule));
+          row.find(".remove").on("click", function () {
+            saveRules(
+              //Invalid rules block saving, so they have to be removed together
+              rules.filter(
+                (r) =>
+                  r !== rule &&
+                  !(
+                    describeMatch(rule) == invalidRule &&
+                    describeMatch(r) == invalidRule
+                  ),
+              ),
+              "WAF rule removed",
+              function () {
+                if (editingPriority == rule.priority) {
+                  resetForm();
+                }
+              },
+            );
+          });
+          tbody.append(row);
+        });
+      }
+
+      function saveRules(newRules, message, onSaved = undefined) {
+        $("#ruleError").hide();
+        $.cjax({
+          url: "/api/proxy/waf/set",
+          method: "POST",
+          data: {
+            ep: editingEndpoint.ep,
+            rules: JSON.stringify(newRules),
+          },
+          success: function (data) {
+            if (data.error != undefined) {
+              showError(data.error);
+            } else {
+              parent.msgbox(message);
+              if (onSaved != undefined) {
+                onSaved();
+              }
+            }
+            loadRules();
+          },
+          error: function () {
+            showError("Unable to save WAF rules");
+            loadRules();
+          },
+        });
+      }
+
+      function setMode(mode) {
+        $("#ruleMode").val(mode);
+        $(".modeField").each(function () {
+          $(this).toggle($(this).data("mode") == mode);
+        });
+      }
+
+      function editRule(rule) {
+        editingPriority = rule.priority;
+        $("#ruleError").hide();
+        $("#formTitle").text("Edit Rule " + rule.priority);
+        $("#cancelEditBtn").show();
+        $("#rulePriority").val(rule.priority);
+        $("#ruleDescription").val(rule.description || "");
+        setMode(rule.match.expr ? "advanced" : "basic");
+        $("#ruleExpression").val(
+          rule.match.expr ? rule.match.expr.expression : "",
+        );
+        $("#ruleIPRanges").val(
+          rule.match.config?.srcIpRanges?.join(", ") || "",
+        );
+        $("#ruleAction").val(rule.action);
+        $("#rulePreview").prop("checked", rule.preview);
+        $("#rulePriority")[0].scrollIntoView({ block: "center" });
+      }
+
+      function resetForm() {
+        editingPriority = undefined;
+        $("#ruleError").hide();
+        $("#formTitle").text("Add Rule");
+        $("#cancelEditBtn").hide();
+        $(
+          "#rulePriority, #ruleDescription, #ruleExpression, #ruleIPRanges",
+        ).val("");
+        $("#rulePreview").prop("checked", false);
+      }
+
+      $("#ruleMode").on("change", function () {
+        setMode($(this).val());
+      });
+
+      $("#cancelEditBtn").on("click", function () {
+        resetForm();
+        $("#rulePriority").val(nextPriority());
+      });
+
+      $("#saveRuleBtn").on("click", function () {
+        let priority = $("#rulePriority").val().trim();
+        if (!/^\d+$/.test(priority)) {
+          showError("Priority must be a number from 0 to 2147483647");
+          return;
+        }
+        let match =
+          $("#ruleMode").val() == "advanced"
+            ? { expr: { expression: $("#ruleExpression").val().trim() } }
+            : {
+                versionedExpr: "SRC_IPS_V1",
+                config: {
+                  srcIpRanges: $("#ruleIPRanges")
+                    .val()
+                    .split(",")
+                    .map((range) => range.trim())
+                    .filter((range) => range != ""),
+                },
+              };
+        let newRule = {
+          priority: parseInt(priority, 10),
+          description: $("#ruleDescription").val().trim(),
+          match: match,
+          action: $("#ruleAction").val(),
+          preview: $("#rulePreview").is(":checked"),
+        };
+        saveRules(
+          rules.filter((r) => r.priority !== editingPriority).concat([newRule]),
+          "WAF rule saved",
+          resetForm,
+        );
+      });
+
+      loadRules();
+    </script>
+  </body>
+</html>

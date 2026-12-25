@@ -432,6 +432,7 @@ var blockedForwardTypes = map[string]bool{
 	"whitelist":        true, //Access rule whitelist
 	"ratelimit":        true, //Rate limit exceeded
 	"exploit-blocked":  true, //Exploit detection
+	"scan-blocked":     true, //Scan protection
 	"captcha-required": true, //Captcha challenge not passed
 	"mtls-blocked":     true, //Client certificate rejected
 	"plugin-deny":      true, //Dynamic capture plugin denied the request
@@ -472,6 +473,9 @@ func (router *Router) logRequestWithResponseInfoAs(r *http.Request, succ bool, s
 	// untrusted proxy headers (X-Forwarded-For, X-Real-IP, etc.) cannot be used
 	// to spoof the IP recorded in the log file or the statistics collector.
 	clientIP := router.GetClientIPForEndpoint(r, endpoint)
+
+	// Requests that pass here include the ones answered by an upstream
+	router.ScanProtector.ObserveResponse(r, originalHostname, clientIP, statusCode)
 
 	// Notes: endpoint can be nil if the request has been handled before a host name can be resolved
 	// e.g. Redirection matching rule

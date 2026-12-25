@@ -21,6 +21,7 @@ import (
 	"imuslab.com/zoraxy/mod/dynamicproxy/captcha"
 	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
 	"imuslab.com/zoraxy/mod/dynamicproxy/errorpage"
+	"imuslab.com/zoraxy/mod/dynamicproxy/scanprotect"
 	"imuslab.com/zoraxy/mod/netutils"
 	"imuslab.com/zoraxy/mod/pathmatch"
 )
@@ -150,6 +151,12 @@ func NewDynamicProxy(option RouterOption) (*Router, error) {
 		secondaryServers:    make(map[string]*http.Server),
 		secondaryStopChans:  make(map[string]chan bool),
 	}
+
+	thisRouter.ScanProtector = scanprotect.New(func(message string) {
+		if option.Logger != nil {
+			option.Logger.PrintAndLog("scan-protection", message, nil)
+		}
+	})
 
 	thisRouter.mux = &ProxyHandler{
 		Parent: &thisRouter,
@@ -407,6 +414,10 @@ func (router *Router) StartProxyService() error {
 // handleNonTLSRequest handles HTTP requests for endpoints that allow plain HTTP access
 // This is the common handler logic used by both port 80 listener and secondary listeners
 func (router *Router) handleNonTLSRequest(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint) {
+	if router.handleScanProtection(w, r, sep) {
+		return
+	}
+
 	//Access Check (blacklist / whitelist)
 	ruleID := sep.AccessFilterUUID
 	if sep.AccessFilterUUID == "" {
@@ -431,6 +442,11 @@ func (router *Router) handleNonTLSRequest(w http.ResponseWriter, r *http.Request
 		if err := router.handleRateLimit(w, r, sep); err != nil {
 			return
 		}
+	}
+
+	// Exploit Detection and custom WAF rules, after the rate limit as they can be expensive
+	if router.handleExploitDetection(w, r, sep, strings.Split(r.Host, ":")[0]) {
+		return
 	}
 
 	// CAPTCHA Gating

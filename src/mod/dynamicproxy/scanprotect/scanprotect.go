@@ -1,0 +1,353 @@
+package scanprotect
+
+/*
+	scanprotect.go
+
+	Protects all hosts from automated scanners, e.g. AI pentest agents like ARTEX.
+
+	A source is banned for a limited time when it
+	- sends the User-Agent of a known scanning agent, or
+	- requests many different paths that fail (4xx) within a short time
+
+	The second check is the important one. Recent ARTEX builds pick a random
+	browser User-Agent, so the name of the tool only reveals older or unmodified builds.
+
+	References:
+	https://www.vulncheck.com/blog/hunting-for-artex
+	https://www.elastic.co/guide/en/security/current/potential-agentic-offensive-frameworks-user-agent.html
+	https://github.com/RuoJi6/ARTEX/blob/main/HTTP_USER_AGENT.md
+*/
+
+import (
+	"errors"
+	"fmt"
+	"hash/maphash"
+	"net/http"
+	"net/netip"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	maxTrackedSources = 20000 //Upper limit of sources with failed requests to remember
+	maxBans           = 20000 //Upper limit of banned sources to remember
+	maxFailedPaths    = 1000  //Upper limit of the MaxFailedPaths setting, bounds the memory used per source
+)
+
+// User-Agents of ARTEX, its forks and similar agents
+var scannerUserAgent = regexp.MustCompile(`(?i)(?:^|[^a-z])(?:artex|artx-|scopeweaver|antifox|cyberstrikeai|hexstrike)|^norma/`)
+
+// Settings of the scan protection, shared by all hosts
+type Settings struct {
+	Enabled        bool
+	Preview        bool     //Only log what would be banned
+	MaxFailedPaths int      //Ban a source after this many different failed paths
+	WindowSeconds  int      //Time window for MaxFailedPaths
+	BanMinutes     int      //Duration of a ban
+	ExemptIPs      []string //IP addresses or CIDR ranges that are never checked
+}
+
+// Ban is a source that is currently banned
+type Ban struct {
+	Source  string //IPv4 address or IPv6 /64 prefix
+	Reason  string
+	Expires time.Time
+}
+
+// failures are the different paths that failed for a source in the current window
+type failures struct {
+	windowEnd time.Time
+	paths     map[uint64]struct{}
+}
+
+// Protector tracks the sources of requests. It is safe for concurrent use
+type Protector struct {
+	log func(message string)
+	now func() time.Time
+
+	mutex    sync.RWMutex
+	settings Settings
+	exempt   []netip.Prefix
+	failed   map[string]*failures
+	bans     map[string]Ban
+	seed     maphash.Seed
+}
+
+// DefaultSettings returns the settings of a new installation, the protection is off
+func DefaultSettings() Settings {
+	return Settings{
+		MaxFailedPaths: 50,
+		WindowSeconds:  60,
+		BanMinutes:     60,
+		ExemptIPs:      []string{},
+	}
+}
+
+// New creates a Protector with the default settings. log receives one message for each ban
+func New(log func(message string)) *Protector {
+	return &Protector{
+		log:      log,
+		now:      time.Now,
+		settings: DefaultSettings(),
+		failed:   map[string]*failures{},
+		bans:     map[string]Ban{},
+		seed:     maphash.MakeSeed(),
+	}
+}
+
+// Settings returns the current settings
+func (p *Protector) Settings() Settings {
+	p.mutex.RLock()
+	defer p.mutex.RUnlock()
+	return p.settings
+}
+
+// SetSettings validates and applies the settings. Bans are kept unless the
+// protection is turned off or switched from or to preview
+func (p *Protector) SetSettings(settings Settings) error {
+	if settings.MaxFailedPaths < 5 || settings.MaxFailedPaths > maxFailedPaths {
+		return fmt.Errorf("failed paths must be between 5 and %d", maxFailedPaths)
+	}
+	if settings.WindowSeconds < 1 || settings.WindowSeconds > 3600 {
+		return errors.New("time window must be between 1 and 3600 seconds")
+	}
+	if settings.BanMinutes < 1 || settings.BanMinutes > 43200 {
+		return errors.New("ban duration must be between 1 and 43200 minutes")
+	}
+	exempt := []netip.Prefix{}
+	exemptIPs := []string{}
+	for _, value := range settings.ExemptIPs {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			continue
+		}
+		prefix, err := parsePrefix(value)
+		if err != nil {
+			return fmt.Errorf("invalid IP address or CIDR range %q", value)
+		}
+		exempt = append(exempt, prefix)
+		exemptIPs = append(exemptIPs, value)
+	}
+	settings.ExemptIPs = exemptIPs
+
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	if !settings.Enabled || settings.Preview != p.settings.Preview {
+		p.bans = map[string]Ban{}
+	}
+	p.settings = settings
+	p.exempt = exempt
+	p.failed = map[string]*failures{}
+	return nil
+}
+
+// ShouldBlock returns true if the request must be rejected
+func (p *Protector) ShouldBlock(r *http.Request, clientIP string) bool {
+	if p == nil {
+		return false
+	}
+	p.mutex.RLock()
+	enabled, preview := p.settings.Enabled, p.settings.Preview
+	source, bannable, ok := p.sourceOf(clientIP)
+	_, banned := p.activeBan(source)
+	p.mutex.RUnlock()
+	if !enabled || !ok {
+		return false
+	}
+
+	if !banned {
+		if !scannerUserAgent.MatchString(r.UserAgent()) {
+			return false
+		}
+		if bannable {
+			p.ban(source, fmt.Sprintf("scanner User-Agent %q on %s", truncate(r.UserAgent()), truncate(r.Host)))
+		}
+	}
+	return !preview
+}
+
+// ObserveResponse counts the failed requests of a source and bans it once there are too many.
+// host is given separately, as forwarding a request clears its Host
+func (p *Protector) ObserveResponse(r *http.Request, host string, clientIP string, statusCode int) {
+	if p == nil {
+		return
+	}
+	if statusCode < 400 || statusCode > 499 ||
+		statusCode == http.StatusRequestTimeout || statusCode == http.StatusTooManyRequests || statusCode == 499 {
+		//Slow or impatient clients are not scanners
+		return
+	}
+
+	p.mutex.Lock()
+	source, bannable, ok := p.sourceOf(clientIP)
+	if !p.settings.Enabled || !ok || !bannable {
+		p.mutex.Unlock()
+		return
+	}
+	if _, banned := p.activeBan(source); banned {
+		p.mutex.Unlock()
+		return
+	}
+
+	now := p.now()
+	entry := p.failed[source]
+	if entry == nil || !now.Before(entry.windowEnd) {
+		if entry == nil && len(p.failed) >= maxTrackedSources {
+			p.dropFailures(now)
+		}
+		entry = &failures{
+			windowEnd: now.Add(time.Duration(p.settings.WindowSeconds) * time.Second),
+			paths:     map[uint64]struct{}{},
+		}
+		p.failed[source] = entry
+	}
+	//The query is left out, a broken page can repeat one path with changing parameters
+	entry.paths[maphash.String(p.seed, host+r.URL.Path)] = struct{}{}
+	count := len(entry.paths)
+	exceeded := count >= p.settings.MaxFailedPaths
+	window := p.settings.WindowSeconds
+	p.mutex.Unlock()
+
+	if exceeded {
+		p.ban(source, fmt.Sprintf("%d different failed paths within %d seconds, last on %s", count, window, truncate(host)))
+	}
+}
+
+// Bans returns the current bans, the latest to expire first. In preview these are not enforced
+func (p *Protector) Bans() []Ban {
+	p.mutex.RLock()
+	defer p.mutex.RUnlock()
+	now := p.now()
+	bans := []Ban{}
+	for _, ban := range p.bans {
+		if now.Before(ban.Expires) {
+			bans = append(bans, ban)
+		}
+	}
+	sort.Slice(bans, func(i, j int) bool { return bans[i].Expires.After(bans[j].Expires) })
+	return bans
+}
+
+// Unban lifts the ban of a source as listed by Bans. Return false if it is not banned
+func (p *Protector) Unban(source string) bool {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	_, banned := p.activeBan(source)
+	delete(p.bans, source)
+	return banned
+}
+
+func (p *Protector) ban(source string, reason string) {
+	p.mutex.Lock()
+	if _, banned := p.activeBan(source); banned || !p.settings.Enabled {
+		//Banned by a concurrent request, or turned off in the meantime
+		p.mutex.Unlock()
+		return
+	}
+	now := p.now()
+	if len(p.bans) >= maxBans {
+		p.dropBans(now)
+	}
+	delete(p.failed, source)
+	p.bans[source] = Ban{Source: source, Reason: reason, Expires: now.Add(time.Duration(p.settings.BanMinutes) * time.Minute)}
+	outcome := "Banned"
+	if p.settings.Preview {
+		outcome = "Preview: would ban"
+	}
+	message := fmt.Sprintf("%s %s for %d minutes: %s", outcome, source, p.settings.BanMinutes, reason)
+	p.mutex.Unlock()
+
+	if p.log != nil {
+		p.log(message)
+	}
+}
+
+// activeBan must be called with the mutex held
+func (p *Protector) activeBan(source string) (Ban, bool) {
+	ban, ok := p.bans[source]
+	return ban, ok && p.now().Before(ban.Expires)
+}
+
+// dropFailures makes room for new sources, the mutex must be held.
+// It frees a part of the table at once, as going through all entries is slow
+func (p *Protector) dropFailures(now time.Time) {
+	for source, entry := range p.failed {
+		if !now.Before(entry.windowEnd) {
+			delete(p.failed, source)
+		}
+	}
+	for source := range p.failed {
+		if len(p.failed) <= maxTrackedSources*9/10 {
+			return
+		}
+		delete(p.failed, source)
+	}
+}
+
+// dropBans makes room for new bans like dropFailures, the mutex must be held
+func (p *Protector) dropBans(now time.Time) {
+	for source, ban := range p.bans {
+		if !now.Before(ban.Expires) {
+			delete(p.bans, source)
+		}
+	}
+	for source := range p.bans {
+		if len(p.bans) <= maxBans*9/10 {
+			return
+		}
+		delete(p.bans, source)
+	}
+}
+
+// sourceOf returns the key a client is tracked by. ok is false if the client is exempt or unknown.
+// Private addresses are not bannable: they are often a gateway or proxy that many clients share,
+// e.g. the bridge address of Docker. The mutex must be held
+func (p *Protector) sourceOf(clientIP string) (source string, bannable bool, ok bool) {
+	addr, err := netip.ParseAddr(clientIP)
+	if err != nil {
+		return "", false, false
+	}
+	addr = addr.Unmap().WithZone("")
+	for _, prefix := range p.exempt {
+		if prefix.Contains(addr) {
+			return "", false, false
+		}
+	}
+	bannable = !addr.IsPrivate() && !addr.IsLoopback() && !addr.IsLinkLocalUnicast()
+	if addr.Is6() {
+		//A single client usually has a whole /64 at its disposal
+		prefix, _ := addr.Prefix(64)
+		return prefix.String(), bannable, true
+	}
+	return addr.String(), bannable, true
+}
+
+func parsePrefix(value string) (netip.Prefix, error) {
+	if !strings.Contains(value, "/") {
+		addr, err := netip.ParseAddr(value)
+		if err != nil {
+			return netip.Prefix{}, err
+		}
+		addr = addr.Unmap().WithZone("")
+		return netip.PrefixFrom(addr, addr.BitLen()), nil
+	}
+	prefix, err := netip.ParsePrefix(value)
+	if err != nil {
+		return netip.Prefix{}, err
+	}
+	if prefix.Addr().Is4In6() {
+		return netip.Prefix{}, errors.New("use the IPv4 notation")
+	}
+	return prefix.Masked(), nil
+}
+
+// truncate limits client supplied text in log messages
+func truncate(text string) string {
+	if len(text) > 100 {
+		return strings.ToValidUTF8(text[:100], "") + "..."
+	}
+	return text
+}

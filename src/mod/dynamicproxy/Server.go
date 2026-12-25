@@ -63,6 +63,18 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		domainOnly = hostPath[0]
 	}
 	sep := h.Parent.GetProxyEndpointFromHostname(domainOnly)
+
+	/*
+		Scan Protection, for all hosts including the default site
+	*/
+	scanTarget := sep
+	if scanTarget == nil {
+		scanTarget = h.Parent.Root
+	}
+	if h.Parent.handleScanProtection(w, r, scanTarget) {
+		return
+	}
+
 	if sep != nil && !sep.Disabled {
 		//Matching proxy rule found
 		//Access Check (blacklist / whitelist)
@@ -88,18 +100,6 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		/* Exploit Detection */
-		if sep.detector != nil {
-			if sep.detector.CheckIsAttack(w, r) {
-				statusCode := 403
-				if sep.detector != nil {
-					statusCode = sep.detector.GetResponseStatusCode()
-				}
-				h.Parent.logRequest(r, false, statusCode, "exploit-blocked", domainOnly, "blocked", sep)
-				return
-			}
-		}
-
 		// Rate Limit
 		if sep.RequireRateLimit {
 			err := h.handleRateLimitRouting(w, r, sep)
@@ -110,6 +110,11 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				}
 				return
 			}
+		}
+
+		// Exploit Detection and custom WAF rules, after the rate limit as they can be expensive
+		if h.Parent.handleExploitDetection(w, r, sep, domainOnly) {
+			return
 		}
 
 		// CAPTCHA Gating
@@ -299,5 +304,7 @@ func (h *ProxyHandler) handleRootRouting(w http.ResponseWriter, r *http.Request)
 
 // Serve 404 page with template if exists
 func (h *ProxyHandler) serve404PageWithTemplate(w http.ResponseWriter, r *http.Request) {
+	//Not in the request log, so count it here
+	h.Parent.ScanProtector.ObserveResponse(r, r.Host, h.Parent.GetClientIPForEndpoint(r, h.Parent.Root), http.StatusNotFound)
 	h.Parent.errorPages().ServeErrorPage(w, errorpage.ActionNotFound, http.StatusNotFound)
 }

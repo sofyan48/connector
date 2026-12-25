@@ -13,6 +13,7 @@ import (
 
 	"imuslab.com/zoraxy/mod/auth"
 	"imuslab.com/zoraxy/mod/dynamicproxy"
+	"imuslab.com/zoraxy/mod/dynamicproxy/exploits"
 	"imuslab.com/zoraxy/mod/dynamicproxy/loadbalance"
 	"imuslab.com/zoraxy/mod/dynamicproxy/permissionpolicy"
 	"imuslab.com/zoraxy/mod/dynamicproxy/rewrite"
@@ -254,6 +255,7 @@ func ReverseProxyInit() {
 	}
 
 	dynamicProxyRouter = dprouter
+	loadScanProtectionSettings()
 	// Signal that the router is ready
 	select {
 	case dynamicProxyRouterReady <- true:
@@ -525,6 +527,16 @@ func ReverseProxyHandleAddEndpoint(w http.ResponseWriter, r *http.Request) {
 		mitigationAction, _ = strconv.Atoi(mitigationActionStr)
 	}
 
+	// Custom WAF rules, applied at once so the new host is never reachable without them
+	wafRules := []exploits.WAFRule{}
+	if wafRulesJSON, err := utils.PostPara(r, "wafRules"); err == nil {
+		wafRules, err = parseWAFRules(wafRulesJSON)
+		if err != nil {
+			sendWAFRuleError(w, "Custom WAF rules: "+err.Error())
+			return
+		}
+	}
+
 	// Allowed HTTP methods, empty to allow all methods
 	allowedMethodsStr, _ := utils.PostPara(r, "allowedMethods")
 	allowedMethods, err := dynamicproxy.ParseAllowedMethods(allowedMethodsStr)
@@ -645,6 +657,7 @@ func ReverseProxyHandleAddEndpoint(w http.ResponseWriter, r *http.Request) {
 			BlockAICrawlers:     blockAICrawlers,
 			MitigationAction:    mitigationAction,
 			AllowedMethods:      allowedMethods,
+			WAFRules:            wafRules,
 
 			// WebSocket Options
 			DisableWebSocket:               disableWebSocket,

@@ -160,6 +160,9 @@
                                         </div>
                                     </div>
                                     <small style="opacity:0.7;">Select how the system should respond when malicious or automated traffic is detected.</small>
+                                    <br><br>
+                                    <button class="ui basic compact small button" onclick="editNewProxyWAFRules();"><i class="ui red shield alternate icon"></i> Custom WAF Rules (<span id="newProxyWAFRuleCount">0</span>)</button>
+                                    <br><small>The rules take effect when the endpoint is created.</small>
                                 </div>
 
                                 <div class="ui horizontal divider">
@@ -336,6 +339,21 @@
 </div>
 <script>
 
+    //Custom WAF rules of the endpoint to be created, edited by snippet/wafRuleEditor.html
+    window.newProxyWAFRules = [];
+    window.setNewProxyWAFRules = function(rules){
+        window.newProxyWAFRules = rules;
+        $("#newProxyWAFRuleCount").text(rules.length);
+    }
+
+    function editNewProxyWAFRules(){
+        let payload = encodeURIComponent(JSON.stringify({
+            draft: true,
+            ep: $("#rootname").val().trim() || "the new endpoint"
+        }));
+        showSideWrapper("snippet/wafRuleEditor.html?t=" + Date.now() + "#" + payload);
+    }
+
     //New Proxy Endpoint
     function newProxyEndpoint(){
         let rootname = $("#rootname").val();
@@ -404,6 +422,7 @@
                 blockCommonExploits: blockCommonExploits,
                 blockAICrawlers: blockAICrawlers,
                 mitigationAction: mitigationAction,
+                wafRules: JSON.stringify(window.newProxyWAFRules),
                 disableWebSocket: disableWebSocket,
                 websocketTimeout: websocketTimeout,
                 enableTimeoutRefreshOnActivity: enableTimeoutRefreshOnActivity,
@@ -418,6 +437,7 @@
                     $("#proxyTags").val("");
                     $("#utmURI").val("");
                     $("#blockCommonExploits").prop("checked", false);
+                    window.setNewProxyWAFRules([]);
                     $("#blockAICrawlers").prop("checked", false);
                     $("#mitigationAction").parent().dropdown("set selected", "0");
                     $("#disableStatisticCollection").prop("checked", false);
