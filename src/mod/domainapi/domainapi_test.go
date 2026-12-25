@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -20,6 +21,7 @@ import (
 )
 
 type fakeBackend struct {
+	mutex       sync.Mutex //For the maps
 	hosts       map[string]string
 	conflicts   map[string]bool
 	certs       map[string]Certificate
@@ -32,11 +34,15 @@ type fakeBackend struct {
 }
 
 func (b *fakeBackend) Upstream(domain string) (string, bool) {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 	upstream, ok := b.hosts[domain]
 	return upstream, ok
 }
 
 func (b *fakeBackend) SetHost(domain string, upstream string) error {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 	if b.conflicts[domain] {
 		return ErrConflict
 	}
@@ -45,16 +51,24 @@ func (b *fakeBackend) SetHost(domain string, upstream string) error {
 }
 
 func (b *fakeBackend) RemoveHost(domain string) error {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 	delete(b.hosts, domain)
 	return nil
 }
 
 func (b *fakeBackend) Certificate(domain string) (Certificate, bool) {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 	certificate, ok := b.certs[domain]
 	return certificate, ok && b.now.Before(certificate.NotAfter)
 }
 
-func (b *fakeBackend) CertificateFileExists(domain string) bool { return b.files[domain] }
+func (b *fakeBackend) CertificateFileExists(domain string) bool {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	return b.files[domain]
+}
 
 func (b *fakeBackend) ObtainCertificate(domain string) error {
 	b.orders++
@@ -64,12 +78,16 @@ func (b *fakeBackend) ObtainCertificate(domain string) error {
 	if b.obtainErr != nil {
 		return b.obtainErr
 	}
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 	b.files[domain] = true
 	b.certs[domain] = Certificate{*b.now, b.now.Add(90 * 24 * time.Hour)}
 	return nil
 }
 
 func (b *fakeBackend) RemoveCertificate(domain string) error {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
 	delete(b.certs, domain)
 	delete(b.files, domain)
 	return nil
@@ -368,8 +386,10 @@ func TestSlowDNS(tt *testing.T) {
 		return nil, errors.New("timeout")
 	}
 	add := func(domain string, lastCheck time.Time) {
-		t.backend.hosts[domain] = "http://10.0.0.5:3000"
-		t.m.domains[domain] = &record{Created: t.now, Status: StatusWaitingDNS, Since: t.now, NextCheck: t.now, LastCheck: lastCheck}
+		t.backend.SetHost(domain, "http://10.0.0.5:3000")
+		t.m.mutex.Lock()
+		defer t.m.mutex.Unlock()
+		t.m.domains[domain] = &record{Created: t.now, Status: StatusWaitingDNS, Error: "the domain has no DNS records yet", Since: t.now, NextCheck: t.now, LastCheck: lastCheck}
 	}
 	for i := range maxDomains - 1 {
 		add(fmt.Sprintf("d%d.slow.com", i), t.now.Add(-time.Hour))
@@ -391,7 +411,7 @@ func TestSlowDNS(tt *testing.T) {
 	}
 	<-t.m.wake
 	t.m.issueQueued()
-	if t.m.domains["customer.com"].Status != StatusActive {
+	if domain, _ := t.m.Get("customer.com"); domain.Status != StatusActive {
 		t.Error("the new domain had to wait")
 	}
 
@@ -399,6 +419,8 @@ func TestSlowDNS(tt *testing.T) {
 	start := time.Now()
 	t.run()
 	t.Logf("%d checks in %s", maxDomains, time.Since(start))
+	t.m.mutex.Lock()
+	defer t.m.mutex.Unlock()
 	for domain, d := range t.m.domains {
 		if !d.NextCheck.After(t.now) {
 			t.Fatalf("%s was not checked", domain)
