@@ -51,7 +51,7 @@ const (
 	SYSTEM_NAME    = "Connector"
 	SYSTEM_VERSION = "3.3.6"
 	SYSTEM_NOTICE  = "A modified version of Zoraxy by tobychui and contributors. Free software under the AGPLv3, without any warranty."
-	SOURCE_URL     = "https://github.com/sofyan48/zoraxy" //Where users get the source code of this version, required by the AGPL
+	SOURCE_URL     = "https://github.com/sofyan48/connector" //Where users get the source code of this version, required by the AGPL
 
 	/* System Constants */
 	WEBSERV_DEFAULT_PORT         = 5487

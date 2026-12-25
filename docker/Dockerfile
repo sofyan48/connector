@@ -82,7 +82,7 @@ VOLUME [ "/opt/zoraxy/config/" ]
 
 LABEL org.opencontainers.image.title="Connector"
 LABEL org.opencontainers.image.description="HTTP reverse proxy, a modified version of Zoraxy"
-LABEL org.opencontainers.image.source="https://github.com/sofyan48/zoraxy"
+LABEL org.opencontainers.image.source="https://github.com/sofyan48/connector"
 LABEL org.opencontainers.image.licenses="AGPL-3.0-or-later"
 # The container picker finds its own container with this label
 LABEL com.imuslab.zoraxy.container-identifier="Zoraxy"

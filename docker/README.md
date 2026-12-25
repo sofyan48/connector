@@ -1,6 +1,6 @@
 # Connector Docker
 
-Image: [`ghcr.io/sofyan48/connector`](https://github.com/sofyan48/zoraxy/pkgs/container/connector)
+Image: [`ghcr.io/sofyan48/connector`](https://github.com/sofyan48/connector/pkgs/container/connector)
 
 ## Usage
 

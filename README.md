@@ -62,7 +62,7 @@ Use the [Docker image](docker/README.md) or build it from source.
 Requires Go 1.23 or higher, and Node.js 22.12 or higher for the admin panel
 
 ```bash
-git clone https://github.com/sofyan48/zoraxy connector
+git clone https://github.com/sofyan48/connector
 cd ./connector/src/
 go mod tidy
 make build
@@ -315,7 +315,7 @@ Loopback web SSH connections, by default, are disabled. This means that if you a
 
 ## Community Contributions
 
-These parts were contributed to Zoraxy by its community. Please report problems with Connector in [this repository](https://github.com/sofyan48/zoraxy/issues), not to them.
+These parts were contributed to Zoraxy by its community. Please report problems with Connector in [this repository](https://github.com/sofyan48/connector/issues), not to them.
 
 - Forward Auth [@james-d-elliott](https://github.com/james-d-elliott)
 

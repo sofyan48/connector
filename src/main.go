@@ -16,7 +16,7 @@ License: AGPLv3
 
 This is Connector, a modified version of Zoraxy.
 Modified by sofyan48 since December 2026, see the NOTICE file and the git history.
-Source: https://github.com/sofyan48/zoraxy
+Source: https://github.com/sofyan48/connector
 
 --------------------------------------------
 
