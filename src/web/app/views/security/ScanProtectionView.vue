@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
-import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import ListPager from '@/components/common/ListPager.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -75,39 +74,43 @@ async function unban(source: string) {
 
 <template>
   <PageHeader title="Scan Protection" description="Ban automated scanners for a limited time, on all hosts and the default site." />
-  <Columns>
-    <SectionCard title="Detection" description="A client is banned if it sends the User-Agent of a known scanner, requests trap paths such as /.git/config or /.env, or requests many different paths that fail (4xx).">
-      <SwitchField v-model="form.enabled" label="Enable scan protection" />
-      <SwitchField v-model="form.preview" label="Preview only" description="List and log what would be banned, without blocking anything" />
-      <div class="grid gap-5 @lg:grid-cols-3">
-        <TextField v-model="form.paths" type="number" min="5" max="1000" label="Different failed paths" />
-        <TextField v-model="form.window" type="number" min="1" max="3600" label="Within (seconds)" description="AI agents pause between requests, so use several minutes" />
-        <TextField v-model="form.ban" type="number" min="1" max="43200" label="Ban for (minutes)" />
+  <SectionCard title="Detection" description="Bans clients that send the User-Agent of a known scanner, request trap paths such as /.git/config or /.env, or request many different paths that fail (4xx).">
+    <div class="grid gap-x-8 gap-y-5 @2xl:grid-cols-2">
+      <div class="flex min-w-0 flex-col gap-5">
+        <SwitchField v-model="form.enabled" label="Enable scan protection" />
+        <SwitchField v-model="form.preview" label="Preview only" description="List and log what would be banned, without blocking anything" />
+        <div class="grid gap-5 @sm:grid-cols-2">
+          <TextField v-model="form.paths" type="number" min="5" max="1000" label="Different failed paths" description="Ban after this many" />
+          <TextField v-model="form.window" type="number" min="1" max="3600" label="Within (seconds)" description="Use several minutes, as AI agents pause between requests" />
+          <TextField v-model="form.maxBaits" type="number" min="1" max="100" label="Different trap paths" description="Ban after this many. 2 is safer than 1, as a link on another website can cause a single request." />
+          <TextField v-model="form.ban" type="number" min="1" max="43200" label="Ban for (minutes)" />
+        </div>
       </div>
-      <TextField v-model="form.exempt" multiline rows="3" label="Never check these addresses" placeholder="203.0.113.0/24">
-        One IP address or CIDR per line. Behind a CDN or another proxy, first set up <RouterLink to="/trusted-proxies">Trusted Proxies</RouterLink> and enable trusting proxy headers in the access rules of your hosts. Otherwise the address of the CDN is banned instead of the scanner. Private addresses are never banned.
-      </TextField>
-      <TextField v-model="form.baits" multiline rows="4" spellcheck="false" label="Your own trap paths" placeholder="/backup.zip" description="One per line, only paths that no visitor or page of yours requests. They have to match exactly, but letter case is ignored. Only failed requests count, so a path that exists on a host is not a trap there." />
-      <details class="text-sm">
-        <summary class="cursor-pointer font-medium">Built-in trap paths, always active</summary>
-        <code class="text-muted-foreground mt-2 block text-xs break-all">{{ data?.BuiltinBaitPaths.join(', ') }}</code>
-      </details>
-      <TextField v-model="form.maxBaits" type="number" min="1" max="100" label="Ban after this many different trap paths" description="With 1, a single request is enough. Other websites can cause it by linking to a trap path, so 2 is safer." />
-      <template #footer><ActionButton :disabled="!data" :action="save">Save</ActionButton></template>
-    </SectionCard>
+      <div class="flex min-w-0 flex-col gap-5">
+        <TextField v-model="form.exempt" multiline rows="3" label="Never check these addresses" placeholder="203.0.113.0/24">
+          One IP address or CIDR per line. Private addresses are never banned. Behind a CDN or another proxy, first set up <RouterLink to="/trusted-proxies">Trusted Proxies</RouterLink> and enable trusting proxy headers in the access rules of your hosts. Otherwise the address of the CDN is banned instead of the scanner.
+        </TextField>
+        <TextField v-model="form.baits" multiline rows="3" spellcheck="false" label="Your own trap paths" placeholder="/backup.zip" description="One per line, only paths that no visitor or page of yours requests. They have to match exactly, but letter case is ignored. Only failed requests count, so a path that exists on a host is not a trap there." />
+        <details class="text-sm">
+          <summary class="cursor-pointer font-medium">Built-in trap paths, always active</summary>
+          <code class="text-muted-foreground mt-2 block text-xs break-all">{{ data?.BuiltinBaitPaths.join(', ') }}</code>
+        </details>
+      </div>
+    </div>
+    <template #footer><ActionButton :disabled="!data" :action="save">Save</ActionButton></template>
+  </SectionCard>
 
-    <SectionCard title="Banned clients" description="Bans are cleared when Connector restarts.">
-      <template #action><Button variant="outline" size="sm" @click="bans.reload">Refresh</Button></template>
-      <SearchInput v-model="bans.search" placeholder="Search banned clients" />
-      <DataTable :columns="['IP address', 'Reason', 'Until', '']" :rows="bans.rows" :error="bans.error" :row-key="row => row.Source" :empty="bans.search ? 'No banned client matches your search' : 'No banned client'">
-        <template #default="{ row }">
-          <TableCell>{{ row.Source }} <Badge v-if="data?.Settings.Preview" variant="outline">Preview</Badge></TableCell>
-          <TableCell class="break-words whitespace-normal">{{ row.Reason }}</TableCell>
-          <TableCell>{{ new Date(row.Expires).toLocaleString() }}</TableCell>
-          <TableCell><Button variant="outline" size="sm" @click="unban(row.Source)">Unban</Button></TableCell>
-        </template>
-      </DataTable>
-      <ListPager v-model:page="bans.page" v-model:size="bans.pageSize" :total="bans.total" :pages="bans.pages" />
-    </SectionCard>
-  </Columns>
+  <SectionCard title="Banned clients" description="Bans are cleared when Connector restarts.">
+    <template #action><Button variant="outline" size="sm" @click="bans.reload">Refresh</Button></template>
+    <SearchInput v-model="bans.search" placeholder="Search banned clients" />
+    <DataTable :columns="['IP address', 'Reason', 'Until', '']" :rows="bans.rows" :error="bans.error" :row-key="row => row.Source" :empty="bans.search ? 'No banned client matches your search' : 'No banned client'">
+      <template #default="{ row }">
+        <TableCell>{{ row.Source }} <Badge v-if="data?.Settings.Preview" variant="outline">Preview</Badge></TableCell>
+        <TableCell class="break-words whitespace-normal">{{ row.Reason }}</TableCell>
+        <TableCell>{{ new Date(row.Expires).toLocaleString() }}</TableCell>
+        <TableCell><Button variant="outline" size="sm" @click="unban(row.Source)">Unban</Button></TableCell>
+      </template>
+    </DataTable>
+    <ListPager v-model:page="bans.page" v-model:size="bans.pageSize" :total="bans.total" :pages="bans.pages" />
+  </SectionCard>
 </template>
