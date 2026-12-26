@@ -6,8 +6,10 @@ package mcpserver
 	A small OAuth 2.1 authorization server, so users can connect Claude by signing in.
 
 	It only supports what the connector needs: the authorization code grant with
-	PKCE (S256) and rotating refresh tokens, for one public client that is created
-	here and may only redirect to Claude. There is no dynamic client registration.
+	PKCE (S256) and rotating refresh tokens, for public clients that may only redirect
+	to Claude, or to the own machine of the user for Claude Code. Both identify themselves
+	with the URL of their client ID metadata document, so users have nothing to enter. A client ID that is created here can be entered
+	instead. There is no dynamic client registration.
 
 	The consent page is served by the ZorxAuth gateway to a signed in user, on its own
 	domain. The metadata and token endpoints are on the domain of the MCP endpoint,
@@ -32,6 +34,7 @@ import (
 	"net/url"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -43,6 +46,10 @@ import (
 const (
 	oauthScope       = "connector:read"
 	oauthRedirectURI = "https://claude.ai/api/mcp/auth_callback"
+	//Client ID metadata documents of Claude and Claude Code. No others are accepted and their
+	//redirect URIs are known, see validRedirect, so the documents are never fetched
+	claudeClientID     = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+	claudeCodeClientID = "https://claude.ai/oauth/claude-code-client-metadata"
 
 	protectedResourcePath = "/.well-known/oauth-protected-resource"
 	authServerPath        = "/.well-known/oauth-authorization-server"
@@ -228,6 +235,7 @@ func (o *oauthServer) serveServerMetadata(w http.ResponseWriter, r *http.Request
 		"token_endpoint_auth_methods_supported":          []string{"none"},
 		"scopes_supported":                               []string{oauthScope},
 		"authorization_response_iss_parameter_supported": true,
+		"client_id_metadata_document_supported":          true,
 	})
 }
 
@@ -258,12 +266,12 @@ button.allow { background: #1d6fd1; border-color: #1d6fd1; color: white; }
 <main>
 <h1>{{.Title}}</h1>
 {{if .Token}}
-<p>Signed in as <b>{{.Username}}</b>. Claude will be able to read from <code>{{.Resource}}</code>:</p>
+<p>Signed in as <b>{{.Username}}</b>. {{.Client}} will be able to read from <code>{{.Resource}}</code>:</p>
 <ul>
 <li>Proxy hosts and the addresses of their upstreams</li>
 <li>Traffic, uptime and security events</li>
 </ul>
-<p>It cannot change anything. Only allow this if you are connecting Claude right now.</p>
+<p>It cannot change anything. Only allow this if you are connecting {{.Client}} right now{{if .Local}} on this computer{{end}}.</p>
 <form method="post" action="{{.Action}}">
 <input type="hidden" name="consent" value="{{.Token}}">
 <label for="lifetime">Stay connected for</label>
@@ -284,8 +292,21 @@ button.allow { background: #1d6fd1; border-color: #1d6fd1; color: white; }
 type consentPageData struct {
 	Title, Message, Username, Resource, Token, Action string
 
+	Client      string //Name of the client
+	Local       bool   //Whether the client runs on the machine of the user
+	RedirectURI string //Where the answer is sent, must have been checked
+
 	Lifetimes []lifetimeOption
 	IdleDays  int
+}
+
+// formTarget returns the origin of the client as another source for form-action
+func (d consentPageData) formTarget() string {
+	redirect, err := url.Parse(d.RedirectURI)
+	if err != nil || redirect.Host == "" {
+		return ""
+	}
+	return " " + redirect.Scheme + "://" + redirect.Host
 }
 
 func servePage(w http.ResponseWriter, status int, data consentPageData) {
@@ -297,7 +318,7 @@ func servePage(w http.ResponseWriter, status int, data consentPageData) {
 	header.Set("X-Frame-Options", "DENY")
 	//form-action also applies to the redirect after the form was sent
 	header.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; "+
-		"form-action 'self' https://claude.ai; frame-ancestors 'none'; base-uri 'none'")
+		"form-action 'self'"+data.formTarget()+"; frame-ancestors 'none'; base-uri 'none'")
 	w.WriteHeader(status)
 	consentPage.Execute(w, data)
 }
@@ -349,11 +370,11 @@ func (o *oauthServer) showConsent(w http.ResponseWriter, r *http.Request, settin
 		Challenge:   query.Get("code_challenge"),
 	}
 	//Never redirect before these two are known to be right
-	if request.ClientID != o.client() {
-		serveErrorPage(w, http.StatusBadRequest, "The client ID is unknown. Copy it from the MCP page of Connector to the settings of your AI client.")
+	if !o.knownClient(request.ClientID) {
+		serveErrorPage(w, http.StatusBadRequest, "The client ID is unknown. Leave it empty in the settings of Claude, or copy it from the MCP page of Connector.")
 		return
 	}
-	if request.RedirectURI != oauthRedirectURI {
+	if !validRedirect(request.ClientID, request.RedirectURI) {
 		serveErrorPage(w, http.StatusBadRequest, "The redirect address is not allowed.")
 		return
 	}
@@ -391,12 +412,20 @@ func (o *oauthServer) showConsent(w http.ResponseWriter, r *http.Request, settin
 		serveErrorPage(w, http.StatusServiceUnavailable, "Too many open requests. Please try again later.")
 		return
 	}
+	client := "Claude"
+	if request.ClientID == claudeCodeClientID {
+		client = "Claude Code"
+	}
 	servePage(w, http.StatusOK, consentPageData{
-		Title:    "Connect Claude to Connector?",
+		Title:    "Connect " + client + " to Connector?",
+		Client:   client,
+		Local:    request.ClientID == claudeCodeClientID,
 		Username: username,
 		Resource: settings.PublicURL,
 		Token:    token,
 		Action:   r.URL.Path,
+
+		RedirectURI: request.RedirectURI,
 
 		Lifetimes: lifetimeOptions,
 		IdleDays:  int(refreshTokenLifetime / (24 * time.Hour)),
@@ -412,7 +441,7 @@ func (o *oauthServer) answerConsent(w http.ResponseWriter, r *http.Request, sett
 	if ok && consent.userID == userID {
 		delete(o.consents, hash)
 	}
-	valid := ok && consent.userID == userID && o.now().Before(consent.expires) && consent.request.ClientID == o.clientID
+	valid := ok && consent.userID == userID && o.now().Before(consent.expires)
 	o.mutex.Unlock()
 	if !valid {
 		serveErrorPage(w, http.StatusBadRequest, "This page has expired. Please connect again from Claude.")
@@ -482,7 +511,7 @@ func (o *oauthServer) serveToken(w http.ResponseWriter, r *http.Request, setting
 			clientID, _ = url.QueryUnescape(user)
 		}
 	}
-	if clientID != o.client() {
+	if !o.knownClient(clientID) {
 		oauthError(w, http.StatusUnauthorized, "invalid_client", "unknown client")
 		return
 	}
@@ -678,6 +707,34 @@ func (o *oauthServer) verify(secret string) (id string, username string, allowed
 /*
 	Management
 */
+
+// knownClient returns whether a client ID is the one of Claude or the one created here
+func (o *oauthServer) knownClient(id string) bool {
+	return id == claudeClientID || id == claudeCodeClientID || id == o.client()
+}
+
+// validRedirect checks the redirect URI of a known client. Claude Code listens on a random
+// port of the machine of the user (RFC 8252), all others have to use claude.ai
+func validRedirect(clientID string, redirectURI string) bool {
+	if clientID != claudeCodeClientID {
+		return redirectURI == oauthRedirectURI
+	}
+	parsed, err := url.Parse(redirectURI)
+	if err != nil {
+		return false
+	}
+	host := parsed.Hostname()
+	if host != "localhost" && host != "127.0.0.1" {
+		return false
+	}
+	if port := parsed.Port(); port != "" {
+		if _, err := strconv.ParseUint(port, 10, 16); err != nil {
+			return false
+		}
+		host += ":" + port
+	}
+	return redirectURI == "http://"+host+"/callback" //Nothing else may be in it
+}
 
 func (o *oauthServer) client() string {
 	o.mutex.Lock()
