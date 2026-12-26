@@ -2,6 +2,7 @@ package forward
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -242,7 +243,11 @@ func (ar *AuthRouter) HandleAuthProviderRouting(w http.ResponseWriter, r *http.R
 	}
 
 	if ar.options.RequestIncludeBody {
-		if err = rCopyBody(r, req); err != nil {
+		if err = rCopyBody(r, req); errors.Is(err, ErrRequestBodyTooLarge) {
+			// Do not ask without the body, the Authz Server may depend on it
+			http.Error(w, http.StatusText(http.StatusRequestEntityTooLarge), http.StatusRequestEntityTooLarge)
+			return err
+		} else if err != nil {
 			return ar.handle500Error(w, err, "Unable to perform forwarded auth due to a request copy error")
 		}
 	}

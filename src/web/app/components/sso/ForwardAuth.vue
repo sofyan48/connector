@@ -75,7 +75,7 @@ async function applyBulk(action: 'add' | 'remove') {
           <TextField v-model="form.requestHeaders" label="Request headers" placeholder="Accept,X-Requested-With,Cookie,Authorization,Proxy-Authorization" description="Copied from the request to the authorization server. All if empty, which is recommended." />
           <TextField v-model="form.requestIncludedCookies" label="Included cookies" placeholder="authelia_session,another_session" description="Cookies sent to the authorization server, case sensitive. All if empty." />
           <TextField v-model="form.requestExcludedCookies" label="Excluded cookies" placeholder="authelia_session,another_session" description="Cookies kept from the upstream, case sensitive. None if empty." />
-          <SwitchField v-model="form.requestIncludeBody" label="Send the request body" description="Include the body of the request for the authorization server. Usually not needed." />
+          <SwitchField v-model="form.requestIncludeBody" label="Send the request body" description="Include the body of the request for the authorization server. Usually not needed. Requests with a body over 10 MB are rejected." />
           <SwitchField v-model="form.useXOriginalHeaders" label="Use X-Original-* headers" description="For servers that do not use the X-Forwarded-* headers. A 401 answer with a Location header becomes a 302 redirect." />
           <TextField v-model="form.ignoredPaths" label="Ignored paths" placeholder="/outpost.goauthentik.io">
             Path prefixes without any login check, separated by commas. Only list paths that may be public. For Authentik in single application mode, use <code>/outpost.goauthentik.io</code>.

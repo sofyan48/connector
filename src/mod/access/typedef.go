@@ -11,7 +11,7 @@ import (
 )
 
 type Options struct {
-	Logger             logger.Logger
+	Logger             *logger.Logger
 	ConfigFolder       string             //Path for storing config files
 	TrustedProxiesFile string             //Path for storing trusted proxy IPs
 	GeoDB              *geodb.Store       //For resolving country code
@@ -54,6 +54,6 @@ type Controller struct {
 	//Internal
 	publicIpTicker     *time.Ticker
 	publicIpTickerStop chan bool
-	trustedCIDRs       []*net.IPNet   // Pre-parsed CIDR entries for fast lookup
-	trustedCIDRMu      sync.RWMutex   // Protects trustedCIDRs
+	trustedCIDRs       []*net.IPNet // Pre-parsed CIDR entries for fast lookup
+	trustedCIDRMu      sync.RWMutex // Protects trustedCIDRs
 }

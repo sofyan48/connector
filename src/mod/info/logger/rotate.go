@@ -2,12 +2,15 @@ package logger
 
 import (
 	"compress/gzip"
+	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	"imuslab.com/zoraxy/mod/utils"
@@ -28,18 +31,6 @@ func (l *Logger) StopLogRotateTicker() {
 	}
 }
 
-// Check if the log file needs rotation
-func (l *Logger) LogNeedRotate(filename string) bool {
-	if !l.RotateOption.Enabled {
-		return false
-	}
-	info, err := os.Stat(filename)
-	if err != nil {
-		return false
-	}
-	return info.Size() >= l.RotateOption.MaxSize
-}
-
 // Handle web request trigger log ratation
 func (l *Logger) HandleDebugTriggerLogRotation(w http.ResponseWriter, r *http.Request) {
 	err := l.RotateLog()
@@ -51,129 +42,118 @@ func (l *Logger) HandleDebugTriggerLogRotation(w http.ResponseWriter, r *http.Re
 	utils.SendOK(w)
 }
 
-// ArchiveLog will archive the given log file, use during month change
-func (l *Logger) ArchiveLog(filename string) error {
-	if l.RotateOption == nil || !l.RotateOption.Enabled {
+// rotateOption returns a copy of the current options, disabled if there are none
+func (l *Logger) rotateOption() RotateOption {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	if l.RotateOption == nil {
+		return RotateOption{}
+	}
+	return *l.RotateOption
+}
+
+// archiveFinishedLog archives the log file of a past month, which is not written anymore
+func (l *Logger) archiveFinishedLog(filename string) {
+	l.rotateMutex.Lock()
+	defer l.rotateMutex.Unlock()
+	option := l.rotateOption()
+	if !option.Enabled {
+		return
+	}
+	archivedPath, err := moveToBackup(filename, option)
+	if err == nil {
+		err = l.finishBackup(archivedPath, option)
+	}
+	if err != nil {
+		log.Println("Unable to archive old log file: ", err.Error())
+	}
+}
+
+// RotateLog moves the current log file to the backups if it has reached the maximum
+// size. The log is only paused while the file is replaced, not while it is compressed
+func (l *Logger) RotateLog() error {
+	l.rotateMutex.Lock()
+	defer l.rotateMutex.Unlock()
+	option := l.rotateOption()
+	if !option.Enabled {
 		return nil
 	}
 
-	// Determine backup directory
-	backupDir := l.RotateOption.BackupDir
+	rotatedPath, err := l.replaceLogFile(option)
+	l.PrintAndLog("logger", fmt.Sprintf("Log rotation check: need rotate = %v", rotatedPath != "" || err != nil), nil)
+	if err != nil || rotatedPath == "" {
+		return err
+	}
+	return l.finishBackup(rotatedPath, option)
+}
+
+// replaceLogFile moves the current log file away and starts a new one. Lines logged
+// in the meantime wait for it. Return an empty path if no rotation is needed
+func (l *Logger) replaceLogFile(option RotateOption) (string, error) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	if l.file == nil {
+		return "", nil
+	}
+	info, err := l.file.Stat()
+	if err != nil || info.Size() < option.MaxSize {
+		return "", err
+	}
+
+	//Some platforms cannot rename a file that is open
+	l.file.Close()
+	rotatedPath, renameErr := moveToBackup(l.CurrentLogFile, option)
+
+	//Continue logging even if the file could not be moved
+	l.lastOpenAttempt = time.Now()
+	l.file, err = openLogFile(l.CurrentLogFile)
+	if err != nil {
+		l.file = nil //Opened again by updateLogFile
+	}
+	return rotatedPath, errors.Join(renameErr, err)
+}
+
+// moveToBackup renames a log file to an unused name in the backup folder
+func moveToBackup(filename string, option RotateOption) (string, error) {
+	backupDir := option.BackupDir
 	if backupDir == "" {
 		backupDir = filepath.Dir(filename)
 	}
-
-	// Ensure backup directory exists
 	if err := os.MkdirAll(backupDir, 0755); err != nil {
-		return err
+		return "", err
 	}
 
-	// Generate archived filename with timestamp
+	baseName := strings.TrimSuffix(filepath.Base(filename), filepath.Ext(filename))
 	timestamp := time.Now().Format("20060102-150405")
-	baseName := filepath.Base(filename)
-	baseName = baseName[:len(baseName)-len(filepath.Ext(baseName))]
-	archivedName := fmt.Sprintf("%s.%s.log", baseName, timestamp)
-	archivedPath := filepath.Join(backupDir, archivedName)
-
-	// Rename current log file to archived file
-	if err := os.Rename(filename, archivedPath); err != nil {
-		return err
+	backupPath := filepath.Join(backupDir, fmt.Sprintf("%s.%s.log", baseName, timestamp))
+	for i := 1; utils.FileExists(backupPath) || utils.FileExists(backupPath+".gz"); i++ {
+		//Rotated twice within a second
+		backupPath = filepath.Join(backupDir, fmt.Sprintf("%s.%s-%d.log", baseName, timestamp, i))
 	}
-
-	// Optionally compress the archived file
-	if l.RotateOption.Compress {
-		if err := compressFile(archivedPath); err != nil {
-			return err
-		}
-		os.Remove(archivedPath)
-		archivedPath += ".gz"
+	if err := os.Rename(filename, backupPath); err != nil {
+		return "", err
 	}
-
-	if err := l.cleanupOldBackups(backupDir, filename); err != nil {
-		return err
-	}
-
-	return nil
+	return backupPath, nil
 }
 
-// Execute log rotation
-func (l *Logger) RotateLog() error {
-	if l.RotateOption == nil || !l.RotateOption.Enabled {
-		return nil
-	}
-
-	needRotate := l.LogNeedRotate(l.CurrentLogFile)
-	l.PrintAndLog("logger", fmt.Sprintf("Log rotation check: need rotate = %v", needRotate), nil)
-	if !needRotate {
-		return nil
-	}
-
-	// Close current file with retry on failure
-	if l.file != nil {
-		var closeErr error
-		for i := 0; i < 5; i++ {
-			closeErr = l.file.Close()
-			if closeErr == nil {
-				break
-			}
-			time.Sleep(1 * time.Second)
-		}
-		if closeErr != nil {
-			return closeErr
-		}
-	}
-
-	// Determine backup directory
-	backupDir := l.RotateOption.BackupDir
-	if backupDir == "" {
-		backupDir = filepath.Dir(l.CurrentLogFile)
-	}
-
-	// Ensure backup directory exists
-	if err := os.MkdirAll(backupDir, 0755); err != nil {
-		return err
-	}
-
-	// Generate rotated filename with timestamp
-	timestamp := time.Now().Format("20060102-150405")
-	baseName := filepath.Base(l.CurrentLogFile)
-	baseName = baseName[:len(baseName)-len(filepath.Ext(baseName))]
-	rotatedName := fmt.Sprintf("%s.%s.log", baseName, timestamp)
-	rotatedPath := filepath.Join(backupDir, rotatedName)
-
-	// Rename current log file to rotated file
-	if err := os.Rename(l.CurrentLogFile, rotatedPath); err != nil {
-		return err
-	}
-
-	// Optionally compress the rotated file
-	if l.RotateOption.Compress {
-		if err := compressFile(rotatedPath); err != nil {
+// finishBackup compresses a new backup if enabled and removes the oldest ones
+func (l *Logger) finishBackup(backupPath string, option RotateOption) error {
+	if option.Compress {
+		if err := compressFile(backupPath); err != nil {
+			//Keep the complete file instead of a broken archive
+			os.Remove(backupPath + ".gz")
 			return err
 		}
-		// Remove the uncompressed rotated file after compression
-		os.Remove(rotatedPath)
-		rotatedPath += ".gz"
+		os.Remove(backupPath)
 	}
-
-	if err := l.cleanupOldBackups(backupDir, l.CurrentLogFile); err != nil {
-		return err
-	}
-
-	// Reopen a new log file
-	file, err := os.OpenFile(l.CurrentLogFile, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
-	if err != nil {
-		return err
-	}
-	l.file = file
-	if l.logger != nil {
-		l.logger.SetOutput(file)
-	}
-	return nil
+	l.mutex.Lock()
+	currentLogFile := l.CurrentLogFile
+	l.mutex.Unlock()
+	return l.cleanupOldBackups(filepath.Dir(backupPath), currentLogFile, option.MaxBackups)
 }
 
-func (l *Logger) cleanupOldBackups(backupDir string, excludeFile string) error {
-	if l.RotateOption.MaxBackups <= 0 {
+func (l *Logger) cleanupOldBackups(backupDir string, excludeFile string, maxBackups int) error {
+	if maxBackups <= 0 {
 		return nil
 	}
 
@@ -190,7 +170,7 @@ func (l *Logger) cleanupOldBackups(backupDir string, excludeFile string) error {
 		filtered = append(filtered, file)
 	}
 
-	if len(filtered) <= l.RotateOption.MaxBackups {
+	if len(filtered) <= maxBackups {
 		return nil
 	}
 
@@ -208,7 +188,7 @@ func (l *Logger) cleanupOldBackups(backupDir string, excludeFile string) error {
 		backups = append(backups, backupFile{path: file, modTime: info.ModTime()})
 	}
 
-	if len(backups) <= l.RotateOption.MaxBackups {
+	if len(backups) <= maxBackups {
 		return nil
 	}
 
@@ -219,7 +199,7 @@ func (l *Logger) cleanupOldBackups(backupDir string, excludeFile string) error {
 		return backups[i].modTime.Before(backups[j].modTime)
 	})
 
-	for _, old := range backups[:len(backups)-l.RotateOption.MaxBackups] {
+	for _, old := range backups[:len(backups)-maxBackups] {
 		if err := os.Remove(old.path); err != nil && !os.IsNotExist(err) {
 			return err
 		}
@@ -237,15 +217,19 @@ func compressFile(filename string) error {
 	}
 	defer outFile.Close()
 
-	gzipWriter := gzip.NewWriter(outFile)
-	defer gzipWriter.Close()
-
 	fileToCompress, err := os.Open(filename)
 	if err != nil {
 		return err
 	}
 	defer fileToCompress.Close()
 
-	_, err = io.Copy(gzipWriter, fileToCompress)
-	return err
+	gzipWriter := gzip.NewWriter(outFile)
+	if _, err := io.Copy(gzipWriter, fileToCompress); err != nil {
+		return err
+	}
+	//The original is deleted afterwards, so make sure everything was written
+	if err := gzipWriter.Close(); err != nil {
+		return err
+	}
+	return outFile.Close()
 }

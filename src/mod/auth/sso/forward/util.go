@@ -187,10 +187,21 @@ func rSetXOriginalHeaders(r, req *http.Request) {
 	req.Header.Set(HeaderXOriginalURL, original.String())
 }
 
+// rCopyBody gives freq a copy of the body of req, which is kept in memory for that.
+// Return ErrRequestBodyTooLarge if it is larger than maxRequestBodySize
 func rCopyBody(req, freq *http.Request) (err error) {
-	body, err := io.ReadAll(req.Body)
+	if req.ContentLength > maxRequestBodySize {
+		return ErrRequestBodyTooLarge
+	}
+
+	//The length is not always known in advance
+	body, err := io.ReadAll(io.LimitReader(req.Body, maxRequestBodySize+1))
 	if err != nil {
 		return err
+	}
+
+	if len(body) > maxRequestBodySize {
+		return ErrRequestBodyTooLarge
 	}
 
 	if len(body) == 0 {

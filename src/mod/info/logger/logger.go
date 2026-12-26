@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -26,8 +27,11 @@ type Logger struct {
 
 	//Internal
 	logRotateTicker *time.Ticker
-	logger          *log.Logger
-	file            *os.File
+	mutex           sync.Mutex //Guards the fields below, CurrentLogFile and RotateOption
+	file            *os.File   //nil if not logging to file
+	closed          bool
+	lastOpenAttempt time.Time  //Limits the retries after the log file could not be opened
+	rotateMutex     sync.Mutex //Held during a whole rotation, take it before mutex
 }
 
 // Create a new logger that log to files
@@ -44,7 +48,7 @@ func NewLogger(logFilePrefix string, logFolder string) (*Logger, error) {
 
 	//Create the log file if not exists
 	logFilePath := thisLogger.getLogFilepath()
-	f, err := os.OpenFile(logFilePath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0755)
+	f, err := openLogFile(logFilePath)
 	if err != nil {
 		return nil, err
 	}
@@ -62,11 +66,6 @@ func NewLogger(logFilePrefix string, logFolder string) (*Logger, error) {
 		}
 	}()
 
-	//Start the logger
-	logger := log.New(f, "", log.Flags()&^(log.Ldate|log.Ltime))
-	logger.SetFlags(0)
-	logger.SetOutput(f)
-	thisLogger.logger = logger
 	return &thisLogger, nil
 }
 
@@ -76,13 +75,14 @@ func NewFmtLogger() (*Logger, error) {
 		Prefix:         "",
 		LogFolder:      "",
 		CurrentLogFile: "",
-		logger:         nil,
 		file:           nil,
 	}, nil
 }
 
 // SetRotateOption will set the log rotation option
 func (l *Logger) SetRotateOption(option *RotateOption) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
 	l.RotateOption = option
 }
 
@@ -108,7 +108,6 @@ func (l *Logger) Println(v ...interface{}) {
 }
 
 func (l *Logger) Log(title string, errorMessage string, originalError error, copyToSTDOUT bool) {
-	l.ValidateAndUpdateLogFilepath()
 	logLine := "[" + time.Now().Format("2006-01-02 15:04:05.000000") + "] [" + toSingleLine(title) + "] "
 	if originalError == nil {
 		logLine += "[system:info] " + toSingleLine(errorMessage)
@@ -116,14 +115,29 @@ func (l *Logger) Log(title string, errorMessage string, originalError error, cop
 		logLine += "[system:error] " + toSingleLine(errorMessage) + ": " + toSingleLine(originalError.Error())
 	}
 
-	if l.logger == nil || copyToSTDOUT {
+	if written := l.writeLine(logLine); !written || copyToSTDOUT {
 		//Use STDOUT instead of logger
 		fmt.Println(logLine)
 	}
+}
 
-	if l.logger != nil {
-		l.logger.Println(logLine)
+// openRetryInterval is the time between attempts to open a log file after a failure
+const openRetryInterval = 10 * time.Second
+
+func openLogFile(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0755)
+}
+
+// writeLine appends a line to the log file. Return false if it was not written
+func (l *Logger) writeLine(line string) bool {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	l.updateLogFile()
+	if l.file == nil {
+		return false
 	}
+	_, err := l.file.WriteString(line + "\n")
+	return err == nil
 }
 
 var lineBreakReplacer = strings.NewReplacer("\r", "\\r", "\n", "\\n")
@@ -135,44 +149,43 @@ func toSingleLine(s string) string {
 	return lineBreakReplacer.Replace(s)
 }
 
-// Validate if the logging target is still valid (detect any months change)
-func (l *Logger) ValidateAndUpdateLogFilepath() {
-	if l.file == nil {
+// updateLogFile changes to a new log file if the month has changed, and opens the
+// file again if that failed before. The mutex must be held
+func (l *Logger) updateLogFile() {
+	if l.closed || l.LogFolder == "" {
 		return
 	}
-	expectedCurrentLogFilepath := l.getLogFilepath()
-	if l.CurrentLogFile != expectedCurrentLogFilepath {
-		//Change of month. Update to a new log file
+
+	expectedLogFile := l.getLogFilepath()
+	if l.file != nil && l.CurrentLogFile != expectedLogFile {
+		//Change of month. Archiving can take long, so do not hold up the log for it
 		l.file.Close()
 		l.file = nil
+		l.lastOpenAttempt = time.Time{}
+		go l.archiveFinishedLog(l.CurrentLogFile)
+	}
 
-		//Archive the old log file
-		err := l.ArchiveLog(l.CurrentLogFile)
+	if l.file == nil && time.Since(l.lastOpenAttempt) >= openRetryInterval {
+		l.lastOpenAttempt = time.Now()
+		f, err := openLogFile(expectedLogFile)
 		if err != nil {
-			log.Println("Unable to archive old log file: ", err.Error())
-		}
-
-		//Create a new log file
-		f, err := os.OpenFile(expectedCurrentLogFilepath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0755)
-		if err != nil {
-			log.Println("Unable to create new log. Logging is disabled: ", err.Error())
-			l.logger = nil
+			log.Println("Unable to open log file, retrying later: ", err.Error())
 			return
 		}
-		l.CurrentLogFile = expectedCurrentLogFilepath
 		l.file = f
-
-		//Start a new logger
-		logger := log.New(f, "", log.Default().Flags())
-		l.logger = logger
+		l.CurrentLogFile = expectedLogFile
 	}
 }
 
 func (l *Logger) Close() {
+	l.mutex.Lock()
+	l.closed = true
 	if l.file != nil {
 		if err := l.file.Close(); err != nil {
 			log.Println("Error closing log file:", err)
 		}
+		l.file = nil
 	}
+	l.mutex.Unlock()
 	l.StopLogRotateTicker()
 }

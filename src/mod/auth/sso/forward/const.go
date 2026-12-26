@@ -2,6 +2,9 @@ package forward
 
 import "errors"
 
+// maxRequestBodySize limits the body sent to the Authz Server, as it is held in memory
+const maxRequestBodySize = 10 * 1024 * 1024
+
 const (
 	LogTitle = "Forward Auth"
 
@@ -41,6 +44,9 @@ const (
 var (
 	ErrInternalServerError = errors.New("internal server error")
 	ErrUnauthorized        = errors.New("unauthorized")
+
+	// ErrRequestBodyTooLarge is returned if a body cannot be sent to the Authz Server due to its size
+	ErrRequestBodyTooLarge = errors.New("request body too large for forward auth")
 )
 
 var (

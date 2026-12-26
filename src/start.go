@@ -188,6 +188,7 @@ func startupSequence() {
 
 	//Create the access controller
 	accessController, err = access.NewAccessController(&access.Options{
+		Logger:             SystemWideLogger,
 		Database:           sysdb,
 		GeoDB:              geodbStore,
 		ConfigFolder:       CONF_ACCESS_RULE,
