@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/errorpage"
+	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
 )
 
 /*

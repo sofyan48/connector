@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 // Run config update. Version numbers are int. For example

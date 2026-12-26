@@ -50,7 +50,7 @@ func menuTitle(title string) string {
 	switch title {
 	case "index":
 		return "Overview"
-	case "zoraxy_plugin API":
+	case "connector_plugin API":
 		return "Library Reference"
 	}
 	return title

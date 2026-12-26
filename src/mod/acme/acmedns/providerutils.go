@@ -6,7 +6,7 @@ import (
 	"errors"
 	"net/http"
 
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 //go:embed providers.json

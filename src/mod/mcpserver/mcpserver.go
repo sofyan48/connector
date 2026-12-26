@@ -27,10 +27,10 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/sofyan48/connector/mod/apitoken"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/info/logger"
 	"golang.org/x/time/rate"
-	"imuslab.com/zoraxy/mod/apitoken"
-	"imuslab.com/zoraxy/mod/database"
-	"imuslab.com/zoraxy/mod/info/logger"
 )
 
 const (

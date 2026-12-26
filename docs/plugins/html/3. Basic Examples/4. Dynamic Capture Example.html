@@ -158,7 +158,7 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../zoraxy_plugin API.html">
+                <a class="item" href="../connector_plugin API.html">
                   Library Reference
                 </a>
               </div>
@@ -422,7 +422,7 @@ pathRouter.RegisterDynamicCaptureHandle(&quot;/d_capture&quot;, http.DefaultServ
                   <p class="ts-text">
                     If there is a need to match the sniffing to the capture handling logic (Let say you want to design your plugin to run some kind of pre-processing before the actual request came in), you can use the
                     <span class="ts-text is-code">
-                      X-Zoraxy-Requestid
+                      X-Connector-Requestid
                     </span>
                     header in the HTTP request. This is the same UUID as the one you get from
                     <span class="ts-text is-code">
@@ -445,13 +445,13 @@ Accept-Encoding: gzip, deflate, br, zstd
 X-Forwarded-For: 127.0.0.1
 X-Forwarded-Proto: https
 X-Real-Ip: 127.0.0.1
-X-Zoraxy-Requestid: d00619b8-f39e-4c04-acd8-c3a6f55b1566
+X-Connector-Requestid: d00619b8-f39e-4c04-acd8-c3a6f55b1566
 </code></pre>
                 <p>
                   <p class="ts-text">
                     You can extract the
                     <span class="ts-text is-code">
-                      X-Zoraxy-Requestid
+                      X-Connector-Requestid
                     </span>
                     value from the request header and do your matching for implementing your function if needed.
                   </p>
@@ -499,7 +499,7 @@ import (
 	&quot;strconv&quot;
 	&quot;strings&quot;
 
-	plugin &quot;example.com/zoraxy/dynamic-capture-example/mod/zoraxy_plugin&quot;
+	plugin &quot;example.com/zoraxy/dynamic-capture-example/mod/connector_plugin&quot;
 )
 
 const (

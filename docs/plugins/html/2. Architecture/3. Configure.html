@@ -158,7 +158,7 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../zoraxy_plugin API.html">
+                <a class="item" href="../connector_plugin API.html">
                   Library Reference
                 </a>
               </div>
@@ -211,7 +211,7 @@
                     </span>
                     and a JSON value. The structure of this value is defined in the
                     <span class="ts-text is-code">
-                      zoraxy_plugin
+                      connector_plugin
                     </span>
                     library:
                   </p>
@@ -220,13 +220,13 @@
 	Port         int                  `json:&quot;port&quot;`                  //Port to listen
 	RuntimeConst RuntimeConstantValue `json:&quot;runtime_const&quot;`         //Runtime constant values
 	APIKey       string               `json:&quot;api_key,omitempty&quot;`     //API key for accessing Connector APIs, if the plugin has permitted endpoints
-	ZoraxyPort   int                  `json:&quot;zoraxy_port,omitempty&quot;` //The port that Connector is running on, used for making API calls to Connector
+	ConnectorPort   int                  `json:&quot;connector_port,omitempty&quot;` //The port that Connector is running on, used for making API calls to Connector
 	//To be expanded
 }
 
 type RuntimeConstantValue struct {
-	ZoraxyVersion    string `json:&quot;zoraxy_version&quot;`
-	ZoraxyUUID       string `json:&quot;zoraxy_uuid&quot;`
+	ConnectorVersion    string `json:&quot;connector_version&quot;`
+	ConnectorUUID       string `json:&quot;connector_uuid&quot;`
 	DevelopmentBuild bool   `json:&quot;development_build&quot;` //Whether the Connector is a development build or not
 }
 </code></pre>
@@ -244,7 +244,7 @@ type RuntimeConstantValue struct {
                     </span>
                     and
                     <span class="ts-text is-code">
-                      zoraxy_port
+                      connector_port
                     </span>
                     are for calls to the API of Connector. See
                     <a href="7.%20Plugin%20API%20Access.html" target="_blank">
@@ -270,7 +270,7 @@ type RuntimeConstantValue struct {
                     . In other languages, parse the JSON value yourself. To test a plugin without Connector, start it like this:
                   </p>
                 </p>
-                <pre><code class="language-bash">./helloworld -configure='{&quot;port&quot;:8081,&quot;runtime_const&quot;:{&quot;zoraxy_version&quot;:&quot;&quot;,&quot;zoraxy_uuid&quot;:&quot;&quot;,&quot;development_build&quot;:true}}'
+                <pre><code class="language-bash">./helloworld -configure='{&quot;port&quot;:8081,&quot;runtime_const&quot;:{&quot;connector_version&quot;:&quot;&quot;,&quot;connector_uuid&quot;:&quot;&quot;,&quot;development_build&quot;:true}}'
 </code></pre>
               </div>
               <br>

@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/scanprotect"
-	"imuslab.com/zoraxy/mod/dynamicproxy/secevents"
+	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
+	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
 )
 
 // recordSecurityEvent adds a detection to the security events, with the details of the request filled in

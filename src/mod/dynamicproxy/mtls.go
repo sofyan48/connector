@@ -23,7 +23,7 @@ import (
 	"strings"
 	"sync"
 
-	"imuslab.com/zoraxy/mod/mtls"
+	"github.com/sofyan48/connector/mod/mtls"
 )
 
 // Headers describing the client certificate, always stripped from inbound requests so

@@ -7,9 +7,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/permissionpolicy"
-	"imuslab.com/zoraxy/mod/dynamicproxy/rewrite"
-	"imuslab.com/zoraxy/mod/update/updateutil"
+	"github.com/sofyan48/connector/mod/dynamicproxy/permissionpolicy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/rewrite"
+	"github.com/sofyan48/connector/mod/update/updateutil"
 )
 
 // UpdateFrom321To322 updates proxy config files from v3.2.1 to v3.2.2

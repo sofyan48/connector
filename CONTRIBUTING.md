@@ -35,7 +35,7 @@ Notes:
   currently disabled in CI.
 - The `check-example-plugins` drift check fails if building the plugins
   modifies any file under `example/plugins/` (for example a copied
-  `mod/zoraxy_plugin`).
+  `mod/connector_plugin`).
 - `go mod tidy` in CI does not check for a diff, so run it locally before
   pushing.
 - `.github/workflows/docker.yml` only runs on releases and is not a PR gate.

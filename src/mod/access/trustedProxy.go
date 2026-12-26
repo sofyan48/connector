@@ -9,8 +9,8 @@ import (
 	"os"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/netutils"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/netutils"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 /*

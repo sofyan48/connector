@@ -37,7 +37,7 @@ const activePath = computed(() => navigation.flatMap(group => group.items.map(it
   .sort((a, b) => b.length - a.length)[0])
 
 // Groups the user has closed, remembered in this browser
-const closedGroups = useStorage<string[]>('zoraxy.sidebar.closedGroups', [])
+const closedGroups = useStorage<string[]>('connector.sidebar.closedGroups', [])
 
 function isGroupOpen(title?: string) {
   // Without the labels there is no way to open a group, so show all icons

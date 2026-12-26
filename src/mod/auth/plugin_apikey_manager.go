@@ -8,14 +8,14 @@ import (
 	"sync"
 	"time"
 
-	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin"
+	"github.com/sofyan48/connector/mod/plugins/connector_plugin"
 )
 
 // PluginAPIKey represents an API key for a plugin
 type PluginAPIKey struct {
 	PluginID           string
 	APIKey             string
-	PermittedEndpoints []zoraxy_plugin.PermittedAPIEndpoint // List of permitted API endpoints
+	PermittedEndpoints []connector_plugin.PermittedAPIEndpoint // List of permitted API endpoints
 	CreatedAt          time.Time
 }
 
@@ -34,7 +34,7 @@ func NewAPIKeyManager() *APIKeyManager {
 }
 
 // GenerateAPIKey generates a new API key for a plugin
-func (m *APIKeyManager) GenerateAPIKey(pluginID string, permittedEndpoints []zoraxy_plugin.PermittedAPIEndpoint) (*PluginAPIKey, error) {
+func (m *APIKeyManager) GenerateAPIKey(pluginID string, permittedEndpoints []connector_plugin.PermittedAPIEndpoint) (*PluginAPIKey, error) {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
 

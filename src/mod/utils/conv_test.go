@@ -3,7 +3,7 @@ package utils_test
 import (
 	"testing"
 
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/utils"
 
 	"github.com/stretchr/testify/assert"
 )

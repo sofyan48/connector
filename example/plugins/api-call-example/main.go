@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
-	plugin "aroz.org/zoraxy/api-call-example/mod/zoraxy_plugin"
+	plugin "aroz.org/zoraxy/api-call-example/mod/connector_plugin"
 )
 
 const (

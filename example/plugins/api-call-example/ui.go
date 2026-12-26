@@ -7,13 +7,13 @@ import (
 	"net/http/httputil"
 	"strconv"
 
-	plugin "aroz.org/zoraxy/api-call-example/mod/zoraxy_plugin"
+	plugin "aroz.org/zoraxy/api-call-example/mod/connector_plugin"
 )
 
 func allowedEndpoint(cfg *plugin.ConfigureSpec) (string, error) {
 	// Make an API call to the permitted endpoint
 	client := &http.Client{}
-	apiURL := fmt.Sprintf("http://localhost:%d/plugin/api/access/list", cfg.ZoraxyPort)
+	apiURL := fmt.Sprintf("http://localhost:%d/plugin/api/access/list", cfg.ConnectorPort)
 	req, err := http.NewRequest(http.MethodGet, apiURL, nil)
 	if err != nil {
 		return "", fmt.Errorf("error creating request: %v", err)
@@ -45,7 +45,7 @@ func allowedEndpoint(cfg *plugin.ConfigureSpec) (string, error) {
 func allowedEndpointInvalidKey(cfg *plugin.ConfigureSpec) (string, error) {
 	// Make an API call to the permitted endpoint with an invalid key
 	client := &http.Client{}
-	apiURL := fmt.Sprintf("http://localhost:%d/plugin/api/access/list", cfg.ZoraxyPort)
+	apiURL := fmt.Sprintf("http://localhost:%d/plugin/api/access/list", cfg.ConnectorPort)
 	req, err := http.NewRequest(http.MethodGet, apiURL, nil)
 	if err != nil {
 		return "", fmt.Errorf("error creating request: %v", err)
@@ -72,7 +72,7 @@ func allowedEndpointInvalidKey(cfg *plugin.ConfigureSpec) (string, error) {
 func unaccessibleEndpoint(cfg *plugin.ConfigureSpec) (string, error) {
 	// Make an API call to an endpoint that is not permitted
 	client := &http.Client{}
-	apiURL := fmt.Sprintf("http://localhost:%d/api/acme/listExpiredDomains", cfg.ZoraxyPort)
+	apiURL := fmt.Sprintf("http://localhost:%d/api/acme/listExpiredDomains", cfg.ConnectorPort)
 	req, err := http.NewRequest(http.MethodGet, apiURL, nil)
 	if err != nil {
 		return "", fmt.Errorf("error creating request: %v", err)
@@ -98,7 +98,7 @@ func unaccessibleEndpoint(cfg *plugin.ConfigureSpec) (string, error) {
 func unpermittedEndpoint(cfg *plugin.ConfigureSpec) (string, error) {
 	// Make an API call to an endpoint that is plugin-accessible but is not permitted
 	client := &http.Client{}
-	apiURL := fmt.Sprintf("http://localhost:%d/plugin/api/proxy/list", cfg.ZoraxyPort)
+	apiURL := fmt.Sprintf("http://localhost:%d/plugin/api/proxy/list", cfg.ConnectorPort)
 	req, err := http.NewRequest(http.MethodGet, apiURL, nil)
 	if err != nil {
 		return "", fmt.Errorf("error creating request: %v", err)

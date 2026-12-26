@@ -3,7 +3,7 @@ package plugins
 import (
 	"testing"
 
-	"imuslab.com/zoraxy/mod/database"
+	"github.com/sofyan48/connector/mod/database"
 )
 
 func TestUpdateDownloadablePluginList(t *testing.T) {

@@ -6,15 +6,15 @@ import (
 	"net/http"
 	"net/http/pprof"
 
-	"imuslab.com/zoraxy/mod/acme/acmedns"
-	"imuslab.com/zoraxy/mod/acme/acmewizard"
-	"imuslab.com/zoraxy/mod/auth"
-	"imuslab.com/zoraxy/mod/dynamicproxy/domainsniff"
-	"imuslab.com/zoraxy/mod/info/hardwareinfo"
-	"imuslab.com/zoraxy/mod/ipscan"
-	"imuslab.com/zoraxy/mod/netstat"
-	"imuslab.com/zoraxy/mod/netutils"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/acme/acmedns"
+	"github.com/sofyan48/connector/mod/acme/acmewizard"
+	"github.com/sofyan48/connector/mod/auth"
+	"github.com/sofyan48/connector/mod/dynamicproxy/domainsniff"
+	"github.com/sofyan48/connector/mod/info/hardwareinfo"
+	"github.com/sofyan48/connector/mod/ipscan"
+	"github.com/sofyan48/connector/mod/netstat"
+	"github.com/sofyan48/connector/mod/netutils"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 /*
@@ -500,7 +500,7 @@ func initAPIs(targetMux *http.ServeMux) {
 	authRouter.HandleFunc("/api/docker/containers", DockerUXOptimizer.HandleDockerContainersList)
 
 	//Others
-	targetMux.HandleFunc("/api/info/x", HandleZoraxyInfo)
+	targetMux.HandleFunc("/api/info/x", HandleConnectorInfo)
 	authRouter.HandleFunc("/api/info/geoip", HandleGeoIpLookup)
 	authRouter.HandleFunc("/api/info/ipcheck", HandleIpAccessCheck)
 	authRouter.HandleFunc("/api/geodb/updateStatus", HandleGeoDBUpdateStatus)

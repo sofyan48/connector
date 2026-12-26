@@ -7,9 +7,9 @@ import (
 	"slices"
 	"testing"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy"
-	"imuslab.com/zoraxy/mod/dynamicproxy/loadbalance"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 func TestPaginateHosts(t *testing.T) {

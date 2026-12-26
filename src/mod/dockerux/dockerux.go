@@ -1,6 +1,6 @@
 package dockerux
 
-import "imuslab.com/zoraxy/mod/info/logger"
+import "github.com/sofyan48/connector/mod/info/logger"
 
 /*
 	Docker Optimizer

@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/jellydator/ttlcache/v3"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/info/logger"
+	"github.com/sofyan48/connector/mod/utils"
 	"golang.org/x/oauth2"
-	"imuslab.com/zoraxy/mod/database"
-	"imuslab.com/zoraxy/mod/info/logger"
-	"imuslab.com/zoraxy/mod/utils"
 )
 
 const (

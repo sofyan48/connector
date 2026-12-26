@@ -21,8 +21,8 @@ import (
 	"strings"
 	"sync"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 // NewPluginManager creates a new plugin manager
@@ -317,16 +317,13 @@ func (p *Plugin) HandleStaticRoute(w http.ResponseWriter, r *http.Request, longe
 	r.URL, _ = url.Parse(rewrittenURL)
 
 	targetRouter.ServeHTTP(w, r, &dpcore.ResponseRewriteRuleSet{
-		UseTLS:       false,
-		OriginalHost: r.Host,
-		ProxyDomain:  "127.0.0.1:" + strconv.Itoa(p.AssignedPort),
-		NoCache:      true,
-		PathPrefix:   longestPrefix,
-		AllowUpgrade: true,
-		UpstreamHeaders: [][]string{
-			{"X-Zoraxy-Capture", longestPrefix},
-			{"X-Zoraxy-URI", originalRequestURI},
-		},
+		UseTLS:          false,
+		OriginalHost:    r.Host,
+		ProxyDomain:     "127.0.0.1:" + strconv.Itoa(p.AssignedPort),
+		NoCache:         true,
+		PathPrefix:      longestPrefix,
+		AllowUpgrade:    true,
+		UpstreamHeaders: append(pluginHeader("Capture", longestPrefix), pluginHeader("URI", originalRequestURI)...),
 	})
 
 }

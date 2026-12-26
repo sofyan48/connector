@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sofyan48/connector/mod/database/dbinc"
 	"github.com/syndtr/goleveldb/leveldb"
 	"github.com/syndtr/goleveldb/leveldb/util"
-	"imuslab.com/zoraxy/mod/database/dbinc"
 )
 
 // Ensure the DB struct implements the Backend interface

@@ -9,9 +9,9 @@ import (
 	"sync"
 	"testing"
 
-	"imuslab.com/zoraxy/mod/domainapi"
-	"imuslab.com/zoraxy/mod/dynamicproxy"
-	"imuslab.com/zoraxy/mod/dynamicproxy/redirection"
+	"github.com/sofyan48/connector/mod/domainapi"
+	"github.com/sofyan48/connector/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/redirection"
 )
 
 func TestDomainBackendRedirects(t *testing.T) {

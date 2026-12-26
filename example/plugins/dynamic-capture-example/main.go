@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	plugin "example.com/zoraxy/dynamic-capture-example/mod/zoraxy_plugin"
+	plugin "example.com/zoraxy/dynamic-capture-example/mod/connector_plugin"
 )
 
 const (

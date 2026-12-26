@@ -17,13 +17,13 @@ import (
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/captcha"
-	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
-	"imuslab.com/zoraxy/mod/dynamicproxy/errorpage"
-	"imuslab.com/zoraxy/mod/dynamicproxy/scanprotect"
-	"imuslab.com/zoraxy/mod/dynamicproxy/secevents"
-	"imuslab.com/zoraxy/mod/netutils"
-	"imuslab.com/zoraxy/mod/pathmatch"
+	"github.com/sofyan48/connector/mod/dynamicproxy/captcha"
+	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
+	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
+	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
+	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
+	"github.com/sofyan48/connector/mod/netutils"
+	"github.com/sofyan48/connector/mod/pathmatch"
 )
 
 /*

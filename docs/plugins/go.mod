@@ -1,4 +1,4 @@
-module imuslab.com/zoraxy/docs
+module github.com/sofyan48/connector/docs
 
 go 1.24.1
 

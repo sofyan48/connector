@@ -158,7 +158,7 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../zoraxy_plugin API.html">
+                <a class="item" href="../connector_plugin API.html">
                   Library Reference
                 </a>
               </div>
@@ -253,7 +253,7 @@
                   </p>
                 </p>
                 <pre><code class="language-go">func listAccessRules(cfg *plugin.ConfigureSpec) ([]byte, error) {
-	url := fmt.Sprintf(&quot;http://localhost:%d/plugin/api/access/list&quot;, cfg.ZoraxyPort)
+	url := fmt.Sprintf(&quot;http://localhost:%d/plugin/api/access/list&quot;, cfg.ConnectorPort)
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err

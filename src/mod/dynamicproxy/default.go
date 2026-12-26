@@ -2,8 +2,8 @@ package dynamicproxy
 
 import (
 	"github.com/google/uuid"
-	"imuslab.com/zoraxy/mod/dynamicproxy/loadbalance"
-	"imuslab.com/zoraxy/mod/dynamicproxy/rewrite"
+	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
+	"github.com/sofyan48/connector/mod/dynamicproxy/rewrite"
 )
 
 /*

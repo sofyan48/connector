@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"time"
 
-	"imuslab.com/zoraxy/mod/database"
-	"imuslab.com/zoraxy/mod/forwardproxy/cproxy"
-	"imuslab.com/zoraxy/mod/info/logger"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/forwardproxy/cproxy"
+	"github.com/sofyan48/connector/mod/info/logger"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 type ZrFilter struct {

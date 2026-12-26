@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strconv"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/redirection"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/dynamicproxy/redirection"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 /*

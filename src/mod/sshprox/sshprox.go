@@ -14,10 +14,10 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"imuslab.com/zoraxy/mod/reverseproxy"
-	"imuslab.com/zoraxy/mod/sshprox/wintty"
-	"imuslab.com/zoraxy/mod/utils"
-	"imuslab.com/zoraxy/mod/websocketproxy"
+	"github.com/sofyan48/connector/mod/reverseproxy"
+	"github.com/sofyan48/connector/mod/sshprox/wintty"
+	"github.com/sofyan48/connector/mod/utils"
+	"github.com/sofyan48/connector/mod/websocketproxy"
 )
 
 /*

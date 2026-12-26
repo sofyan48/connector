@@ -14,13 +14,44 @@ import (
 )
 
 const (
-	workDir         = "/opt/zoraxy/config"
-	zeroTierCfgDir  = "/opt/zoraxy/config/zerotier"
+	defaultWorkDir   = "/opt/connector/config"
+	defaultPluginDir = "/opt/connector/plugin"
+
+	// Folders of earlier versions. The image does not contain them, so they
+	// only exist if there is a volume
+	legacyWorkDir   = "/opt/zoraxy/config"
+	legacyPluginDir = "/opt/zoraxy/plugin"
+
 	zeroTierLibPath = "/var/lib/zerotier-one"
 
 	startupGrace    = time.Second
 	shutdownTimeout = 8 * time.Second
 )
+
+var (
+	workDir        = resolveDir(defaultWorkDir, legacyWorkDir)
+	zeroTierCfgDir = filepath.Join(workDir, "zerotier")
+)
+
+// resolveDir returns the legacy folder if it exists and the current one has no content
+func resolveDir(current string, legacy string) string {
+	if fi, err := os.Stat(legacy); err != nil || !fi.IsDir() {
+		return current
+	}
+	if entries, err := os.ReadDir(current); err == nil && len(entries) > 0 {
+		return current
+	}
+	return legacy
+}
+
+// getPluginDir returns the folder set with PLUGIN. The image sets it to the default folder
+func getPluginDir() string {
+	dir := getenv("PLUGIN", defaultPluginDir)
+	if filepath.Clean(dir) == defaultPluginDir {
+		return resolveDir(defaultPluginDir, legacyPluginDir)
+	}
+	return dir
+}
 
 type process struct {
 	name string
@@ -174,7 +205,7 @@ func startConnector() (*process, error) {
 		"-mdns=" + getenv("MDNS", "true"),
 		"-mdnsname=" + getenv("MDNSNAME", ""),
 		"-noauth=" + getenv("NOAUTH", "false"),
-		"-plugin=" + getenv("PLUGIN", "/opt/zoraxy/plugin/"),
+		"-plugin=" + getPluginDir(),
 		"-port=:" + getenv("PORT", "8000"),
 		"-sshlb=" + getenv("SSHLB", "false"),
 		"-upstreamtimeout=" + getenv("UPSTREAMTIMEOUT", "300"),
@@ -196,6 +227,9 @@ func realMain() int {
 		return 1
 	}
 
+	if workDir == legacyWorkDir {
+		log.Printf("Using the configuration in %s. Mount the volume at %s instead, the old path is only supported for existing setups", legacyWorkDir, defaultWorkDir)
+	}
 	if err := os.Chdir(workDir); err != nil {
 		log.Printf("Failed to change directory to %s: %v", workDir, err)
 		return 1

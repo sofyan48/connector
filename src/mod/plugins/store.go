@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"imuslab.com/zoraxy/mod/eventsystem"
-	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin"
-	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin/events"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/eventsystem"
+	"github.com/sofyan48/connector/mod/plugins/connector_plugin"
+	"github.com/sofyan48/connector/mod/plugins/connector_plugin/events"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 /*
@@ -24,10 +24,10 @@ import (
 // See https://github.com/aroz-online/zoraxy-official-plugins/blob/main/directories/index2.json for the standard format
 
 type DownloadablePlugin struct {
-	IconPath         string                   `json:"IconPath"`         //Icon path or URL for the plugin
-	PluginIntroSpect zoraxy_plugin.IntroSpect `json:"PluginIntroSpect"` //Plugin introspect information
-	DownloadURLs     map[string]string        `json:"DownloadURLs"`     //Download URLs for different platforms
-	Source           string                   `json:"Source"`           //The plugin store index URL this plugin was fetched from
+	IconPath         string                      `json:"IconPath"`         //Icon path or URL for the plugin
+	PluginIntroSpect connector_plugin.IntroSpect `json:"PluginIntroSpect"` //Plugin introspect information
+	DownloadURLs     map[string]string           `json:"DownloadURLs"`     //Download URLs for different platforms
+	Source           string                      `json:"Source"`           //The plugin store index URL this plugin was fetched from
 }
 
 /* Plugin Store Index List Sync */

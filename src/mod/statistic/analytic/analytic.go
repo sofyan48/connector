@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/database"
-	"imuslab.com/zoraxy/mod/statistic"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/statistic"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 type DataLoader struct {

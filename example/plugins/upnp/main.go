@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"time"
 
+	plugin "plugins.zoraxy.aroz.org/zoraxy/upnp/mod/connector_plugin"
 	"plugins.zoraxy.aroz.org/zoraxy/upnp/mod/upnpc"
-	plugin "plugins.zoraxy.aroz.org/zoraxy/upnp/mod/zoraxy_plugin"
 )
 
 const (

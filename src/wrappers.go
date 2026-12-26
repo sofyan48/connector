@@ -22,12 +22,12 @@ import (
 	"strconv"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy"
-	"imuslab.com/zoraxy/mod/dynamicproxy/loadbalance"
-	"imuslab.com/zoraxy/mod/mdns"
-	"imuslab.com/zoraxy/mod/uptime"
-	"imuslab.com/zoraxy/mod/utils"
-	"imuslab.com/zoraxy/mod/wakeonlan"
+	"github.com/sofyan48/connector/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
+	"github.com/sofyan48/connector/mod/mdns"
+	"github.com/sofyan48/connector/mod/uptime"
+	"github.com/sofyan48/connector/mod/utils"
+	"github.com/sofyan48/connector/mod/wakeonlan"
 )
 
 /*
@@ -415,8 +415,8 @@ func HandleWakeOnLan(w http.ResponseWriter, r *http.Request) {
 	Connector Host Info
 */
 
-func HandleZoraxyInfo(w http.ResponseWriter, r *http.Request) {
-	type ZoraxyInfo struct {
+func HandleConnectorInfo(w http.ResponseWriter, r *http.Request) {
+	type ConnectorInfo struct {
 		Version           string
 		NodeUUID          string
 		Development       bool
@@ -435,7 +435,7 @@ func HandleZoraxyInfo(w http.ResponseWriter, r *http.Request) {
 		displayBootTime = 0
 	}
 
-	info := ZoraxyInfo{
+	info := ConnectorInfo{
 		Version:           SYSTEM_VERSION,
 		NodeUUID:          displayUUID,
 		Development:       *development_build,

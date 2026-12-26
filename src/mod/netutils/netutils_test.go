@@ -3,7 +3,7 @@ package netutils_test
 import (
 	"testing"
 
-	"imuslab.com/zoraxy/mod/netutils"
+	"github.com/sofyan48/connector/mod/netutils"
 )
 
 func TestHandleTraceRoute(t *testing.T) {
