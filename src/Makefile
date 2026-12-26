@@ -12,6 +12,10 @@ all:  clear_old web $(PLATFORMS) fixwindows
 
 binary: $(PLATFORMS)
 
+# Print the platforms as a JSON list. The release workflow runs one build job for each.
+platforms:
+	@printf '%s\n' $(PLATFORMS) | jq -Rnc '[inputs]'
+
 # Build the admin panel, then Connector for this computer with the panel embedded into the binary
 build: web
 	go build -ldflags "$(VERSION_FLAG)" -o connector
@@ -21,7 +25,7 @@ build: web
 web:
 	cd web && npm ci && npm run build
 
-.PHONY: build web
+.PHONY: build web platforms
 
 hash: connector_file_checksum.sha1
 
