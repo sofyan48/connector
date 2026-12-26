@@ -52,6 +52,13 @@ export const navigation: NavGroup[] = [
     ],
   },
   {
+    title: 'Gateway',
+    items: [
+      { title: 'Ingress', icon: LogInIcon, to: '/ingress' },
+      { title: 'Default Site', icon: HouseIcon, to: '/default-site' },
+    ],
+  },
+  {
     title: 'Proxy',
     items: [
       { title: 'Hosts', icon: GlobeIcon, to: '/hosts' },
@@ -59,8 +66,6 @@ export const navigation: NavGroup[] = [
       { title: 'Virtual Directory', icon: FolderTreeIcon, to: '/virtual-directories' },
       { title: 'Stream Proxy', icon: WaypointsIcon, to: '/streams' },
       { title: 'Redirection', icon: CornerUpRightIcon, to: '/redirections' },
-      { title: 'Default Site', icon: HouseIcon, to: '/default-site' },
-      { title: 'Ingress', icon: LogInIcon, to: '/ingress' },
     ],
   },
   {
