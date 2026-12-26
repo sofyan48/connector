@@ -10,7 +10,7 @@ tmp_dir = "tmp"
 cmd = "mkdir -p tmp/data && ln -sfn ../../src/web tmp/data/web && cd src && go build -o ../tmp/connector ."
 # Connector runs in tmp/data, where it keeps its data (conf, sys.db, log) and, with -dev,
 # reads the admin panel from src/web/dist. Build it first with "make web" in src/, or run
-# "npm run dev" in src/web/ to see changes at once.
+# "bun run dev" in src/web/ to see changes at once.
 # air warns that build.bin is deprecated, but its replacement cannot change the folder.
 full_bin = "cd tmp/data && exec ../connector -dev -mdns=false"
 include_dir = ["src"]

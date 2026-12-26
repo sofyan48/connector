@@ -15,6 +15,7 @@ import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
 import type { Params } from '@/lib/api'
 import { api } from '@/lib/api'
+import { useIngressStore } from '@/stores/ingress'
 
 interface Status {
   ListeningPort: number
@@ -28,6 +29,7 @@ interface Status {
   UseCustomCredentials: boolean
   CustomCredentialsUsername: string
 }
+const ingress = useIngressStore()
 const form = reactive({ port: '' as number | string, davPort: '' as number | string, username: '', password: '' })
 const { data, error, reload } = useResource(async () => {
   const status = await api.get<Status>('/api/webserv/status')
@@ -42,8 +44,8 @@ async function change(path: string, params: Params, success: string) {
 const toggle = (on: boolean | undefined) => change(on ? 'start' : 'stop', {}, on ? 'Static web server started' : 'Static web server stopped')
 const toggleDav = (on: boolean | undefined) => change(on ? 'webdav/start' : 'webdav/stop', {}, on ? 'WebDAV server started' : 'WebDAV server stopped')
 async function savePort() {
-  const status = await api.get<{ Option?: { Port: number } }>('/api/proxy/status').catch(() => undefined)
-  if (status?.Option?.Port === Number(form.port) && !await confirm({ title: 'Use the port of the proxy?', description: `The proxy already listens on port ${form.port}, so one of them may not start.`, action: 'Use this port' })) return
+  await ingress.loadStatus()
+  if (ingress.port === Number(form.port) && !await confirm({ title: 'Use the port of the proxy?', description: `The proxy already listens on port ${form.port}, so one of them may not start.`, action: 'Use this port' })) return
   await change('setPort', { port: form.port }, 'Port updated')
 }
 async function saveCredentials() {

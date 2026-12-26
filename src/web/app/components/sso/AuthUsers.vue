@@ -17,7 +17,8 @@ import { confirm } from '@/composables/useConfirm'
 import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
 import { api } from '@/lib/api'
-import { listHosts, splitList } from '@/lib/proxy'
+import { splitList } from '@/lib/proxy'
+import { useHostsStore } from '@/stores/hosts'
 
 /** Users and group policies of Connector Auth */
 interface User {
@@ -34,7 +35,8 @@ interface Policy { id: string, name: string, description: string, allowedHosts: 
 const base = '/api/sso/zorxauth'
 const { data: users, error: usersError, reload: reloadUsers } = useResource(async () => await api.get<User[] | null>(`${base}/users/list`) ?? [])
 const { data: policies, error: policiesError, reload: reloadPolicies } = useResource(async () => await api.get<Policy[] | null>(`${base}/grouppolicy/list`) ?? [])
-const { data: hosts } = useResource(async () => (await listHosts()).map(host => host.RootOrMatchingDomain))
+const hosts = useHostsStore()
+hosts.loadHosts()
 
 const userOpen = ref(false)
 const user = ref<User>()
@@ -152,12 +154,12 @@ function access(target: User) {
     <TextField v-model="userForm.password" type="password" label="Password" :required="!user" autocomplete="new-password" :description="user && 'Leave empty to keep the current one'" />
     <SwitchField v-model="userForm.useGroupPolicy" label="Use a group policy" />
     <SelectField v-if="userForm.useGroupPolicy" v-model="userForm.groupId" label="Group policy" :options="[{ value: '', label: 'Select a policy' }, ...(policies ?? []).map(p => ({ value: p.id, label: p.name }))]" />
-    <ValueList v-else label="Allowed hosts" :values="userForm.allowedHosts" :suggestions="hosts" :parse="splitList" placeholder="app.example.com" description="All hosts if the list is empty" :save="async values => { userForm.allowedHosts = values; return true }" />
+    <ValueList v-else label="Allowed hosts" :values="userForm.allowedHosts" :suggestions="hosts.names" :parse="splitList" placeholder="app.example.com" description="All hosts if the list is empty" :save="async values => { userForm.allowedHosts = values; return true }" />
   </FormDialog>
   <FormDialog v-model:open="policyOpen" :title="policy ? `Edit ${policy.name}` : 'Add group policy'" :submit="savePolicy">
     <TextField v-if="policy" :model-value="policy.id" readonly label="Group ID" description="Sent to upstreams as the group ID header. It never changes." />
     <TextField v-model="policyForm.name" label="Name" required />
     <TextField v-model="policyForm.description" label="Description (optional)" />
-    <ValueList label="Allowed hosts" :values="policyForm.allowedHosts" :suggestions="hosts" :parse="splitList" placeholder="app.example.com" description="All hosts if the list is empty" :save="async values => { policyForm.allowedHosts = values; return true }" />
+    <ValueList label="Allowed hosts" :values="policyForm.allowedHosts" :suggestions="hosts.names" :parse="splitList" placeholder="app.example.com" description="All hosts if the list is empty" :save="async values => { policyForm.allowedHosts = values; return true }" />
   </FormDialog>
 </template>

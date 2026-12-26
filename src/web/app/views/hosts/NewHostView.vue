@@ -18,11 +18,14 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { confirm } from '@/composables/useConfirm'
 import { useResource } from '@/composables/useResource'
-import { requestCertificate } from '@/lib/acme'
 import { run } from '@/lib/action'
 import { api } from '@/lib/api'
-import type { AccessRule, Credential, WAFRule } from '@/lib/proxy'
+import type { Credential, WAFRule } from '@/lib/proxy'
 import { hostPath, mitigationActions, splitList, splitTarget } from '@/lib/proxy'
+import { useAccessStore } from '@/stores/access'
+import { useAcmeStore } from '@/stores/acme'
+import { useHostsStore } from '@/stores/hosts'
+import { useIngressStore } from '@/stores/ingress'
 
 const router = useRouter()
 const route = useRoute()
@@ -61,9 +64,13 @@ if (typeof route.query.target === 'string') form.address = route.query.target
 const credentials = ref<Credential[]>([])
 const wafRules = ref<WAFRule[]>([])
 
-const { data: accessRules } = useResource(() => api.get<AccessRule[]>('/api/access/list'))
+const access = useAccessStore()
+const acme = useAcmeStore()
+const hosts = useHostsStore()
+const ingress = useIngressStore()
+access.load()
+ingress.load()
 const { data: docker } = useResource(() => api.get<boolean>('/api/docker/available'))
-const { data: tlsEnabled } = useResource(() => api.get<boolean>('/api/cert/tls'))
 const name = computed(() => splitList(form.names)[0] ?? '')
 
 const preview = computed(() => [
@@ -71,7 +78,7 @@ const preview = computed(() => [
   {
     icon: ShieldCheckIcon,
     title: 'Connector',
-    note: [tlsEnabled.value ? 'HTTPS' : 'HTTP', form.bauth && 'login', form.blockCommonExploits && 'exploits blocked', form.rate && 'rate limit'].filter(Boolean).join(', '),
+    note: [ingress.tls ? 'HTTPS' : 'HTTP', form.bauth && 'login', form.blockCommonExploits && 'exploits blocked', form.rate && 'rate limit'].filter(Boolean).join(', '),
     active: true,
   },
   { icon: ServerIcon, title: 'Upstream', note: form.address ? `${form.address}${form.tls ? ', TLS' : ''}` : '192.168.0.101:8000' },
@@ -90,8 +97,7 @@ async function create() {
   // Pressing Enter in the address field gets here before its check is done
   const { target, tls = form.tls } = splitTarget(form.address)
   pending.value = true
-  const created = await run(() => api.post('/api/proxy/add', {
-    type: 'host',
+  const created = await run(() => hosts.add({
     rootname: splitList(form.names).join(','),
     ep: target,
     tls,
@@ -131,10 +137,10 @@ async function create() {
   advancedOpen.value = false
   formElement.value?.querySelector('input')?.focus()
 
-  if (tlsEnabled.value && !domains.some(domain => domain.includes('*'))
+  if (ingress.tls && !domains.some(domain => domain.includes('*'))
     && await confirm({ title: 'Request a certificate?', description: `Connector can get a certificate for ${domains.join(', ')} from your preferred CA now.`, action: 'Request certificate', destructive: false })) {
     toast.info('Requesting the certificate. This can take a few minutes.')
-    await run(() => requestCertificate(domains), 'Certificate installed')
+    await run(() => acme.requestCertificate(domains), 'Certificate installed')
   }
 }
 
@@ -192,7 +198,7 @@ function pick(container: string, target: string) {
             </div>
           </SectionCard>
           <SectionCard title="Access control">
-            <SelectField v-model="form.access" label="Access rule" :options="(accessRules ?? [{ ID: 'default', Name: 'Default' }]).map(rule => ({ value: rule.ID, label: rule.Name }))" description="Filters visitors with the blacklist and whitelist of the rule" />
+            <SelectField v-model="form.access" label="Access rule" :options="access.options" description="Filters visitors with the blacklist and whitelist of the rule" />
             <SwitchField v-model="form.bauth" label="Require Basic Auth" description="Visitors have to log in. Other login methods can be selected after the host is created." />
             <CredentialList v-if="form.bauth" v-model="credentials" />
             <SwitchField v-model="form.rate" label="Require rate limit" description="Requests over the limit get error 429" />
@@ -216,7 +222,7 @@ function pick(container: string, target: string) {
       </FlowStrip>
       <SectionCard title="After you create it">
         <ul class="flex flex-col gap-3 [&_svg]:mt-0.5 [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-info">
-          <li v-if="tlsEnabled" class="flex gap-2.5"><BadgeCheckIcon /> Connector asks if you want a certificate for the domain.</li>
+          <li v-if="ingress.tls" class="flex gap-2.5"><BadgeCheckIcon /> Connector asks if you want a certificate for the domain.</li>
           <li class="flex gap-2.5"><SlidersHorizontalIcon /> Open the host to add more upstreams, headers or a login.</li>
         </ul>
       </SectionCard>

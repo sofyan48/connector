@@ -1,22 +1,19 @@
 <script setup lang="ts">
 import { ChevronDownIcon } from '@lucide/vue'
-import { useStorage } from '@vueuse/core'
 import { watch } from 'vue'
 import NavIcon from '@/components/NavIcon.vue'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useNavigation } from '@/composables/useNavigation'
 import { mainPages } from '@/lib/navigation'
+import { useLayoutStore } from '@/stores/layout'
 
 /** The main pages, and all others in groups that open and close */
 const emit = defineEmits<{ select: [] }>()
 const { groups, activePath, activeGroup } = useNavigation()
 
-const opened = useStorage<string[]>('connector_menu_open', [])
-function setOpen(title: string, open: boolean) {
-  opened.value = open ? [...new Set([...opened.value, title])] : opened.value.filter(other => other !== title)
-}
+const layout = useLayoutStore()
 // The current page is always in sight when it changes
-watch(() => activeGroup.value?.title, title => title && setOpen(title, true), { immediate: true })
+watch(() => activeGroup.value?.title, title => title && layout.setGroupOpen(title, true), { immediate: true })
 </script>
 
 <template>
@@ -33,7 +30,7 @@ watch(() => activeGroup.value?.title, title => title && setOpen(title, true), { 
       <component :is="item.icon" class="size-4.75 shrink-0" :stroke-width="1.8" />
       {{ item.title }}
     </RouterLink>
-    <Collapsible v-for="group in groups" :key="group.title" :open="opened.includes(group.title)" @update:open="open => setOpen(group.title, open)">
+    <Collapsible v-for="group in groups" :key="group.title" :open="layout.openGroups.includes(group.title)" @update:open="open => layout.setGroupOpen(group.title, open)">
       <CollapsibleTrigger
         class="group/trigger focus-visible:ring-ring hover:bg-card/60 flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium outline-none focus-visible:ring-2 max-md:h-11"
         :class="{ 'text-primary': group.title === activeGroup?.title }"

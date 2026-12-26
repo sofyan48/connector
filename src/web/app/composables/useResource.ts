@@ -2,8 +2,8 @@ import type { Ref } from 'vue'
 import { ref, shallowRef } from 'vue'
 import { errorMessage } from '@/lib/api'
 
-/** Load something now, and again with `reload` */
-export function useResource<T>(load: () => Promise<T>) {
+/** Something that is loaded with `reload`. A slow answer never replaces a newer one. */
+export function createResource<T>(load: () => Promise<T>) {
   const data = shallowRef() as Ref<T | undefined>
   const error = ref('')
   const loading = ref(false)
@@ -25,7 +25,21 @@ export function useResource<T>(load: () => Promise<T>) {
       if (current === latest) loading.value = false
     }
   }
-  reload()
 
-  return { data, error, loading, reload }
+  /** Forget the data, also of a request that is still running */
+  function clear() {
+    latest++
+    data.value = undefined
+    error.value = ''
+    loading.value = false
+  }
+
+  return { data, error, loading, reload, clear }
+}
+
+/** Load something now, and again with `reload`. For data of one page, see app/stores for shared data. */
+export function useResource<T>(load: () => Promise<T>) {
+  const resource = createResource(load)
+  resource.reload()
+  return resource
 }

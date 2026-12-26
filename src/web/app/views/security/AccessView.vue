@@ -14,14 +14,13 @@ import QuickBan from '@/components/security/QuickBan.vue'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { confirm } from '@/composables/useConfirm'
-import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
-import { api } from '@/lib/api'
-import type { AccessRule } from '@/lib/proxy'
+import { useAccessStore } from '@/stores/access'
 
-const { data: rules, error, reload } = useResource(() => api.get<(AccessRule & { TrustProxyHeadersOnly: boolean })[]>('/api/access/list'))
+const access = useAccessStore()
+access.load()
 const selected = ref('default')
-const rule = computed(() => rules.value?.find(r => r.ID === selected.value))
+const rule = computed(() => access.find(selected.value))
 
 const open = ref(false)
 const editing = ref(false)
@@ -34,23 +33,14 @@ function edit(existing: boolean) {
   open.value = true
 }
 async function submit() {
-  const name = form.name.trim()
-  const done = editing.value
-    ? await run(async () => {
-        await api.post('/api/access/update', { id: selected.value, name, desc: form.desc.trim() })
-        await api.post('/api/whitelist/trustProxy', { id: selected.value, enable: form.trustProxy })
-      }, 'Access rule updated')
-    : await run(() => api.post('/api/access/create', { name, desc: form.desc.trim(), trustProxy: form.trustProxy }), 'Access rule created')
-  const known = new Set(rules.value?.map(r => r.ID))
-  await reload()
-  if (done && !editing.value) selected.value = rules.value?.find(r => !known.has(r.ID))?.ID ?? selected.value
-  return done
+  const values = { name: form.name.trim(), desc: form.desc.trim(), trustProxy: form.trustProxy }
+  if (editing.value) return run(() => access.update(selected.value, values), 'Access rule updated')
+  return run(async () => selected.value = await access.create(values) ?? selected.value, 'Access rule created')
 }
 async function remove() {
   if (!await confirm({ title: `Delete ${rule.value?.Name}?`, description: 'Hosts with this rule use the default rule from then on.', action: 'Delete rule' })) return
-  if (!await run(() => api.post('/api/access/remove', { id: selected.value }), 'Access rule deleted')) return
+  if (!await run(() => access.remove(selected.value), 'Access rule deleted')) return
   selected.value = 'default'
-  reload()
 }
 </script>
 
@@ -58,11 +48,11 @@ async function remove() {
   <PageHeader title="Access Control" description="Block or allow visitors by country and IP address.">
     <Button @click="edit(false)"><PlusIcon data-icon="inline-start" /> New access rule</Button>
   </PageHeader>
-  <Notice v-if="error" kind="error">{{ error }}</Notice>
+  <Notice v-if="access.error" kind="error">{{ access.error }}</Notice>
   <SectionCard title="Access rule" description="Select a rule for each host in its Security tab. Hosts without one use the default rule.">
     <div class="flex flex-wrap items-start gap-3">
       <div class="min-w-0 flex-1 basis-60">
-        <SelectField v-model="selected" label="Rule" :options="(rules ?? []).map(r => ({ value: r.ID, label: r.Name }))" :description="rule?.Desc" />
+        <SelectField v-model="selected" label="Rule" :options="access.options" :description="rule?.Desc" />
       </div>
       <div class="flex gap-2 sm:mt-7">
         <Button variant="outline" :disabled="!rule" @click="edit(true)"><PencilIcon data-icon="inline-start" /> Edit</Button>
@@ -88,8 +78,8 @@ async function remove() {
       <TabsTrigger value="whitelist">Whitelist</TabsTrigger>
       <TabsTrigger value="quickban">Quick ban</TabsTrigger>
     </TabsList>
-    <TabsContent value="blacklist" class="flex flex-col gap-5"><AccessList kind="blacklist" :rule="selected" @changed="reload" /></TabsContent>
-    <TabsContent value="whitelist" class="flex flex-col gap-5"><AccessList kind="whitelist" :rule="selected" @changed="reload" /></TabsContent>
+    <TabsContent value="blacklist" class="flex flex-col gap-5"><AccessList kind="blacklist" :rule="selected" @changed="access.load" /></TabsContent>
+    <TabsContent value="whitelist" class="flex flex-col gap-5"><AccessList kind="whitelist" :rule="selected" @changed="access.load" /></TabsContent>
     <TabsContent value="quickban" class="flex flex-col gap-5"><QuickBan :rule="selected" :enabled="!!rule?.BlacklistEnabled" /></TabsContent>
   </Tabs>
 

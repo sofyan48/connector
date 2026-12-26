@@ -10,16 +10,18 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import type { Question } from '@/composables/useConfirm'
-import { question } from '@/composables/useConfirm'
+import type { Question } from '@/stores/confirm'
+import { useConfirmStore } from '@/stores/confirm'
+
+const store = useConfirmStore()
 
 // Keep the text while the dialog fades out
 const shown = ref<Question>()
-watch(question, value => value && (shown.value = value))
+watch(() => store.question, value => value && (shown.value = value))
 </script>
 
 <template>
-  <AlertDialog :open="!!question" @update:open="open => !open && question?.answer(false)">
+  <AlertDialog :open="!!store.question" @update:open="open => !open && store.question?.answer(false)">
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>{{ shown?.title }}</AlertDialogTitle>
@@ -28,7 +30,7 @@ watch(question, value => value && (shown.value = value))
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
         <!-- AlertDialogAction closes the dialog before its click event, which would answer no -->
-        <Button :variant="shown?.destructive ? 'destructive' : 'default'" @click="question?.answer(true)">
+        <Button :variant="shown?.destructive ? 'destructive' : 'default'" @click="store.question?.answer(true)">
           {{ shown?.action }}
         </Button>
       </AlertDialogFooter>

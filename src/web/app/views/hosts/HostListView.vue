@@ -9,7 +9,6 @@ import IconButton from '@/components/common/IconButton.vue'
 import ListPager from '@/components/common/ListPager.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SearchInput from '@/components/common/SearchInput.vue'
-import type { UptimeRecord } from '@/components/monitoring/UptimeTarget.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -19,41 +18,36 @@ import { Switch } from '@/components/ui/switch'
 import { TableCell } from '@/components/ui/table'
 import { confirm } from '@/composables/useConfirm'
 import { usePagedList } from '@/composables/usePagedList'
-import { usePolling } from '@/composables/usePolling'
-import { useResource } from '@/composables/useResource'
+import { useRefresh } from '@/composables/useRefresh'
 import { run } from '@/lib/action'
-import { api } from '@/lib/api'
-import type { AccessRule, ProxyHost } from '@/lib/proxy'
+import type { ProxyHost } from '@/lib/proxy'
 import { authMethods, hostPath } from '@/lib/proxy'
-import { tagHues } from '@/lib/tags'
+import { useAccessStore } from '@/stores/access'
+import { useHostsStore } from '@/stores/hosts'
+import { useIngressStore } from '@/stores/ingress'
+import { useUptimeStore } from '@/stores/uptime'
+
+const store = useHostsStore()
+const access = useAccessStore()
+const ingress = useIngressStore()
+const uptime = useUptimeStore()
+store.loadTags()
+access.load()
+ingress.load()
+useRefresh(uptime.load, 60_000)
 
 const tag = ref('')
 const hosts = usePagedList<ProxyHost>('/api/proxy/list', { method: 'post', params: () => ({ type: 'host', tag: tag.value }), remember: 'hosts_page' })
-const { data: tags, reload: reloadTags } = useResource(async () => (await api.get<string[] | null>('/api/proxy/listTags') ?? []).sort())
-const hues = computed(() => tagHues(tags.value ?? []))
-const { data: accessRules } = useResource(() => api.get<AccessRule[]>('/api/access/list'))
-const { data: listener } = useResource(async () => {
-  const [tls, status] = await Promise.all([
-    api.get<boolean>('/api/cert/tls'),
-    api.get<{ Option: { Port: number } }>('/api/proxy/status'),
-  ])
-  return { tls, port: status.Option.Port }
-})
 
 const details = useStorage('httprp_detailView', false)
 const columns = computed(() => ['Host', 'Connection', 'Destination', ...(details.value ? ['Access', 'Virtual directories', 'Ports'] : []), 'Tags', 'On', ''])
 
-function siteUrl(name: string) {
-  const { tls, port } = listener.value ?? { tls: true, port: 443 }
-  return `${tls ? 'https' : 'http'}://${name}${port === 80 || port === 443 ? '' : `:${port}`}`
-}
 function accessName(host: ProxyHost) {
   const id = host.AccessFilterUUID || 'default'
-  return accessRules.value?.find(rule => rule.ID === id)?.Name ?? (id === 'default' ? 'Default' : 'Unknown rule')
+  return access.find(id)?.Name ?? (id === 'default' ? 'Default' : 'Unknown rule')
 }
 
 // The last check of each upstream, for hosts with the uptime monitor
-const { data: checks } = usePolling<Record<string, UptimeRecord[] | null> | null>('/api/utm/list', 60_000)
 function connection(host: ProxyHost): { state: WireState, label: string } {
   if (host.Disabled) return { state: 'off', label: 'Turned off' }
   const origins = host.ActiveOrigins ?? []
@@ -61,7 +55,7 @@ function connection(host: ProxyHost): { state: WireState, label: string } {
   const name = host.RootOrMatchingDomain.toLowerCase()
   const records = origins.flatMap((_, index) => {
     const id = origins.length > 1 ? `${name} (upstream:${index})` : name
-    return Object.entries(checks.value ?? {}).find(([key]) => key.toLowerCase() === id)?.[1]?.at(-1) ?? []
+    return Object.entries(uptime.records ?? {}).find(([key]) => key.toLowerCase() === id)?.[1]?.at(-1) ?? []
   })
   if (host.DisableUptimeMonitor || !records.length) return { state: 'unknown', label: 'Not checked' }
   const offline = records.filter(record => !record.Online).length
@@ -73,15 +67,15 @@ function connection(host: ProxyHost): { state: WireState, label: string } {
 }
 
 async function toggle(host: ProxyHost, enable: boolean) {
-  await run(() => api.post('/api/proxy/toggle', { ep: host.RootOrMatchingDomain, enable }), enable ? 'Host enabled' : 'Host disabled')
+  await run(() => store.setEnabled(host.RootOrMatchingDomain, enable), enable ? 'Host enabled' : 'Host disabled')
   hosts.reload()
 }
 async function remove(host: ProxyHost) {
   const name = host.RootOrMatchingDomain
   if (!await confirm({ title: `Delete ${name}?`, description: 'The host and all its settings are removed. This cannot be undone.', action: 'Delete host' })) return
-  if (await run(() => api.post('/api/proxy/del', { ep: name }), 'Host deleted')) {
+  if (await run(() => store.remove(name), 'Host deleted')) {
     hosts.reload()
-    reloadTags()
+    store.loadTags()
   }
 }
 </script>
@@ -96,9 +90,9 @@ async function remove(host: ProxyHost) {
     <CardContent class="flex min-w-0 flex-col gap-4">
       <div class="flex flex-wrap items-center gap-2.5">
         <SearchInput v-model="hosts.search" placeholder="Search hosts and targets" />
-        <NativeSelect v-if="tags?.length" v-model="tag" aria-label="Filter by tag">
+        <NativeSelect v-if="store.tags?.length" v-model="tag" aria-label="Filter by tag">
           <NativeSelectOption value="">All tags</NativeSelectOption>
-          <NativeSelectOption v-for="name in tags" :key="name" :value="name">{{ name }}</NativeSelectOption>
+          <NativeSelectOption v-for="name in store.tags" :key="name" :value="name">{{ name }}</NativeSelectOption>
         </NativeSelect>
         <div class="flex items-center gap-2 sm:ml-auto">
           <Switch id="details" v-model="details" />
@@ -110,13 +104,13 @@ async function remove(host: ProxyHost) {
           <TableCell :class="{ 'opacity-60': host.Disabled }">
             <div class="flex items-center gap-2">
               <RouterLink :to="hostPath(host.RootOrMatchingDomain)" class="text-[0.9375rem] font-semibold hover:underline">{{ host.RootOrMatchingDomain }}</RouterLink>
-              <LockOpenIcon v-if="!listener?.tls || host.BypassGlobalTLS" class="text-muted-foreground size-3.5" :aria-label="listener?.tls ? 'Also accepts plain HTTP' : 'Plain HTTP'" />
+              <LockOpenIcon v-if="!ingress.tls || host.BypassGlobalTLS" class="text-muted-foreground size-3.5" :aria-label="ingress.tls ? 'Also accepts plain HTTP' : 'Plain HTTP'" />
               <LockIcon v-else class="text-success size-3.5" aria-label="HTTPS only" />
             </div>
             <div class="text-muted-foreground flex flex-wrap gap-x-2 text-[0.8125rem]">
               <template v-for="name in [host.RootOrMatchingDomain, ...host.MatchingDomainAlias ?? []]" :key="name">
                 <span v-if="name.includes('*')">{{ name }}</span>
-                <a v-else :href="siteUrl(name)" target="_blank" rel="noopener" class="hover:underline">{{ name === host.RootOrMatchingDomain ? 'Open site' : name }}</a>
+                <a v-else :href="ingress.siteUrl(name)" target="_blank" rel="noopener" class="hover:underline">{{ name === host.RootOrMatchingDomain ? 'Open site' : name }}</a>
               </template>
             </div>
           </TableCell>
@@ -145,7 +139,7 @@ async function remove(host: ProxyHost) {
           <TableCell>
             <div class="flex flex-wrap gap-1.5">
               <button v-for="name in host.Tags" :key="name" type="button" :aria-label="`Show hosts with tag ${name}`" @click="tag = name">
-                <Badge variant="tag" :style="{ '--tag-hue': hues[name] }">{{ name }}</Badge>
+                <Badge variant="tag" :style="{ '--tag-hue': store.hues[name] }">{{ name }}</Badge>
               </button>
             </div>
           </TableCell>

@@ -96,14 +96,10 @@ export interface AccessRule {
   Desc: string
   BlacklistEnabled: boolean
   WhitelistEnabled: boolean
+  TrustProxyHeadersOnly: boolean
 }
 
 export interface Credential { username: string, password: string }
-
-export async function listHosts() {
-  const hosts = await api.post<ProxyHost[] | null>('/api/proxy/list', { type: 'host' })
-  return (hosts ?? []).sort((a, b) => a.RootOrMatchingDomain.localeCompare(b.RootOrMatchingDomain))
-}
 
 export function hostPath(name: string, tab = '') {
   return `/hosts/${encodeURIComponent(name)}${tab && `/${tab}`}`

@@ -70,7 +70,7 @@ Use the [Docker image](docker/README.md) or build it from source.
 
 ## Build from Source
 
-Requires Go 1.26.10 or higher, and Node.js 22.12 or higher for the admin panel
+Requires Go 1.26.10 or higher, and [Bun](https://bun.sh) 1.4 or higher for the admin panel
 
 ```bash
 git clone https://github.com/sofyan48/connector

@@ -18,23 +18,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TableCell } from '@/components/ui/table'
 import { confirm } from '@/composables/useConfirm'
-import { useResource } from '@/composables/useResource'
 import { copyText, run } from '@/lib/action'
-import { api } from '@/lib/api'
 import { hostPath } from '@/lib/proxy'
+import type { ClientCA } from '@/stores/clientCAs'
+import { useClientCAsStore } from '@/stores/clientCAs'
 
-interface ClientCA {
-  Name: string
-  Subject: string
-  CertCount: number
-  IsCA: boolean
-  /** Unix time in seconds */
-  NotAfter: number
-  Expired: boolean
-  Fingerprint: string
-  UsedBy: string[] | null
-}
-const { data: cas, error, reload } = useResource(async () => await api.get<ClientCA[] | null>('/api/mtls/list') ?? [])
+const clientCAs = useClientCAsStore()
+clientCAs.load()
 
 const open = ref(false)
 const form = reactive({ name: '', pem: '' })
@@ -43,16 +33,14 @@ function add() {
   open.value = true
 }
 async function submit() {
-  const done = await run(async () => {
+  return run(async () => {
     if (form.pem.includes('PRIVATE KEY')) throw new Error('This contains a private key. Only add the certificate of the CA.')
-    await api.post('/api/mtls/add', { name: form.name.trim(), pem: form.pem })
+    await clientCAs.add(form.name.trim(), form.pem)
   }, 'Client CA added')
-  if (done) reload()
-  return done
 }
 async function remove(ca: ClientCA) {
   if (!await confirm({ title: `Remove ${ca.Name}?`, description: 'Clients with a certificate of this CA are not trusted anymore.', action: 'Remove CA' })) return
-  if (await run(() => api.post('/api/mtls/remove', { name: ca.Name }), 'Client CA removed')) reload()
+  await run(() => clientCAs.remove(ca.Name), 'Client CA removed')
 }
 
 const example = `# 1. Create the CA (add ca.crt here, keep ca.key private)
@@ -74,7 +62,7 @@ openssl pkcs12 -export -inkey client.key -in client.crt -certfile ca.crt -out cl
   </PageHeader>
 
   <SectionCard title="Trusted client CAs">
-    <DataTable :columns="['Name', 'Subject', 'Valid until', 'SHA-256 fingerprint', 'Used by', '']" :rows="cas" :error="error" :row-key="row => row.Name" empty="No client CA">
+    <DataTable :columns="['Name', 'Subject', 'Valid until', 'SHA-256 fingerprint', 'Used by', '']" :rows="clientCAs.cas" :error="clientCAs.error" :row-key="row => row.Name" empty="No client CA">
       <template #default="{ row }">
         <TableCell>
           <div class="flex items-center gap-3 font-semibold"><IconTile small :icon="FileKeyIcon" :tone="row.Expired ? 'destructive' : 'info'" /> {{ row.Name }}</div>
@@ -100,7 +88,7 @@ openssl pkcs12 -export -inkey client.key -in client.crt -certfile ca.crt -out cl
         <TableCell><IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row)" /></TableCell>
       </template>
     </DataTable>
-    <Notice v-if="cas?.some(ca => ca.Expired)" kind="warning">Clients with a certificate from an expired CA are rejected.</Notice>
+    <Notice v-if="clientCAs.cas?.some(ca => ca.Expired)" kind="warning">Clients with a certificate from an expired CA are rejected.</Notice>
   </SectionCard>
 
   <Columns>

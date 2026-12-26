@@ -21,9 +21,9 @@ import { TableCell } from '@/components/ui/table'
 import { confirm } from '@/composables/useConfirm'
 import { usePagedList } from '@/composables/usePagedList'
 import { useResource } from '@/composables/useResource'
-import { requestCertificate } from '@/lib/acme'
 import { run, saveFile } from '@/lib/action'
 import { api, withQuery } from '@/lib/api'
+import { useAcmeStore } from '@/stores/acme'
 
 interface Certificate {
   Domain: string
@@ -34,6 +34,7 @@ interface Certificate {
   UseDNS: boolean
   IsFallback: boolean
 }
+const acme = useAcmeStore()
 const certificates = usePagedList<Certificate>('/api/cert/list')
 const { data: fallback, reload: reloadFallback } = useResource(() => api.get<{ DefaultPubExists: boolean, DefaultPriExists: boolean }>('/api/cert/checkDefault'))
 
@@ -82,7 +83,7 @@ function submitUpload() {
 
 const domainOf = (certificate: Certificate) => certificate.Filename.replace('_.', '*.')
 async function renew(certificate: Certificate) {
-  await change(() => requestCertificate([domainOf(certificate)], certificate.UseDNS), 'Certificate renewed')
+  await change(() => acme.requestCertificate([domainOf(certificate)], certificate.UseDNS), 'Certificate renewed')
 }
 async function download(certificate: Certificate) {
   await run(async () => {

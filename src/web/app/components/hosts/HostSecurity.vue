@@ -9,8 +9,9 @@ import Notice from '@/components/common/Notice.vue'
 import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
 import { api } from '@/lib/api'
-import type { AccessRule, Credential, HostForm, ProxyHost, WAFRule } from '@/lib/proxy'
+import type { Credential, HostForm, ProxyHost, WAFRule } from '@/lib/proxy'
 import { authMethods, mitigationActions } from '@/lib/proxy'
+import { useAccessStore } from '@/stores/access'
 import AuthExceptions from './AuthExceptions.vue'
 import CredentialList from './CredentialList.vue'
 import WafRules from './WafRules.vue'
@@ -20,9 +21,10 @@ const emit = defineEmits<{ changed: [] }>()
 const form = defineModel<HostForm>('form', { required: true })
 const name = props.host.RootOrMatchingDomain
 
-const { data: accessRules } = useResource(() => api.get<AccessRule[]>('/api/access/list'))
+const access = useAccessStore()
+access.load()
 const accessRule = ref(props.host.AccessFilterUUID || 'default')
-const ruleInfo = computed(() => accessRules.value?.find(rule => rule.ID === accessRule.value))
+const ruleInfo = computed(() => access.find(accessRule.value))
 watch(() => props.host.AccessFilterUUID, id => accessRule.value = id || 'default')
 async function setAccessRule(id?: string) {
   if (!id || id === (props.host.AccessFilterUUID || 'default')) return
@@ -80,7 +82,7 @@ async function saveWaf(rules: WAFRule[]) {
       <SelectField
         v-model="accessRule"
         label="Rule"
-        :options="(accessRules ?? []).map(rule => ({ value: rule.ID, label: rule.Name }))"
+        :options="access.options"
         :description="ruleInfo && `Blacklist ${ruleInfo.BlacklistEnabled ? 'on' : 'off'}, whitelist ${ruleInfo.WhitelistEnabled ? 'on' : 'off'}. ${ruleInfo.Desc}`"
         @update:model-value="setAccessRule"
       />

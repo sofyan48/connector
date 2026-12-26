@@ -11,11 +11,12 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { errorMessage } from '@/lib/api'
-import { login, needsSetup, register, session } from '@/lib/session'
 import { SOURCE_URL } from '@/lib/source'
+import { useSessionStore } from '@/stores/session'
 
 const route = useRoute()
 const router = useRouter()
+const session = useSessionStore()
 
 const setup = ref(false)
 const username = ref('')
@@ -28,7 +29,7 @@ const error = ref('')
 
 onMounted(async () => {
   try {
-    setup.value = await needsSetup()
+    setup.value = await session.needsSetup()
   }
   catch (e) {
     error.value = errorMessage(e)
@@ -42,8 +43,8 @@ async function submit() {
 
   pending.value = true
   try {
-    if (setup.value) await register(username.value, password.value)
-    else await login(username.value, password.value, remember.value)
+    if (setup.value) await session.register(username.value, password.value)
+    else await session.login(username.value, password.value, remember.value)
 
     if (session.authenticated) {
       const target = route.query.redirect

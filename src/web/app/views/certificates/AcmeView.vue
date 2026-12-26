@@ -19,29 +19,24 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { TableCell } from '@/components/ui/table'
 import { useResource } from '@/composables/useResource'
-import type { PreferredCA } from '@/lib/acme'
-import { acmeTimeout, eabDirectories } from '@/lib/acme'
+import { acmeTimeout, defaultCA, eabDirectories } from '@/lib/acme'
 import { run } from '@/lib/action'
 import { api } from '@/lib/api'
 import { splitList } from '@/lib/proxy'
+import { useAcmeStore } from '@/stores/acme'
 
 const cas = [
-  { value: 'Let\'s Encrypt', label: 'Let\'s Encrypt' },
+  { value: defaultCA, label: defaultCA },
   { value: 'ZeroSSL', label: 'ZeroSSL' },
   { value: 'custom', label: 'Custom ACME server' },
 ]
 
-const settings = reactive({ enabled: false, email: '', ca: cas[0]!.value, url: '', skipTLS: false, kid: '', hmac: '' })
-/** Requests and renewals need an email address, so they look at the stored one */
-const savedEmail = ref('')
+const settings = reactive({ enabled: false, email: '', ca: defaultCA, url: '', skipTLS: false, kid: '', hmac: '' })
+/** Requests and renewals need an email address, so they look at the stored one, `acme.email` */
+const acme = useAcmeStore()
 const { data: loaded, error: settingsError } = useResource(async () => {
-  const [enabled, email, ca] = await Promise.all([
-    api.get<boolean>('/api/acme/autoRenew/enable'),
-    api.get<string>('/api/acme/autoRenew/email'),
-    api.get<PreferredCA>('/api/acme/autoRenew/ca'),
-  ])
-  Object.assign(settings, { enabled, email, ca: ca.name || cas[0]!.value, url: ca.url, skipTLS: ca.skipTLS })
-  savedEmail.value = email
+  const [enabled, { email, ca }] = await Promise.all([api.get<boolean>('/api/acme/autoRenew/enable'), acme.load()])
+  Object.assign(settings, { enabled, email, ca: ca.name, url: ca.url, skipTLS: ca.skipTLS })
   return true
 })
 async function setAutoRenew(enable?: boolean) {
@@ -54,16 +49,12 @@ async function saveEAB(ca: string, url: string, kid: string, hmac: string) {
   const acmeDirectoryURL = ca === 'custom' ? url.trim() : eabDirectories[ca]
   if (acmeDirectoryURL) await api.get('/api/acme/autoRenew/setEAB', { kid: kid.trim(), hmacEncoded: hmac.trim(), acmeDirectoryURL })
 }
-async function saveEmail(email: string) {
-  await api.post('/api/acme/autoRenew/email', { set: email.trim() })
-  savedEmail.value = email.trim()
-}
 async function saveSettings() {
   await run(async () => {
     if (settings.ca === 'custom' && !settings.url.trim()) throw new Error('Enter the URL of the ACME server')
-    await saveEmail(settings.email)
-    await api.post('/api/acme/autoRenew/ca', { set: settings.ca, customURL: settings.ca === 'custom' ? settings.url.trim() : '', skipTLS: settings.ca === 'custom' && settings.skipTLS })
-    if (settings.ca !== cas[0]!.value) await saveEAB(settings.ca, settings.url, settings.kid, settings.hmac)
+    await acme.saveEmail(settings.email)
+    await acme.saveCA({ name: settings.ca, url: settings.url, skipTLS: settings.skipTLS })
+    if (settings.ca !== defaultCA) await saveEAB(settings.ca, settings.url, settings.kid, settings.hmac)
     Object.assign(settings, { kid: '', hmac: '' })
   }, 'ACME settings updated')
 }
@@ -99,7 +90,7 @@ const request = reactive({
   email: '',
   domains: '',
   filename: '',
-  ca: cas[0]!.value,
+  ca: defaultCA,
   caURL: '',
   skipTLS: false,
   kid: '',
@@ -156,11 +147,11 @@ async function obtain() {
     const custom = request.ca === 'custom'
     if (custom && !request.caURL.trim()) throw new Error('Enter the URL of the ACME server')
 
-    if (!savedEmail.value) {
-      await saveEmail(request.email)
-      settings.email = savedEmail.value
+    if (!acme.email) {
+      await acme.saveEmail(request.email)
+      settings.email = acme.email
     }
-    if (request.ca !== cas[0]!.value) await saveEAB(request.ca, request.caURL, request.kid, request.hmac)
+    if (request.ca !== defaultCA) await saveEAB(request.ca, request.caURL, request.kid, request.hmac)
     // Connector keeps the credentials it has when none are entered
     const texts = fields.data.value?.filter(field => field.type === 'string') ?? []
     if (request.dns && texts.some(field => String(credentials.value[field.key]).trim())) {
@@ -173,7 +164,7 @@ async function obtain() {
     await api.post('/api/acme/obtainCert', {
       domains: domains.join(','),
       filename,
-      email: savedEmail.value,
+      email: acme.email,
       ca: request.ca,
       caURL: custom ? request.caURL.trim() : '',
       skipTLS: custom && request.skipTLS,
@@ -206,7 +197,7 @@ async function obtain() {
 
   <Columns aside>
     <SectionCard title="Automatic renewal" description="Checked every day. Certificates are renewed before they expire.">
-      <SwitchField v-model="settings.enabled" label="Renew certificates automatically" :description="savedEmail || !loaded ? undefined : 'Save your email first'" :disabled="!settings.enabled && !savedEmail" @update:model-value="setAutoRenew" />
+      <SwitchField v-model="settings.enabled" label="Renew certificates automatically" :description="acme.email || !loaded ? undefined : 'Save your email first'" :disabled="!settings.enabled && !acme.email" @update:model-value="setAutoRenew" />
       <SwitchField v-model="renewAll" label="All certificates" :description="renewAll ? 'Turn off to choose which ones to renew' : 'Select the certificates to renew below'" />
       <Notice v-if="renewAll && filesError" kind="error">{{ filesError }}</Notice>
       <DataTable v-if="!renewAll" :columns="['Renew', 'Certificate', 'Domains', 'Status']" :rows="files" :error="filesError" :row-key="row => row.file" empty="No certificate yet">
@@ -232,7 +223,7 @@ async function obtain() {
         <TextField v-model="settings.url" label="ACME server URL" placeholder="https://example.com/acme/directory" />
         <SwitchField v-model="settings.skipTLS" label="Ignore certificate errors of the server" description="Not recommended" />
       </template>
-      <div v-if="settings.ca !== cas[0]!.value" class="grid gap-5 @sm:grid-cols-2">
+      <div v-if="settings.ca !== defaultCA" class="grid gap-5 @sm:grid-cols-2">
         <TextField v-model="settings.kid" label="EAB key ID" autocomplete="off" description="Leave empty to keep the stored one" />
         <TextField v-model="settings.hmac" label="EAB HMAC key" type="password" autocomplete="new-password" description="Leave empty to keep the stored one" />
       </div>
@@ -245,13 +236,13 @@ async function obtain() {
   <FormDialog v-model:open="requestOpen" wide title="Get certificate" description="The authority checks that the domains lead to this server, over port 80 and 443 or with a DNS record. This can take a few minutes." action="Get certificate" :submit="obtain">
     <TextField v-model="request.domains" label="Domains" required placeholder="app.example.com, www.example.com" description="Separate several domains with commas" />
     <TextField v-if="severalDomains" v-model="request.filename" label="Matching rule" :placeholder="detectedName || 'example.com'" description="Name of the certificate, usually the part that all domains share. Found automatically if empty." />
-    <TextField v-if="!savedEmail" v-model="request.email" type="email" required label="Email" placeholder="webmaster@example.com" description="The authority needs it. It is stored for later requests." />
+    <TextField v-if="!acme.email" v-model="request.email" type="email" required label="Email" placeholder="webmaster@example.com" description="The authority needs it. It is stored for later requests." />
     <SelectField v-model="request.ca" label="Certificate authority" :options="cas" />
     <template v-if="request.ca === 'custom'">
       <TextField v-model="request.caURL" label="ACME server URL" placeholder="https://example.com/acme/directory" />
       <SwitchField v-model="request.skipTLS" label="Ignore certificate errors of the server" description="Not recommended" />
     </template>
-    <div v-if="request.ca !== cas[0]!.value" class="grid gap-5 @sm:grid-cols-2">
+    <div v-if="request.ca !== defaultCA" class="grid gap-5 @sm:grid-cols-2">
       <TextField v-model="request.kid" label="EAB key ID" autocomplete="off" description="Leave empty to keep the stored one" />
       <TextField v-model="request.hmac" label="EAB HMAC key" type="password" autocomplete="new-password" description="Leave empty to keep the stored one" />
     </div>

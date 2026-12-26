@@ -14,6 +14,7 @@ import { run } from '@/lib/action'
 import { api, withQuery } from '@/lib/api'
 import { formatDuration } from '@/lib/format'
 import { SOURCE_URL } from '@/lib/source'
+import { useSystemStore } from '@/stores/system'
 
 interface GeoStatus {
   usingExternalDB: boolean
@@ -25,14 +26,15 @@ interface GeoStatus {
   autoUpdateEnabled: boolean
   nextUpdateTime: number
 }
-const { data: info } = useResource(() => api.get<{ Version: string, NodeUUID: string, Development: boolean, BootTime: number, EnableSshLoopback: boolean }>('/api/info/x'))
+const system = useSystemStore()
+system.load()
 const time = (unix: number) => unix > 0 ? new Date(unix * 1000).toLocaleString() : 'Never'
-const infoRows = computed(() => info.value && [
-  ['Host UUID', info.value.NodeUUID],
-  ['Version', info.value.Version],
-  ['Build', info.value.Development ? 'Development' : 'Release'],
-  ['Running since', `${time(info.value.BootTime)} (${formatDuration(Date.now() / 1000 - info.value.BootTime)})`],
-  ['SSH to this server', info.value.EnableSshLoopback ? 'Allowed' : 'Not allowed'],
+const infoRows = computed(() => system.info && [
+  ['Host UUID', system.info.NodeUUID],
+  ['Version', system.info.Version],
+  ['Build', system.info.Development ? 'Development' : 'Release'],
+  ['Running since', `${time(system.info.BootTime)} (${formatDuration(Date.now() / 1000 - system.info.BootTime)})`],
+  ['SSH to this server', system.info.EnableSshLoopback ? 'Allowed' : 'Not allowed'],
 ])
 
 const { data: geo, error: geoError, reload: reloadGeo } = useResource(() => api.get<GeoStatus>('/api/geodb/updateStatus'))

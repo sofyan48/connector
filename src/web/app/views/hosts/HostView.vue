@@ -17,13 +17,12 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { confirm } from '@/composables/useConfirm'
-import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
-import { api } from '@/lib/api'
 import type { HostForm } from '@/lib/proxy'
-import { hostPath, listHosts, saveHostForm, toHostForm } from '@/lib/proxy'
+import { hostPath, saveHostForm, toHostForm } from '@/lib/proxy'
+import { useHostsStore } from '@/stores/hosts'
 
-const props = defineProps<{ name: string, tab: string }>()
+const props = defineProps<{ name: string, tab?: string }>()
 const router = useRouter()
 const tabs = [
   { value: 'general', label: 'General' },
@@ -35,10 +34,12 @@ const tabs = [
   { value: 'websocket', label: 'WebSocket' },
 ]
 
-const { data: hosts, error, reload } = useResource(listHosts)
-const host = computed(() => hosts.value?.find(h => h.RootOrMatchingDomain === props.name))
-const allTags = computed(() => [...new Set(hosts.value?.flatMap(h => h.Tags ?? []))].sort())
-watch(() => props.name, reload)
+const hosts = useHostsStore()
+// The tabs fill in their forms once, so they wait for the current state instead of what another page loaded before
+const ready = ref(false)
+const host = computed(() => ready.value ? hosts.find(props.name) : undefined)
+hosts.load().then(() => ready.value = true)
+watch(() => props.name, hosts.load)
 
 const form = ref<HostForm>()
 const saved = ref('')
@@ -56,16 +57,16 @@ async function save() {
   if (!host.value || !form.value) return
   if (!await run(() => saveHostForm(host.value!, form.value!), 'Host updated')) return
   saved.value = JSON.stringify(form.value)
-  await reload()
+  await hosts.load()
 }
 async function toggle() {
   const enable = host.value!.Disabled
-  await run(() => api.post('/api/proxy/toggle', { ep: props.name, enable }), enable ? 'Host enabled' : 'Host disabled')
-  await reload()
+  await run(() => hosts.setEnabled(props.name, enable), enable ? 'Host enabled' : 'Host disabled')
+  await hosts.load()
 }
 async function remove() {
   if (!await confirm({ title: `Delete ${props.name}?`, description: 'The host and all its settings are removed. This cannot be undone.', action: 'Delete host' })) return
-  if (await run(() => api.post('/api/proxy/del', { ep: props.name }), 'Host deleted')) router.push('/hosts')
+  if (await run(() => hosts.remove(props.name), 'Host deleted')) router.push('/hosts')
 }
 </script>
 
@@ -88,8 +89,8 @@ async function remove() {
     </template>
   </PageHeader>
 
-  <Notice v-if="error" kind="error">{{ error }}</Notice>
-  <Notice v-else-if="hosts && !host">There is no host with this name.</Notice>
+  <Notice v-if="hosts.error" kind="error">{{ hosts.error }}</Notice>
+  <Notice v-else-if="ready && !host">There is no host with this name.</Notice>
   <Skeleton v-else-if="!host || !form" class="h-64" />
   <Tabs v-else :key="name" :model-value="tab || 'general'" @update:model-value="value => router.replace(hostPath(name, String(value)))">
     <div class="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
@@ -98,19 +99,19 @@ async function remove() {
       </TabsList>
     </div>
     <TabsContent value="general" class="flex flex-col gap-5">
-      <HostGeneral v-model:form="form" :host="host" :all-tags="allTags" @changed="reload" @renamed="value => router.replace(hostPath(value))" />
+      <HostGeneral v-model:form="form" :host="host" @changed="hosts.load" @renamed="value => router.replace(hostPath(value))" />
     </TabsContent>
     <TabsContent value="upstreams" class="flex flex-col gap-5">
-      <HostUpstreams v-model:form="form" :host="host" @changed="reload" />
+      <HostUpstreams v-model:form="form" :host="host" @changed="hosts.load" />
     </TabsContent>
     <TabsContent value="paths" class="flex flex-col gap-5">
-      <VdirEditor :host="name" @changed="reload" />
+      <VdirEditor :host="name" @changed="hosts.load" />
     </TabsContent>
     <TabsContent value="security" class="flex flex-col gap-5">
-      <HostSecurity v-model:form="form" :host="host" @changed="reload" />
+      <HostSecurity v-model:form="form" :host="host" @changed="hosts.load" />
     </TabsContent>
     <TabsContent value="tls" class="flex flex-col gap-5">
-      <HostTls :host="host" @changed="reload" />
+      <HostTls :host="host" @changed="hosts.load" />
     </TabsContent>
     <TabsContent value="headers" class="flex flex-col gap-5">
       <HostHeaders :domain="name" />

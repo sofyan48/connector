@@ -20,10 +20,10 @@ platforms:
 build: web
 	go build -ldflags "$(VERSION_FLAG)" -o connector
 
-# Build the admin panel (web/app) into web/dist. Requires Node.js.
+# Build the admin panel (web/app) into web/dist. Requires Bun.
 # go build embeds that folder. Without this step, the binary has no admin panel.
 web:
-	cd web && npm ci && npm run build
+	cd web && bun install --frozen-lockfile && bun run build
 
 .PHONY: build web platforms
 

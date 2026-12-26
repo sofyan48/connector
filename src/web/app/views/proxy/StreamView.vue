@@ -19,10 +19,9 @@ import { Card, CardContent } from '@/components/ui/card'
 import { TableCell } from '@/components/ui/table'
 import { confirm } from '@/composables/useConfirm'
 import { usePagedList } from '@/composables/usePagedList'
-import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
 import { api } from '@/lib/api'
-import type { AccessRule } from '@/lib/proxy'
+import { useAccessStore } from '@/stores/access'
 
 interface StreamRule {
   UUID: string
@@ -40,7 +39,8 @@ interface StreamRule {
 
 const base = '/api/streamprox/config'
 const rules = usePagedList<StreamRule>(`${base}/list`)
-const { data: accessRules } = useResource(() => api.get<AccessRule[]>('/api/access/list'))
+const access = useAccessStore()
+access.load()
 
 const open = ref(false)
 const editing = ref<StreamRule>()
@@ -143,7 +143,7 @@ async function remove(rule: StreamRule) {
     <Notice v-if="form.proxyProtocolVersion === 1 && form.useUDP" kind="warning">
       Version 1 does not support UDP, so UDP packets are sent without the header.
     </Notice>
-    <SelectField v-model="form.accessRuleUUID" label="Access rule" :options="(accessRules ?? [{ ID: 'default', Name: 'Default' }]).map(rule => ({ value: rule.ID, label: rule.Name }))" description="Blacklist and whitelist for these connections. Default is used if the rule is removed." />
+    <SelectField v-model="form.accessRuleUUID" label="Access rule" :options="access.options" description="Blacklist and whitelist for these connections. Default is used if the rule is removed." />
     <SwitchField v-model="form.enableLogging" label="Logging" description="Log connections and errors" />
   </FormDialog>
 </template>

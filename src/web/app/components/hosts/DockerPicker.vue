@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { api, errorMessage } from '@/lib/api'
-import { listHosts } from '@/lib/proxy'
+import { useHostsStore } from '@/stores/hosts'
 
 interface Container {
   Id: string
@@ -29,14 +29,15 @@ const unexposed = useStorage('showUnexposed', false)
 const search = ref('')
 const error = ref('')
 const containers = ref<Container[]>()
-const usedTargets = ref(new Set<string>())
+const hosts = useHostsStore()
+const usedTargets = computed(() => new Set(hosts.all?.flatMap(host => (host.ActiveOrigins ?? []).map(origin => origin.OriginIpOrDomain))))
 
 watch(open, async (isOpen) => {
   if (!isOpen) return
   error.value = ''
   try {
-    const [hosts, docker] = await Promise.all([listHosts(), api.get<{ containers: Container[] | null }>('/api/docker/containers')])
-    usedTargets.value = new Set(hosts.flatMap(host => (host.ActiveOrigins ?? []).map(origin => origin.OriginIpOrDomain)))
+    const [docker] = await Promise.all([api.get<{ containers: Container[] | null }>('/api/docker/containers'), hosts.loadHosts()])
+    if (hosts.error) throw new Error(hosts.error)
     containers.value = docker.containers ?? []
   }
   catch (e) {

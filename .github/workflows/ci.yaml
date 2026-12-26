@@ -57,12 +57,21 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
 
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: src/web/package.json
+
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
         working-directory: src/web
 
       - name: Check types and build
-        run: npm run build
+        run: bun run build
+        working-directory: src/web
+
+      - name: Run tests
+        run: bun run test
         working-directory: src/web
 
   check-example-plugins:

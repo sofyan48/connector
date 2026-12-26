@@ -2,7 +2,7 @@ module github.com/sofyan48/connector
 
 go 1.26.10
 
-// Some npm packages contain Go files
+// Some packages of the admin panel contain Go files
 ignore ./web/node_modules
 
 require (

@@ -21,6 +21,9 @@ export interface PluginSpec {
 }
 export interface Plugin { RootDir: string, Spec: PluginSpec, Enabled: boolean, AssignedPort: number, SupportHotRebuild: boolean }
 
+/** Starting and building can take a while */
+export const pluginTimeout = 5 * 60_000
+
 export const pluginIcon = (id: string) => `/api/plugins/icon?plugin_id=${encodeURIComponent(id)}`
 export const pluginPath = (id: string) => `/plugins/${encodeURIComponent(id)}`
 export const pluginVersion = (spec: PluginSpec) => `${spec.version_major}.${spec.version_minor}.${spec.version_patch}`

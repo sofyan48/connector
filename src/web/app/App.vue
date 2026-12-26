@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { Toaster } from '@/components/ui/sonner'
-import { isDark } from '@/composables/useTheme'
+import { useThemeStore } from '@/stores/theme'
+
+const theme = useThemeStore()
 </script>
 
 <template>
   <RouterView />
-  <Toaster :theme="isDark ? 'dark' : 'light'" />
+  <Toaster :theme="theme.isDark ? 'dark' : 'light'" />
 </template>

@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { setUnauthorizedHandler } from '@/lib/api'
-import { checkSession, session } from '@/lib/session'
+import { useSessionStore } from '@/stores/session'
 
 // Hash routes, as Connector only serves files that exist
 export const router = createRouter({
@@ -63,7 +63,7 @@ export const router = createRouter({
 
 router.beforeEach(async (to) => {
   // An unreachable server counts as logged out, the login page shows what is wrong
-  const loggedIn = await checkSession().catch(() => false)
+  const loggedIn = await useSessionStore().check().catch(() => false)
   if (to.meta.public) return loggedIn ? '/' : true
   return loggedIn || { name: 'login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
 })
@@ -73,7 +73,8 @@ router.afterEach((to) => {
 })
 
 setUnauthorizedHandler(() => {
+  const session = useSessionStore()
   if (!session.authenticated) return
-  session.authenticated = false
+  session.clear()
   router.push({ name: 'login', query: { redirect: router.currentRoute.value.fullPath } })
 })

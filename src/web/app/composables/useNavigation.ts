@@ -1,17 +1,17 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { usePlugins } from '@/composables/usePlugins'
 import { mainPages, navigation } from '@/lib/navigation'
 import { pluginIcon, pluginPath } from '@/lib/plugins'
+import { usePluginsStore } from '@/stores/plugins'
 
 /** The menu with the pages of enabled plugins, and where the user is in it */
 export function useNavigation() {
   const route = useRoute()
-  const { plugins } = usePlugins()
+  const store = usePluginsStore()
 
   const groups = computed(() => navigation.map((group) => {
     if (group.title !== 'Extensions') return group
-    const pages = (plugins.value ?? []).filter(plugin => plugin.Enabled)
+    const pages = (store.plugins ?? []).filter(plugin => plugin.Enabled)
       .map(({ Spec }) => ({ title: Spec.name, icon: group.icon, image: pluginIcon(Spec.id), to: pluginPath(Spec.id) }))
     return { ...group, items: [...group.items, ...pages] }
   }))

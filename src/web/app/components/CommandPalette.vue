@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { GlobeIcon } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
-import { ref, watch } from 'vue'
+import { watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   CommandDialog,
@@ -11,14 +11,14 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-import { api } from '@/lib/api'
 import type { NavItem } from '@/lib/navigation'
 import { mainPages, navigation } from '@/lib/navigation'
 import { hostPath } from '@/lib/proxy'
+import { useHostsStore } from '@/stores/hosts'
 
 const open = defineModel<boolean>('open', { required: true })
 const router = useRouter()
-const hosts = ref<string[]>([])
+const hosts = useHostsStore()
 
 useEventListener('keydown', (event) => {
   if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
@@ -27,12 +27,8 @@ useEventListener('keydown', (event) => {
   }
 })
 
-watch(open, async (isOpen) => {
-  if (!isOpen) return
-  // The pages can still be searched when the hosts fail to load
-  const list = await api.post<{ RootOrMatchingDomain: string }[] | null>('/api/proxy/list', { type: 'host' }).catch(() => null)
-  hosts.value = (list ?? []).map(host => host.RootOrMatchingDomain)
-})
+// The pages can still be searched when the hosts fail to load
+watch(open, isOpen => isOpen && hosts.loadHosts())
 
 function go(item: NavItem) {
   open.value = false
@@ -45,8 +41,8 @@ function go(item: NavItem) {
     <CommandInput placeholder="Search pages and hosts..." />
     <CommandList>
       <CommandEmpty>Nothing found.</CommandEmpty>
-      <CommandGroup v-if="hosts.length" heading="Hosts">
-        <CommandItem v-for="host in hosts" :key="host" :value="`host:${host}`" @select="go({ title: host, icon: GlobeIcon, to: hostPath(host) })">
+      <CommandGroup v-if="hosts.names.length" heading="Hosts">
+        <CommandItem v-for="host in hosts.names" :key="host" :value="`host:${host}`" @select="go({ title: host, icon: GlobeIcon, to: hostPath(host) })">
           <GlobeIcon />
           {{ host }}
         </CommandItem>

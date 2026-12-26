@@ -17,7 +17,6 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { TableCell } from '@/components/ui/table'
 import { confirm } from '@/composables/useConfirm'
-import { usePlugins } from '@/composables/usePlugins'
 import { useResource } from '@/composables/useResource'
 import { useSetting } from '@/composables/useSetting'
 import { run } from '@/lib/action'
@@ -25,29 +24,26 @@ import { api, errorMessage } from '@/lib/api'
 import { webLink } from '@/lib/network'
 import type { Plugin } from '@/lib/plugins'
 import { pluginIcon, pluginPath, pluginType, pluginVersion } from '@/lib/plugins'
+import { usePluginsStore } from '@/stores/plugins'
 
-const { plugins, error, refresh } = usePlugins()
-// Starting and building can take a while
-const timeout = 5 * 60_000
+const store = usePluginsStore()
+store.load()
 async function setEnabled(plugin: Plugin, on: boolean) {
-  await run(() => api.post(`/api/plugins/${on ? 'enable' : 'disable'}`, { plugin_id: plugin.Spec.id }, timeout), on ? 'Plugin started' : 'Plugin stopped')
-  await refresh()
+  await run(() => store.setEnabled(plugin.Spec.id, on), on ? 'Plugin started' : 'Plugin stopped')
 }
 const buildError = ref('')
 async function rebuild(plugin: Plugin) {
   try {
-    await api.post('/api/plugins/rebuild', { plugin_id: plugin.Spec.id }, timeout)
+    await store.rebuild(plugin.Spec.id)
     toast.success('Plugin rebuilt')
   }
   catch (e) {
     buildError.value = errorMessage(e)
   }
-  await refresh()
 }
 async function uninstall(plugin: Plugin) {
   if (!await confirm({ title: `Uninstall ${plugin.Spec.name}?`, description: 'The plugin and its folder are deleted. This cannot be undone.', action: 'Uninstall' })) return
-  await run(() => api.post('/api/plugins/store/uninstall', { pluginID: plugin.Spec.id }, timeout), 'Plugin uninstalled')
-  await refresh()
+  await run(() => store.uninstall(plugin.Spec.id), 'Plugin uninstalled')
 }
 
 const selected = shallowRef<Plugin>()
@@ -73,7 +69,7 @@ const saveInterval = () => run(async () => {
     <Button as-child><RouterLink to="/app-store">Open App Store</RouterLink></Button>
   </PageHeader>
   <SectionCard title="Installed plugins">
-    <DataTable :columns="['Plugin', 'Type', 'Status', '']" :rows="plugins === undefined ? undefined : plugins ?? []" :error="error" :row-key="row => row.Spec.id" empty="No plugin installed. Install one from the App Store, or place it in the plugins folder.">
+    <DataTable :columns="['Plugin', 'Type', 'Status', '']" :rows="store.plugins" :error="store.error" :row-key="row => row.Spec.id" empty="No plugin installed. Install one from the App Store, or place it in the plugins folder.">
       <template #default="{ row }">
         <TableCell class="min-w-56 whitespace-normal">
           <div class="flex items-start gap-3">

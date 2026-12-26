@@ -23,8 +23,8 @@ make build
 Start Connector (for example with `air` in the root of the repository), then run in this folder:
 
 ```bash
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 Open http://localhost:5173. Requests to the API go to http://localhost:8000, set
@@ -35,4 +35,23 @@ Open http://localhost:5173. Requests to the API go to http://localhost:8000, set
 1. Add a view in `app/views` and a route in `app/router.ts`.
 2. In `app/lib/navigation.ts`, add an entry with its icon and route to a group of the side menu.
 
-Use the components in `app/components/ui`, add more with `npx shadcn-vue@latest add <name>`.
+Use the components in `app/components/ui`, add more with `bunx shadcn-vue@latest add <name>`.
+
+## State
+
+| What | Where |
+| --- | --- |
+| Data and settings that several pages use, such as hosts, access rules and the login | A Pinia store in `app/stores` |
+| Data of one page | In that page, with `useResource`, `usePagedList` or `usePolling` |
+| Forms, open dialogs, search fields | `ref` and `reactive` in the component |
+
+Rules for a store:
+
+- One store per subject, named `use<Subject>Store`.
+- Data of Connector comes from `sharedResource`. It is loaded when a page calls `load()`, keeps the old data
+  while loading, and is forgotten on logout.
+- Requests that change the data are actions of the store and load it again. The hosts store is the
+  exception, its pages load their own list. Actions throw when they fail, the page shows the result with `run()`.
+- Do not destructure state from a store, as it would no longer update. Use `store.name`, or `storeToRefs`.
+
+Test stores in `tests/` with `bun run test`.

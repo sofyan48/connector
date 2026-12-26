@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleCheckIcon, FileWarningIcon, PlayIcon, PlusIcon, ServerOffIcon, SquareIcon } from '@lucide/vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import IconTile from '@/components/common/IconTile.vue'
 import InkPanel from '@/components/common/InkPanel.vue'
@@ -30,8 +30,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { useNetworkStream } from '@/composables/useNetworkStream'
 import { usePolling } from '@/composables/usePolling'
-import { api, errorMessage } from '@/lib/api'
+import { useRefresh } from '@/composables/useRefresh'
+import { errorMessage } from '@/lib/api'
 import { countryName, formatBytes, formatCount, formatDuration, formatTrend } from '@/lib/format'
+import { useIngressStore } from '@/stores/ingress'
+import { useUptimeStore } from '@/stores/uptime'
 
 interface Overview {
   SystemUptime: number
@@ -65,36 +68,32 @@ interface Summary {
   RequestMethods: Record<string, number> | null
 }
 interface Certificate { Domain: string, RemainingDays: number }
-interface UptimeRecord { Name: string, Online: boolean }
 
-const status = usePolling<{ Running: boolean, Option: { Port: number } }>('/api/proxy/status', 10_000)
+const ingress = useIngressStore()
+const uptime = useUptimeStore()
+useRefresh(ingress.loadStatus, 10_000)
+useRefresh(uptime.load, 60_000)
 const overview = usePolling<Overview>('/api/stats/overview', 10_000)
 const system = usePolling<SystemUsage>('/api/stats/system', 10_000)
 const countries = usePolling<Record<string, number> | null>('/api/stats/countries', 60_000)
 const summary = usePolling<Summary>('/api/stats/summary', 60_000)
 const certificates = usePolling<Certificate[] | null>('/api/cert/list?date=true', 60_000)
-const uptime = usePolling<Record<string, UptimeRecord[] | null> | null>('/api/utm/list', 60_000)
 const samples = useNetworkStream()
 
-const running = computed(() => status.data.value?.Running)
-
 // Stopping the proxy would cut off this page if it is served through it
-const loopback = ref(false)
-onMounted(async () => {
-  loopback.value = await api.get<boolean>('/api/proxy/requestIsProxied').catch(() => false)
-})
+ingress.loadProxied()
 
 const switching = ref(false)
 async function setRunning(enable: boolean) {
   switching.value = true
   try {
-    await api.post('/api/proxy/enable', { enable })
+    await ingress.setRunning(enable)
     toast.success(enable ? 'Proxy started' : 'Proxy stopped')
   }
   catch (e) {
     toast.error(errorMessage(e))
   }
-  await Promise.all([status.refresh(), overview.refresh()])
+  await overview.refresh()
   switching.value = false
 }
 
@@ -174,7 +173,7 @@ const certs = computed(() => {
 })
 
 const attention = computed(() => {
-  const offline = Object.values(uptime.data.value ?? {})
+  const offline = Object.values(uptime.records ?? {})
     .map(records => records?.at(-1))
     .filter(record => record && !record.Online)
   return [
@@ -183,21 +182,21 @@ const attention = computed(() => {
     ...certs.value.expiring.map(cert => ({ icon: FileWarningIcon, tone: 'warning' as const, title: cert.Domain, text: `Certificate expires in ${cert.RemainingDays} day${cert.RemainingDays === 1 ? '' : 's'}`, to: '/certificates' })),
   ]
 })
-const attentionUnknown = computed(() => uptime.error.value || certificates.error.value)
+const attentionUnknown = computed(() => uptime.error || certificates.error.value)
 </script>
 
 <template>
   <PageHeader title="Dashboard">
     <template #badge>
-      <StatusBadge v-if="running" variant="success">Online on port {{ status.data.value?.Option.Port }}</StatusBadge>
-      <StatusBadge v-else-if="running === false" variant="destructive">Offline</StatusBadge>
+      <StatusBadge v-if="ingress.running" variant="success">Online on port {{ ingress.port }}</StatusBadge>
+      <StatusBadge v-else-if="ingress.running === false" variant="destructive">Offline</StatusBadge>
     </template>
-    <Button v-if="running === false" :disabled="switching" @click="setRunning(true)">
+    <Button v-if="ingress.running === false" :disabled="switching" @click="setRunning(true)">
       <Spinner v-if="switching" data-icon="inline-start" />
       <PlayIcon v-else data-icon="inline-start" />
       Start proxy
     </Button>
-    <AlertDialog v-else-if="running && !loopback">
+    <AlertDialog v-else-if="ingress.running && !ingress.proxied">
       <AlertDialogTrigger as-child>
         <Button variant="outline" :disabled="switching">
           <Spinner v-if="switching" data-icon="inline-start" />
@@ -225,8 +224,8 @@ const attentionUnknown = computed(() => uptime.error.value || certificates.error
     </Button>
   </PageHeader>
 
-  <Notice v-if="status.error.value" kind="error" title="The status could not be loaded">{{ status.error.value }}. Trying again every few seconds.</Notice>
-  <Notice v-if="loopback" title="This panel is served through the proxy">To stop the proxy, first remove the proxy rule of this panel and open it by its IP address.</Notice>
+  <Notice v-if="ingress.error" kind="error" title="The status could not be loaded">{{ ingress.error }}. Trying again every few seconds.</Notice>
+  <Notice v-if="ingress.proxied" title="This panel is served through the proxy">To stop the proxy, first remove the proxy rule of this panel and open it by its IP address.</Notice>
 
   <InkPanel aria-label="Today">
     <div class="grid gap-x-10 gap-y-6 @4xl:grid-cols-[minmax(0,3fr)_minmax(15rem,1fr)]">

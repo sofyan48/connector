@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
-// The Connector instance that `npm run dev` talks to
+// The Connector instance that `bun run dev` talks to
 const backend = process.env.CONNECTOR_URL ?? 'http://localhost:8000'
 
 export default defineConfig({

@@ -21,25 +21,24 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TableCell } from '@/components/ui/table'
 import { confirm } from '@/composables/useConfirm'
-import { usePlugins } from '@/composables/usePlugins'
 import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
 import { api } from '@/lib/api'
 import { webLink } from '@/lib/network'
 import type { PluginSpec } from '@/lib/plugins'
-import { pluginType, pluginVersion } from '@/lib/plugins'
+import { pluginTimeout as timeout, pluginType, pluginVersion } from '@/lib/plugins'
+import { usePluginsStore } from '@/stores/plugins'
 
 interface StoreApp { IconPath: string, PluginIntroSpect: PluginSpec, DownloadURLs: Record<string, string> | null, Source: string }
 interface Source { url: string, official: boolean }
 interface Update { pluginID: string, installedVersion: string, latestVersion: string, updateAvailable: boolean }
 
-const timeout = 5 * 60_000
 const listView = useStorage('connector_app_store_list', false)
-const { plugins, refresh } = usePlugins()
+const store = usePluginsStore()
 const { data: apps, error, reload: reloadApps } = useResource(async () => await api.get<StoreApp[] | null>('/api/plugins/store/list', {}, timeout) ?? [])
 const { data: updates, reload: reloadUpdates } = useResource(async () => new Map((await api.get<Update[] | null>('/api/plugins/store/checkUpdates', {}, timeout) ?? []).filter(update => update.updateAvailable).map(update => [update.pluginID, update])))
 const { data: sources, error: sourcesError, reload: reloadSources } = useResource(async () => await api.get<Source[] | null>('/api/plugins/store/sources') ?? [])
-const reloadAll = () => Promise.all([refresh(), reloadApps(), reloadUpdates(), reloadSources()])
+const reloadAll = () => Promise.all([reloadApps(), reloadUpdates(), reloadSources()])
 
 // The store has no categories, so they come from the words an app describes itself with
 const keywords: [string, RegExp][] = [
@@ -78,7 +77,7 @@ const statusFilter = ref('')
 const order = ref('name')
 const categories = computed(() => [...new Set(apps.value?.map(category))].sort())
 const platforms = computed(() => [...new Set(apps.value?.flatMap(app => Object.keys(app.DownloadURLs ?? {})))].sort())
-const isInstalled = (id: string) => plugins.value?.some(plugin => plugin.Spec.id === id)
+const isInstalled = (id: string) => !!store.find(id)
 const visible = computed(() => {
   const text = search.value.trim().toLowerCase()
   const newest = new Map<string, StoreApp>()
@@ -115,12 +114,12 @@ async function resync() {
 }
 async function install({ PluginIntroSpect: spec, Source }: StoreApp) {
   if (!await confirm({ title: `Install ${spec.name}?`, description: `Apps run as programs on this server, so only install ones you trust. This one is by ${spec.author}, from ${Source}.`, action: 'Install', destructive: false })) return
-  if (await run(() => api.post('/api/plugins/store/install', { pluginID: spec.id }, timeout), 'App installed')) await reloadAll()
+  if (await run(() => store.install(spec.id), 'App installed')) await reloadAll()
 }
 async function update({ PluginIntroSpect: spec }: StoreApp) {
   const info = updates.value!.get(spec.id)!
   if (!await confirm({ title: `Update ${spec.name}?`, description: `From version ${info.installedVersion} to ${info.latestVersion}.`, action: 'Update', destructive: false })) return
-  if (await run(() => api.post('/api/plugins/store/update', { pluginID: spec.id }, timeout), 'App updated')) await reloadAll()
+  if (await run(() => store.update(spec.id), 'App updated')) await reloadAll()
 }
 const selected = shallowRef<StoreApp>()
 const detailsOpen = ref(false)
@@ -142,7 +141,7 @@ async function removeSource(source: Source) {
 </script>
 
 <template>
-  <PageHeader title="App Store" :description="apps ? `${apps.length} apps, ${plugins?.length ?? 0} installed, ${updates?.size ?? 0} with an update` : 'Plugins that you can install'">
+  <PageHeader title="App Store" :description="apps ? `${apps.length} apps, ${store.plugins?.length ?? 0} installed, ${updates?.size ?? 0} with an update` : 'Plugins that you can install'">
     <IconButton :icon="listView ? LayoutGridIcon : ListIcon" :label="listView ? 'Show as cards' : 'Show as list'" @click="listView = !listView" />
     <ActionButton variant="outline" :action="resync">Update app list</ActionButton>
   </PageHeader>

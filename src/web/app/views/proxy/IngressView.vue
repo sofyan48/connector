@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CloudIcon, GlobeIcon, LogInIcon } from '@lucide/vue'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import FlowStrip from '@/components/common/FlowStrip.vue'
@@ -18,31 +18,27 @@ import { useResource } from '@/composables/useResource'
 import { useSetting } from '@/composables/useSetting'
 import { run } from '@/lib/action'
 import { api } from '@/lib/api'
+import { useIngressStore } from '@/stores/ingress'
 
+const ingress = useIngressStore()
+ingress.load()
 // Cutting off the proxy would cut off this panel as well when it is opened through the proxy
-const { data: proxied } = useResource(() => api.get<boolean>('/api/proxy/requestIsProxied'))
+ingress.loadProxied()
 
 const port = ref<number | string>('')
-const savedPort = ref(0)
-const { error, reload: reloadPort } = useResource(async () => {
-  savedPort.value = (await api.get<{ Option: { Port: number } }>('/api/proxy/status')).Option.Port
-  port.value = savedPort.value
-  return true
-})
+watch(() => ingress.port, saved => port.value = saved ?? '', { immediate: true })
 async function savePort() {
   await run(async () => {
     const value = Number(port.value)
     if (!Number.isInteger(value) || value < 1 || value > 65535) throw new Error('Enter a port from 1 to 65535')
-    await api.post('/api/proxy/setIncoming', { incoming: value })
-    await reloadPort()
+    await ingress.setPort(value)
   }, 'Listening port updated')
 }
 
-const tls = useSetting('/api/cert/tls', 'set', false)
 async function setTls(enable?: boolean) {
-  if (!await tls.set(!!enable)) return
+  if (!await run(() => ingress.setTls(!!enable), 'Setting updated')) return
   const [from, to] = enable ? [80, 443] : [443, 80]
-  if (savedPort.value !== from) return
+  if (ingress.port !== from) return
   if (await confirm({ title: `Change the listening port to ${to}?`, description: `Browsers use port ${to} for ${enable ? 'HTTPS' : 'HTTP'} unless the address says otherwise.`, action: 'Change port', destructive: false })) {
     port.value = to
     await savePort()
@@ -99,20 +95,20 @@ async function saveTimeouts() {
 const { data: listeners, error: listenersError } = usePolling<{ address: string, domains: string[] | null }[] | null>('/api/proxy/listeningPorts/list', 10_000)
 
 const flow = computed(() => [
-  { icon: CloudIcon, title: 'Internet', note: tls.value.value ? port80.value?.config ? 'HTTP and HTTPS' : 'HTTPS' : 'HTTP' },
-  { icon: LogInIcon, title: 'Listening port', note: `${savedPort.value || '–'}${tls.value.value ? ', TLS' : ''}`, active: true },
+  { icon: CloudIcon, title: 'Internet', note: ingress.tls ? port80.value?.config ? 'HTTP and HTTPS' : 'HTTPS' : 'HTTP' },
+  { icon: LogInIcon, title: 'Listening port', note: `${ingress.port || '–'}${ingress.tls ? ', TLS' : ''}`, active: true },
   { icon: GlobeIcon, title: 'Your hosts', note: 'matched by domain' },
 ])
 const flowLabel = computed(() => {
-  if (!tls.value.value || !port80.value?.config) return `Visitors connect to port ${savedPort.value || '–'}`
-  return redirect.value ? `Port 80 redirects to HTTPS on port ${savedPort.value}` : `Port 80 also serves plain HTTP, port ${savedPort.value} serves HTTPS`
+  if (!ingress.tls || !port80.value?.config) return `Visitors connect to port ${ingress.port || '–'}`
+  return redirect.value ? `Port 80 redirects to HTTPS on port ${ingress.port}` : `Port 80 also serves plain HTTP, port ${ingress.port} serves HTTPS`
 })
 </script>
 
 <template>
   <PageHeader title="Ingress" description="How the reverse proxy accepts connections." />
-  <Notice v-if="error" kind="error">{{ error }}</Notice>
-  <Notice v-if="proxied" kind="warning" title="This panel is opened through the proxy">
+  <Notice v-if="ingress.error" kind="error">{{ ingress.error }}</Notice>
+  <Notice v-if="ingress.proxied" kind="warning" title="This panel is opened through the proxy">
     Some settings are disabled, so that you do not lose access to this panel by accident.
   </Notice>
 
@@ -120,17 +116,17 @@ const flowLabel = computed(() => {
 
   <div class="grid gap-5 *:min-w-0 lg:grid-cols-2 2xl:grid-cols-3">
     <SectionCard title="Listening port">
-      <TextField v-model="port" type="number" min="1" max="65535" label="Port" class="max-w-40 font-mono" :disabled="proxied" />
-      <SwitchField :model-value="tls.value.value" label="Use TLS (HTTPS)" description="Serve the hosts over HTTPS" :disabled="proxied" @update:model-value="setTls" />
-      <template v-if="tls.value.value">
-        <SwitchField :model-value="port80?.config" label="HTTP server on port 80" description="Also accept plain HTTP requests" :disabled="proxied" @update:model-value="setPort80" />
+      <TextField v-model="port" type="number" min="1" max="65535" label="Port" class="max-w-40 font-mono" :disabled="ingress.proxied" />
+      <SwitchField :model-value="!!ingress.tls" label="Use TLS (HTTPS)" description="Serve the hosts over HTTPS" :disabled="ingress.proxied" @update:model-value="setTls" />
+      <template v-if="ingress.tls">
+        <SwitchField :model-value="port80?.config" label="HTTP server on port 80" description="Also accept plain HTTP requests" :disabled="ingress.proxied" @update:model-value="setPort80" />
         <Notice v-if="port80?.config && !port80.runtime" kind="warning">
           Port 80 is used by another program, so the HTTP server may not work.
         </Notice>
-        <SwitchField v-model="redirect" :disabled="proxied || !port80?.config" label="Redirect HTTP to HTTPS" description="Needs the HTTP server on port 80" />
+        <SwitchField v-model="redirect" :disabled="ingress.proxied || !port80?.config" label="Redirect HTTP to HTTPS" description="Needs the HTTP server on port 80" />
       </template>
       <template #footer>
-        <ActionButton :disabled="proxied || Number(port) === savedPort" :action="savePort">Apply port</ActionButton>
+        <ActionButton :disabled="ingress.proxied || Number(port) === ingress.port" :action="savePort">Apply port</ActionButton>
       </template>
     </SectionCard>
 
@@ -146,8 +142,8 @@ const flowLabel = computed(() => {
     </SectionCard>
 
     <SectionCard title="Protocols" class="lg:max-2xl:col-span-2" description="PROXY protocol and HTTP/3 cannot be used together. Enabling one turns off the other.">
-      <SwitchField :model-value="proxyProtocol" label="PROXY protocol" description="Accept v1 and v2 headers on the TLS listener" :disabled="proxied" @update:model-value="on => setProtocol(() => api.get('/api/proxy/proxyProtocol', { enable: !!on }))" />
-      <SwitchField :model-value="quic" label="HTTP/3 (QUIC)" description="Serve HTTP/3 over UDP on the same port" :disabled="proxied" @update:model-value="on => setProtocol(() => api.post('/api/proxy/quic', { enable: !!on }))" />
+      <SwitchField :model-value="proxyProtocol" label="PROXY protocol" description="Accept v1 and v2 headers on the TLS listener" :disabled="ingress.proxied" @update:model-value="on => setProtocol(() => api.get('/api/proxy/proxyProtocol', { enable: !!on }))" />
+      <SwitchField :model-value="quic" label="HTTP/3 (QUIC)" description="Serve HTTP/3 over UDP on the same port" :disabled="ingress.proxied" @update:model-value="on => setProtocol(() => api.post('/api/proxy/quic', { enable: !!on }))" />
       <SwitchField :model-value="development" label="Development mode" description="Tell browsers not to cache anything. Turn off in production." @update:model-value="on => setProtocol(() => api.get('/api/proxy/developmentMode', { enable: !!on }))" />
     </SectionCard>
   </div>
@@ -159,7 +155,7 @@ const flowLabel = computed(() => {
       <TextField v-model="timeouts.idleTimeout" type="number" min="0" label="Idle" description="How long an unused keep-alive connection stays open" />
     </div>
     <template #footer>
-      <ActionButton :disabled="proxied" :action="saveTimeouts">Save timeouts</ActionButton>
+      <ActionButton :disabled="ingress.proxied" :action="saveTimeouts">Save timeouts</ActionButton>
     </template>
   </SectionCard>
 

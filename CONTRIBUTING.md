@@ -7,7 +7,7 @@ separate Go modules. Documentation lives in `docs/`.
 
 - Go (stable; see `src/go.mod` for the minimum version)
 - [golangci-lint](https://golangci-lint.run/usage/install/) v2
-- Node.js with `npx` (only if you touch HTML/CSS/JS under `src/`)
+- [Bun](https://bun.sh) (only if you touch HTML/CSS/JS under `src/`)
 
 ## What CI checks
 
@@ -23,7 +23,8 @@ to `main`, and manually via `workflow_dispatch`. All `run` steps default to the
 | | `golangci-lint` via `golangci-lint-action@v9` (config: `src/.golangci.yml`) |
 | | `golangci-lint fmt --diff` (format check for go code) |
 | | `go test ./...` |
-| `formatcheck` | `npx prettier --check "**/*.{html,js,css}"` in `src/` |
+| `build-web` | `bun install --frozen-lockfile`, `bun run build` and `bun run test` in `src/web/` |
+| `formatcheck` | `bunx prettier --check "**/*.{html,js,css}"` in `src/` |
 | `security` | `govulncheck ./...` in `src/` |
 | `check-example-plugins` | `go mod verify` + `go mod tidy` in `src/` |
 | | `bash build_all.sh && git diff --exit-code -- .` in `example/plugins/` |
@@ -55,7 +56,15 @@ golangci-lint run
 golangci-lint fmt --diff
 go test ./...
 govulncheck ./...     # go install golang.org/x/vuln/cmd/govulncheck@latest
-npx prettier --check "**/*.{html,js,css}"
+bunx prettier --check "**/*.{html,js,css}"
+```
+
+Admin panel, from `src/web/`:
+
+```sh
+bun install --frozen-lockfile
+bun run build         # also checks the types
+bun run test
 ```
 
 Example plugin check (required when touching plugin APIs or `example/plugins/`):

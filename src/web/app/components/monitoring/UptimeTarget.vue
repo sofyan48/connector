@@ -1,23 +1,9 @@
-<script lang="ts">
-export interface UptimeRecord {
-  /** Unix time in seconds */
-  Timestamp: number
-  ID: string
-  Name: string
-  URL: string
-  Protocol: string
-  Online: boolean
-  StatusCode: number
-  /** Milliseconds */
-  Latency: number
-}
-</script>
-
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import { statusLabel } from '@/lib/stats'
+import type { UptimeRecord } from '@/stores/uptime'
 
 const props = defineProps<{ records: UptimeRecord[] }>()
 const latest = computed(() => props.records.at(-1)!)

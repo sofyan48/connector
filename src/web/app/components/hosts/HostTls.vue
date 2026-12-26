@@ -12,10 +12,11 @@ import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet 
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { TableCell } from '@/components/ui/table'
 import { useResource } from '@/composables/useResource'
-import { requestCertificate } from '@/lib/acme'
 import { run } from '@/lib/action'
 import { api, withQuery } from '@/lib/api'
 import type { ProxyHost } from '@/lib/proxy'
+import { useAcmeStore } from '@/stores/acme'
+import { useClientCAsStore } from '@/stores/clientCAs'
 
 const props = defineProps<{ host: ProxyHost }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -25,7 +26,9 @@ const wildcard = computed(() => domains.value.some(domain => domain.includes('*'
 
 const { data: resolved, error, reload } = useResource(() => api.get<{ domain_key_pair: Record<string, string> }>('/api/cert/resolve', { domain: name }))
 const { data: certificates, reload: reloadCertificates } = useResource(async () => await api.get<string[] | null>('/api/cert/list') ?? [])
-const { data: cas } = useResource(async () => await api.get<{ Name: string, Expired: boolean }[] | null>('/api/mtls/list') ?? [])
+const acme = useAcmeStore()
+const clientCAs = useClientCAsStore()
+clientCAs.load()
 
 const options = props.host.TlsOptions
 const tls = reactive({ sni: !options?.DisableSNI, legacy: !options?.DisableLegacyCertificateMatching, auto: !!options?.EnableAutoHTTPS })
@@ -79,7 +82,7 @@ const selfSign = () => api.post(withQuery('/api/cert/selfsign', { cn: name }), {
       <SwitchField v-model="tls.legacy" label="Match by file name" description="Faster but less accurate than reading the names in the certificate" @update:model-value="saveTls" />
       <SwitchField v-model="tls.auto" label="Auto HTTPS" description="Work in progress. Requests a certificate for the domain automatically." @update:model-value="saveTls" />
       <template #footer>
-        <ActionButton :disabled="wildcard" :action="() => getCertificate(() => requestCertificate(domains), 'Certificate installed')">Get certificate</ActionButton>
+        <ActionButton :disabled="wildcard" :action="() => getCertificate(() => acme.requestCertificate(domains), 'Certificate installed')">Get certificate</ActionButton>
         <ActionButton variant="outline" :action="() => getCertificate(selfSign, 'Self-signed certificate created')">Create self-signed certificate</ActionButton>
         <p v-if="wildcard" class="text-muted-foreground text-sm">Wildcard names need a DNS challenge. Request those on the <RouterLink class="underline" to="/acme">ACME page</RouterLink>.</p>
       </template>
@@ -98,11 +101,11 @@ const selfSign = () => api.post(withQuery('/api/cert/selfsign', { cn: name }), {
       <template v-if="mtls.mode !== 'off'">
         <FieldSet>
           <FieldLegend variant="label">Trusted client CAs</FieldLegend>
-          <FieldDescription v-if="!cas?.length">
+          <FieldDescription v-if="!clientCAs.cas?.length">
             There is no client CA yet. Add one on the <RouterLink to="/mtls">mTLS page</RouterLink>.
           </FieldDescription>
           <FieldGroup class="gap-3">
-            <Field v-for="ca in cas" :key="ca.Name" orientation="horizontal">
+            <Field v-for="ca in clientCAs.cas" :key="ca.Name" orientation="horizontal">
               <Checkbox :id="`ca-${ca.Name}`" :model-value="mtls.cas.includes(ca.Name)" @update:model-value="on => mtls.cas = on ? [...mtls.cas, ca.Name] : mtls.cas.filter(c => c !== ca.Name)" />
               <FieldLabel :for="`ca-${ca.Name}`">{{ ca.Name }}{{ ca.Expired ? ' (expired)' : '' }}</FieldLabel>
             </Field>
