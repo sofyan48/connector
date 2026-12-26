@@ -59,7 +59,7 @@ services:
 |:-|:-|
 | `80` | HTTP traffic. |
 | `443` | HTTPS traffic. |
-| `443/udp` | HTTP/3 (QUIC). Only needed if HTTP/3 is enabled in Global Settings. |
+| `443/udp` | HTTP/3 (QUIC). Only needed if HTTP/3 is enabled under **Gateway > Ingress**. |
 | `8000` | Management interface. Can be changed with the `PORT` env. |
 
 ### Volumes

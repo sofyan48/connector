@@ -5,7 +5,7 @@ A general purpose HTTP reverse proxy and forwarding tool. Now written in Go!
 ### Features
 
 - Simple to use interface with detail in-system instructions
-- Reverse Proxy (HTTP/2)
+- Reverse Proxy (HTTP/2 and HTTP/3)
   - Virtual Directory
   - WebSocket Proxy (automatic, no set-up needed) 
   - Basic Auth
@@ -59,7 +59,7 @@ Use the [Docker image](docker/README.md) or build it from source.
 
 ## Build from Source
 
-Requires Go 1.23 or higher, and Node.js 22.12 or higher for the admin panel
+Requires Go 1.26.10 or higher, and Node.js 22.12 or higher for the admin panel
 
 ```bash
 git clone https://github.com/sofyan48/connector
@@ -106,6 +106,10 @@ See the [/docker](docker) folder for more details.
 
 ```
 Usage of connector:
+  -acmekeymode string
+        File mode for ACME private key files (octal) (default "0600")
+  -acmepublicmode string
+        File mode for ACME certificate and metadata files (octal) (default "0644")
   -acmetestmode
         Run ACME in test/staging mode
   -autorenew int
@@ -123,17 +127,27 @@ Usage of connector:
   -default_inbound_port int
         Default web server listening port (default 443)
   -dev
-        Use external web folder for UI development
+        Use external web/dist folder for UI development and enable verbose logging
+  -disablehttp2
+        Disable HTTP/2 on the TLS listener and serve HTTP/1.1 only
   -docker
         Run Connector in docker compatibility mode
   -earlyrenew int
         Number of days to early renew a soon expiring certificate (days) (default 30)
   -enablelog
         Enable system wide logging, set to false for writing log to STDOUT only (default true)
-  -experimental_proxy_protocol
-        Enable PROXY protocol v1/v2 support for TLS listener (experimental)
   -fastgeoip
-        Enable high speed geoip lookup, require 1GB extra memory (Not recommend for low end devices)
+        Enable high speed geoip lookup, requires 1GB extra memory. Set to false on low end devices (default true)
+  -h2_conn_buffer int
+        HTTP/2 max upload buffer per connection in bytes, min 65536 (0 = Go default)
+  -h2_max_concurrent_streams uint
+        HTTP/2 max concurrent streams per connection (0 = Go default)
+  -h2_stream_buffer int
+        HTTP/2 max upload buffer per stream in bytes, min 65536 (0 = Go default)
+  -h3_max_concurrent_streams uint
+        HTTP/3 max concurrent streams per connection (0 = quic-go default)
+  -idletimeout int
+        Proxy server idle keep-alive connection timeout in seconds (0 = disabled) (default 300)
   -log string
         Log folder path (default "./log")
   -mdns
@@ -146,10 +160,14 @@ Usage of connector:
         Plugin folder path (default "./plugins")
   -port string
         Management web interface listening port (default ":8000")
+  -readheadertimeout int
+        Proxy server read header timeout in seconds (0 = disabled) (default 30)
   -reset_ac
         Reset admin account username and password to default and exit
   -sshlb
         Allow loopback web ssh connection (DANGER)
+  -stats_max_entries int
+        Soft-cap per-dimension statistics maps at N entries; when exceeded the entries with the lowest request counts are dropped first (0 = unbounded) (default 20000)
   -tmp string
         Temporary folder path (default "./tmp")
   -update_geoip
@@ -159,7 +177,9 @@ Usage of connector:
   -version
         Show version of this server
   -webroot string
-        Static web server root folder. Only allow change in start paramters (default "./www")
+        Static web server root folder. Only allow change in start parameters (default "./www")
+  -writetimeout int
+        Proxy server write timeout in seconds (0 = disabled, recommended for long-running requests)
 ```
 
 ### External Permission Management Mode
@@ -194,7 +214,7 @@ Connector can send messages to webhooks and Telegram chats when
 - Scan Protection banned a client. The first ban is sent at once, more bans are summarized
 - there are many failed logins to the management interface, or somebody logs in from a new address
 
-Add up to 20 channels under **Services > Alerts** and select which of these alerts each one receives, e.g. upstreams for the operations team and logins for yourself. Send a test to each channel, then enable the alerts. For Telegram, create a bot with [@BotFather](https://t.me/BotFather) and send it a message first, as bots cannot start a chat.
+Add up to 20 channels under **Monitoring > Alerts** and select which of these alerts each one receives, e.g. upstreams for the operations team and logins for yourself. Send a test to each channel, then enable the alerts. For Telegram, create a bot with [@BotFather](https://t.me/BotFather) and send it a message first, as bots cannot start a chat.
 
 The webhook receives a POST request with this JSON. Slack-compatible services show the `text`. `status` is `problem`, `resolved` or `info`, and `type` is `upstream`, `certificate`, `scanner`, `login` or `test`.
 
@@ -225,8 +245,8 @@ For multi-tenant applications. There are two kinds of tenant domains:
 
 ### Setup
 
-1. In the Ingress settings, listen on port 443 with TLS, enable the HTTP server on port 80 and the redirect to HTTPS. Set an email address for ACME in the certificate settings.
-2. Open **Services > Domain API**, enter the allowed upstreams and the DNS targets (public IP addresses or hostnames of your node), then enable the API.
+1. Under **Gateway > Ingress**, listen on port 443 with TLS, enable the HTTP server on port 80 and the redirect to HTTPS. Set an email address under **Certificates > ACME**.
+2. Open **Extensions > Domain API**, enter the allowed upstreams and the DNS targets (public IP addresses or hostnames of your node), then enable the API.
 3. Create a token for your application.
 
 The API is served on the management port (8000 by default). Let your application reach it through a private network, do not open this port to the internet.
@@ -286,7 +306,7 @@ Only `target` is required. `status_code` is 307 (default) or 301. With `keep_pat
 
 - A redirect covers the whole domain, but not its subdomains. At most 1000 redirects are allowed.
 - A redirect does not obtain a certificate. For visitors that use HTTPS, also add the same name with `PUT /api/v1/domains/{domain}`. The redirect goes first, the upstream of the domain is not used. Both have to be removed separately.
-- Domains that are used by a proxy host or redirect of the administrator are refused with 409. A redirect that is edited under **Redirection** in the management interface belongs to the administrator from then on.
+- Domains that are used by a proxy host or redirect of the administrator are refused with 409. A redirect that is edited under **Proxy > Redirection** in the management interface belongs to the administrator from then on.
 
 > [!WARNING]
 > Connector does not check who owns a domain. Your application must do this before adding it, e.g. with a TXT record. Domains behind a CDN are not supported, because their addresses are not those of your node.
@@ -303,19 +323,19 @@ Connector can act as an MCP server, so an AI client such as a custom connector o
 | `get_uptime` | Results of the uptime monitor |
 | `list_security_events` | Detections of the WAF, scan protection and rate limits |
 
-To set it up, open **Services > MCP** in the management interface:
+To set it up, open **Extensions > MCP** in the management interface:
 
 1. Enable the endpoint. It only listens on `127.0.0.1` (port 5490 by default).
 2. Create a proxy host for it, e.g. `mcp.example.com` to `127.0.0.1:5490`, with a valid certificate. Claude connects from the internet and only supports port 443.
 3. Choose how clients sign in:
    - **Access token**: create a token and send it in the header `Authorization: Bearer <token>`.
-   - **OAuth**: users sign in with ZorxAuth and approve the connection. This needs a second public proxy host for the ZorxAuth gateway. Enter the client ID shown on the page in Claude, without a secret.
+   - **OAuth**: users sign in with Connector Auth and approve the connection. This needs a second public proxy host for the Connector Auth gateway. Enter the client ID shown on the page in Claude, without a secret.
 4. Add `https://mcp.example.com/mcp` as a custom connector in Claude.
 
 Tokens and connections can be revoked on the same page at any time.
 
 > [!WARNING]
-> Everything the tools return is sent to the AI client, including host names and upstream addresses. Keep "Mask client IPs" on unless you need full visitor addresses, and limit the MCP host to the addresses of your AI provider with an access rule if you can.
+> Everything the tools return is sent to the AI client, including host names and upstream addresses. Keep "Mask client addresses" on unless you need full visitor addresses, and limit the MCP host to the addresses of your AI provider with an access rule if you can.
 
 ## Web SSH
 
