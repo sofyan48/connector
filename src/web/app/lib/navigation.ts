@@ -48,15 +48,13 @@ export interface NavGroup {
   items: NavItem[]
 }
 
+/** Pages at the top of the menu that are in no group */
+export const mainPages: NavItem[] = [
+  { title: 'Dashboard', icon: LayoutDashboardIcon, to: '/' },
+  { title: 'Quick Start', icon: RocketIcon, to: '/quick-start' },
+]
+
 export const navigation: NavGroup[] = [
-  {
-    title: 'Home',
-    icon: HouseIcon,
-    items: [
-      { title: 'Dashboard', icon: LayoutDashboardIcon, to: '/' },
-      { title: 'Quick Start', icon: RocketIcon, to: '/quick-start' },
-    ],
-  },
   {
     title: 'Gateway',
     icon: LogInIcon,

@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/command'
 import { api } from '@/lib/api'
 import type { NavItem } from '@/lib/navigation'
-import { navigation } from '@/lib/navigation'
+import { mainPages, navigation } from '@/lib/navigation'
 import { hostPath } from '@/lib/proxy'
 
 const open = defineModel<boolean>('open', { required: true })
@@ -51,7 +51,7 @@ function go(item: NavItem) {
           {{ host }}
         </CommandItem>
       </CommandGroup>
-      <CommandGroup v-for="(group, index) in navigation" :key="index" :heading="group.title">
+      <CommandGroup v-for="(group, index) in [{ title: undefined, items: mainPages }, ...navigation]" :key="index" :heading="group.title">
         <CommandItem v-for="item in group.items" :key="item.title" :value="`page:${item.title}`" @select="go(item)">
           <component :is="item.icon" />
           {{ item.title }}

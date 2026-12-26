@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { usePlugins } from '@/composables/usePlugins'
-import { navigation } from '@/lib/navigation'
+import { mainPages, navigation } from '@/lib/navigation'
 import { pluginIcon, pluginPath } from '@/lib/plugins'
 
 /** The menu with the pages of enabled plugins, and where the user is in it */
@@ -17,10 +17,11 @@ export function useNavigation() {
   }))
 
   // The page itself, or the one that a subpage such as /hosts/example.com belongs to
-  const activePath = computed(() => groups.value.flatMap(group => group.items.map(item => item.to))
+  const activePath = computed(() => [...mainPages, ...groups.value.flatMap(group => group.items)].map(item => item.to)
     .filter(path => route.path === path || (path !== '/' && route.path.startsWith(`${path}/`)))
     .sort((a, b) => b.length - a.length)[0])
-  const activeGroup = computed(() => groups.value.find(group => group.items.some(item => item.to === activePath.value)) ?? groups.value[0]!)
+  // None on the pages that are in no group
+  const activeGroup = computed(() => groups.value.find(group => group.items.some(item => item.to === activePath.value)))
 
   return { groups, activePath, activeGroup }
 }

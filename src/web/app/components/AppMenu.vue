@@ -5,8 +5,9 @@ import { watch } from 'vue'
 import NavIcon from '@/components/NavIcon.vue'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useNavigation } from '@/composables/useNavigation'
+import { mainPages } from '@/lib/navigation'
 
-/** All pages in groups that open and close */
+/** The main pages, and all others in groups that open and close */
 const emit = defineEmits<{ select: [] }>()
 const { groups, activePath, activeGroup } = useNavigation()
 
@@ -15,15 +16,27 @@ function setOpen(title: string, open: boolean) {
   opened.value = open ? [...new Set([...opened.value, title])] : opened.value.filter(other => other !== title)
 }
 // The current page is always in sight when it changes
-watch(() => activeGroup.value.title, title => setOpen(title, true), { immediate: true })
+watch(() => activeGroup.value?.title, title => title && setOpen(title, true), { immediate: true })
 </script>
 
 <template>
   <nav aria-label="Main" class="flex flex-col gap-1">
+    <RouterLink
+      v-for="item in mainPages"
+      :key="item.to"
+      :to="item.to"
+      :aria-current="item.to === activePath ? 'page' : undefined"
+      class="focus-visible:ring-ring flex h-10 shrink-0 items-center gap-3 rounded-lg px-3 text-sm outline-none focus-visible:ring-2 max-md:h-11"
+      :class="item.to === activePath ? 'bg-card text-primary font-semibold' : 'hover:bg-card/60 font-medium'"
+      @click="emit('select')"
+    >
+      <component :is="item.icon" class="size-4.75 shrink-0" :stroke-width="1.8" />
+      {{ item.title }}
+    </RouterLink>
     <Collapsible v-for="group in groups" :key="group.title" :open="opened.includes(group.title)" @update:open="open => setOpen(group.title, open)">
       <CollapsibleTrigger
         class="group/trigger focus-visible:ring-ring hover:bg-card/60 flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium outline-none focus-visible:ring-2 max-md:h-11"
-        :class="{ 'text-primary': group.title === activeGroup.title }"
+        :class="{ 'text-primary': group.title === activeGroup?.title }"
       >
         <component :is="group.icon" class="size-4.75 shrink-0" :stroke-width="1.8" />
         {{ group.title }}
