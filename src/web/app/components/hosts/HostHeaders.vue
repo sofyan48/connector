@@ -2,6 +2,7 @@
 import { PlusIcon, Trash2Icon } from '@lucide/vue'
 import { reactive, ref } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
+import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import IconButton from '@/components/common/IconButton.vue'
@@ -80,48 +81,50 @@ function savePolicy() {
 </script>
 
 <template>
-  <SectionCard title="Custom headers" description="Add or remove headers of requests to the upstream and of responses to the client.">
-    <template #action>
-      <Button size="sm" @click="add">
-        <PlusIcon data-icon="inline-start" /> Add rule
-      </Button>
-    </template>
-    <DataTable :columns="['Header', 'Value', 'Applies to', '']" :rows="headers" :error="error" empty="No header rule">
-      <template #default="{ row }">
-        <TableCell class="font-mono">{{ row.Key }}</TableCell>
-        <TableCell class="max-w-sm break-all whitespace-normal">
-          <Badge v-if="row.IsRemove" variant="destructive">Removed</Badge>
-          <template v-else>{{ row.Value }}</template>
-        </TableCell>
-        <TableCell>{{ row.Direction === 0 ? 'Requests to the upstream' : 'Responses to the client' }}</TableCell>
-        <TableCell>
-          <IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row.Key)" />
-        </TableCell>
+  <Columns>
+    <SectionCard title="Custom headers" description="Add or remove headers of requests to the upstream and of responses to the client.">
+      <template #action>
+        <Button size="sm" @click="add">
+          <PlusIcon data-icon="inline-start" /> Add rule
+        </Button>
       </template>
-    </DataTable>
-    <FormDialog v-model:open="open" title="Add header rule" action="Add rule" :submit="submit">
-      <SelectField v-model="form.type" label="Action" :options="[{ value: 'add', label: 'Add or replace a header' }, { value: 'remove', label: 'Remove a header' }]" />
-      <SelectField v-model="form.direction" label="Applies to" :options="[{ value: 'toOrigin', label: 'Requests to the upstream' }, { value: 'toClient', label: 'Responses to the client' }]" />
-      <TextField v-model="form.name" label="Header" required placeholder="X-Custom-Header" description="Not case sensitive" />
-      <TextField v-if="form.type === 'add'" v-model="form.value" label="Value" required placeholder="value1,value2" />
-    </FormDialog>
-  </SectionCard>
+      <DataTable :columns="['Header', 'Value', 'Applies to', '']" :rows="headers" :error="error" empty="No header rule">
+        <template #default="{ row }">
+          <TableCell class="font-mono">{{ row.Key }}</TableCell>
+          <TableCell class="max-w-sm break-all whitespace-normal">
+            <Badge v-if="row.IsRemove" variant="destructive">Removed</Badge>
+            <template v-else>{{ row.Value }}</template>
+          </TableCell>
+          <TableCell>{{ row.Direction === 0 ? 'Requests to the upstream' : 'Responses to the client' }}</TableCell>
+          <TableCell>
+            <IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row.Key)" />
+          </TableCell>
+        </template>
+      </DataTable>
+      <FormDialog v-model:open="open" title="Add header rule" action="Add rule" :submit="submit">
+        <SelectField v-model="form.type" label="Action" :options="[{ value: 'add', label: 'Add or replace a header' }, { value: 'remove', label: 'Remove a header' }]" />
+        <SelectField v-model="form.direction" label="Applies to" :options="[{ value: 'toOrigin', label: 'Requests to the upstream' }, { value: 'toClient', label: 'Responses to the client' }]" />
+        <TextField v-model="form.name" label="Header" required placeholder="X-Custom-Header" description="Not case sensitive" />
+        <TextField v-if="form.type === 'add'" v-model="form.value" label="Value" required placeholder="value1,value2" />
+      </FormDialog>
+    </SectionCard>
 
-  <SectionCard title="Header rewriting" :description="settingsError || undefined">
-    <template v-if="loaded">
-      <form class="flex items-end gap-2" @submit.prevent="saveHostname">
-        <TextField v-model="hostname" label="Host header" placeholder="Automatic" />
-        <Button type="submit" variant="outline">Save</Button>
-      </form>
-      <p class="text-muted-foreground -mt-3 text-sm">
-        Leave empty for automatic. For HTTPS upstreams this name is also used for SNI and to verify the certificate. Set it if the certificate does not cover the address of the upstream, such as a Docker service name.
-      </p>
-      <SwitchField v-model="settings.hsts" label="HSTS" description="Browsers only use HTTPS for this site from then on. Ignored on plain HTTP." @update:model-value="on => set('hsts', 'handleHSTS', { maxage: on ? 31536000 : 0 })" />
-      <SwitchField v-model="settings.hopByHop" label="Remove hop-by-hop headers" description="Such as Connection and Keep-Alive. Recommended." @update:model-value="on => set('hopByHop', 'handleHopByHop', { removeHopByHop: !!on })" />
-      <SwitchField v-model="settings.userAgent" label="Remove the User-Agent of responses" description="Recommended" @update:model-value="on => set('userAgent', 'handleUserAgent', { removeUserAgent: !!on })" />
-      <SwitchField v-model="settings.webSocket" label="Custom headers on WebSockets" description="Required by some projects, such as MeshCentral. Off by default." @update:model-value="on => set('webSocket', 'handleWsHeaderBehavior', { enable: !!on })" />
-    </template>
-  </SectionCard>
+    <SectionCard title="Header rewriting" :description="settingsError || undefined">
+      <template v-if="loaded">
+        <form class="flex items-end gap-2" @submit.prevent="saveHostname">
+          <TextField v-model="hostname" label="Host header" placeholder="Automatic" />
+          <Button type="submit" variant="outline">Save</Button>
+        </form>
+        <p class="text-muted-foreground -mt-3 text-sm">
+          Leave empty for automatic. For HTTPS upstreams this name is also used for SNI and to verify the certificate. Set it if the certificate does not cover the address of the upstream, such as a Docker service name.
+        </p>
+        <SwitchField v-model="settings.hsts" label="HSTS" description="Browsers only use HTTPS for this site from then on. Ignored on plain HTTP." @update:model-value="on => set('hsts', 'handleHSTS', { maxage: on ? 31536000 : 0 })" />
+        <SwitchField v-model="settings.hopByHop" label="Remove hop-by-hop headers" description="Such as Connection and Keep-Alive. Recommended." @update:model-value="on => set('hopByHop', 'handleHopByHop', { removeHopByHop: !!on })" />
+        <SwitchField v-model="settings.userAgent" label="Remove the User-Agent of responses" description="Recommended" @update:model-value="on => set('userAgent', 'handleUserAgent', { removeUserAgent: !!on })" />
+        <SwitchField v-model="settings.webSocket" label="Custom headers on WebSockets" description="Required by some projects, such as MeshCentral. Off by default." @update:model-value="on => set('webSocket', 'handleWsHeaderBehavior', { enable: !!on })" />
+      </template>
+    </SectionCard>
+  </Columns>
 
   <SectionCard title="Permission policy" description="Declare which browser features this site can use.">
     <p v-if="policyError" class="text-destructive text-sm">{{ policyError }}</p>

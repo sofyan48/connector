@@ -2,6 +2,7 @@
 import { CopyIcon, RefreshCwIcon, Trash2Icon } from '@lucide/vue'
 import { reactive } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
+import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import Notice from '@/components/common/Notice.vue'
@@ -56,12 +57,17 @@ curl -X DELETE -H "Authorization: Bearer <token>" ${url}`
   <PageHeader title="Domain API" description="Lets your own application add and remove the domains of its customers. Each one gets a host, and a certificate once its DNS records point to this server." />
   <Notice v-if="error" kind="error">{{ error }}</Notice>
   <Notice v-if="data?.Problem" kind="warning" title="Certificates cannot be obtained at the moment">{{ data.Problem }}</Notice>
-  <SectionCard title="Settings">
-    <SwitchField v-model="form.enabled" label="Enable the API" description="Domains that were already added keep working while it is off" />
-    <TextField v-model="form.upstreams" multiline rows="3" spellcheck="false" label="Allowed upstreams, one per line" placeholder="http://10.0.0.5:3000" description="The first one is used unless the application asks for another one of this list" />
-    <TextField v-model="form.targets" multiline rows="3" spellcheck="false" label="DNS targets, one per line" placeholder="edge.example.com" description="Public addresses or hostnames of this server. A certificate is only requested when all addresses of a domain are among them, so domains behind a CDN stay in the state waiting_dns." />
-    <template #footer><ActionButton :disabled="!data" :action="save">Save</ActionButton></template>
-  </SectionCard>
+  <Columns>
+    <SectionCard title="Settings">
+      <SwitchField v-model="form.enabled" label="Enable the API" description="Domains that were already added keep working while it is off" />
+      <TextField v-model="form.upstreams" multiline rows="3" spellcheck="false" label="Allowed upstreams, one per line" placeholder="http://10.0.0.5:3000" description="The first one is used unless the application asks for another one of this list" />
+      <TextField v-model="form.targets" multiline rows="3" spellcheck="false" label="DNS targets, one per line" placeholder="edge.example.com" description="Public addresses or hostnames of this server. A certificate is only requested when all addresses of a domain are among them, so domains behind a CDN stay in the state waiting_dns." />
+      <template #footer><ActionButton :disabled="!data" :action="save">Save</ActionButton></template>
+    </SectionCard>
+
+    <AccessTokens path="/api/domainapi" :tokens="data && (data.Tokens ?? [])" placeholder="My application" :lifetimes="lifetimes" default-lifetime="365" @change="reload" />
+  </Columns>
+
   <SectionCard title="Domains">
     <template #action><IconButton :icon="RefreshCwIcon" label="Refresh" :pending="loading" @click="reload" /></template>
     <DataTable :columns="['Domain', 'Upstream', 'Status', 'Certificate expires', '']" :rows="data && (data.Domains ?? [])" :row-key="row => row.domain" empty="No domain">
@@ -74,7 +80,7 @@ curl -X DELETE -H "Authorization: Bearer <token>" ${url}`
       </template>
     </DataTable>
   </SectionCard>
-  <AccessTokens path="/api/domainapi" :tokens="data && (data.Tokens ?? [])" placeholder="My application" :lifetimes="lifetimes" default-lifetime="365" @change="reload" />
+
   <SectionCard title="Usage" description="The API is part of this management interface. Reach it through a private network, and do not open the management port to the internet.">
     <template #action><IconButton :icon="CopyIcon" label="Copy" @click="copyText(example)" /></template>
     <pre class="bg-muted overflow-x-auto rounded-lg p-3 text-xs">{{ example }}</pre>

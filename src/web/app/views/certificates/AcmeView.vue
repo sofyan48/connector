@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import ActionButton from '@/components/common/ActionButton.vue'
+import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -170,62 +171,66 @@ async function obtain() {
   <PageHeader title="ACME" description="Get certificates from a public certificate authority and renew them automatically." />
   <Notice v-if="settingsError" kind="error">{{ settingsError }}</Notice>
 
-  <SectionCard title="Request a certificate" description="Connector proves that it owns the domain, over port 80 and 443 or with a DNS record.">
-    <TextField v-model="request.domains" label="Domains" placeholder="app.example.com, www.example.com" description="Separate several domains with commas" />
-    <TextField v-model="request.filename" label="Matching rule (optional)" :placeholder="detectedName || 'example.com'" description="Name of the certificate, usually the part that all domains share" />
-    <SelectField v-model="request.ca" label="Certificate authority" :options="cas" />
-    <template v-if="request.ca === 'custom'">
-      <TextField v-model="request.caURL" label="ACME server URL" placeholder="https://example.com/acme/directory" />
-      <SwitchField v-model="request.skipTLS" label="Ignore certificate errors of the server" description="Not recommended" />
-    </template>
-    <div v-if="request.ca !== cas[0]!.value" class="grid gap-5 sm:grid-cols-2">
-      <TextField v-model="request.kid" label="EAB key ID" autocomplete="off" description="Leave empty to keep the stored one" />
-      <TextField v-model="request.hmac" label="EAB HMAC key" type="password" autocomplete="new-password" description="Leave empty to keep the stored one" />
-    </div>
-    <SwitchField v-model="request.dns" label="DNS challenge" description="Needed for wildcard domains and servers that are not reachable from the internet" />
-    <template v-if="request.dns">
-      <SelectField v-model="provider" label="DNS provider" :options="providers ?? []" description="Credentials are stored for each matching rule. Leave them empty to keep the stored ones." />
-      <Notice v-if="fields.error.value" kind="error">{{ fields.error.value }}</Notice>
-      <template v-for="field in fields.data.value?.filter(f => !f.advanced)" :key="field.key">
-        <SwitchField v-if="field.type === 'bool'" :model-value="credentials[field.key] === true" :label="field.key" @update:model-value="on => credentials[field.key] = !!on" />
-        <TextField v-else :model-value="String(credentials[field.key] ?? '')" :label="field.key" autocomplete="off" spellcheck="false" @update:model-value="value => credentials[field.key] = value ?? ''" />
+  <Columns>
+    <SectionCard title="Request a certificate" description="Connector proves that it owns the domain, over port 80 and 443 or with a DNS record.">
+      <TextField v-model="request.domains" label="Domains" placeholder="app.example.com, www.example.com" description="Separate several domains with commas" />
+      <TextField v-model="request.filename" label="Matching rule (optional)" :placeholder="detectedName || 'example.com'" description="Name of the certificate, usually the part that all domains share" />
+      <SelectField v-model="request.ca" label="Certificate authority" :options="cas" />
+      <template v-if="request.ca === 'custom'">
+        <TextField v-model="request.caURL" label="ACME server URL" placeholder="https://example.com/acme/directory" />
+        <SwitchField v-model="request.skipTLS" label="Ignore certificate errors of the server" description="Not recommended" />
       </template>
-      <details>
-        <summary class="cursor-pointer text-sm font-medium">Advanced DNS options</summary>
-        <div class="mt-4 flex flex-col gap-5">
-          <div class="grid gap-5 sm:grid-cols-2">
-            <TextField v-for="field in fields.data.value?.filter(f => f.advanced)" :key="field.key" type="number" min="1" :model-value="String(credentials[field.key] ?? '')" :label="field.type === 'time.Duration' ? `${field.key} (seconds)` : field.key" @update:model-value="value => credentials[field.key] = value ?? ''" />
+      <div v-if="request.ca !== cas[0]!.value" class="grid gap-5 @sm:grid-cols-2">
+        <TextField v-model="request.kid" label="EAB key ID" autocomplete="off" description="Leave empty to keep the stored one" />
+        <TextField v-model="request.hmac" label="EAB HMAC key" type="password" autocomplete="new-password" description="Leave empty to keep the stored one" />
+      </div>
+      <SwitchField v-model="request.dns" label="DNS challenge" description="Needed for wildcard domains and servers that are not reachable from the internet" />
+      <template v-if="request.dns">
+        <SelectField v-model="provider" label="DNS provider" :options="providers ?? []" description="Credentials are stored for each matching rule. Leave them empty to keep the stored ones." />
+        <Notice v-if="fields.error.value" kind="error">{{ fields.error.value }}</Notice>
+        <template v-for="field in fields.data.value?.filter(f => !f.advanced)" :key="field.key">
+          <SwitchField v-if="field.type === 'bool'" :model-value="credentials[field.key] === true" :label="field.key" @update:model-value="on => credentials[field.key] = !!on" />
+          <TextField v-else :model-value="String(credentials[field.key] ?? '')" :label="field.key" autocomplete="off" spellcheck="false" @update:model-value="value => credentials[field.key] = value ?? ''" />
+        </template>
+        <details>
+          <summary class="cursor-pointer text-sm font-medium">Advanced DNS options</summary>
+          <div class="mt-4 flex flex-col gap-5">
+            <div class="grid gap-5 @sm:grid-cols-2">
+              <TextField v-for="field in fields.data.value?.filter(f => f.advanced)" :key="field.key" type="number" min="1" :model-value="String(credentials[field.key] ?? '')" :label="field.type === 'time.Duration' ? `${field.key} (seconds)` : field.key" @update:model-value="value => credentials[field.key] = value ?? ''" />
+            </div>
+            <TextField v-model="request.dnsServers" label="Name servers (optional)" placeholder="ns.example.com" />
+            <SwitchField v-model="request.skipRecursive" label="Skip the check of recursive name servers" description="Connector waits until the record is visible on the name servers above, or on public ones. Some CAs need this." />
+            <SwitchField v-model="request.skipAuthoritative" label="Skip the check of authoritative name servers" description="For networks that block direct DNS queries to the internet" />
           </div>
-          <TextField v-model="request.dnsServers" label="Name servers (optional)" placeholder="ns.example.com" />
-          <SwitchField v-model="request.skipRecursive" label="Skip the check of recursive name servers" description="Connector waits until the record is visible on the name servers above, or on public ones. Some CAs need this." />
-          <SwitchField v-model="request.skipAuthoritative" label="Skip the check of authoritative name servers" description="For networks that block direct DNS queries to the internet" />
+        </details>
+      </template>
+      <template #footer>
+        <ActionButton :disabled="!loaded" :action="obtain">Get certificate</ActionButton>
+        <p class="text-muted-foreground text-sm">This can take a few minutes.</p>
+      </template>
+    </SectionCard>
+
+    <div class="flex flex-col gap-4">
+      <SetupCheck />
+
+      <SectionCard title="Automatic renewal">
+        <SwitchField v-model="settings.enabled" label="Renew certificates automatically" description="Checked every day. Certificates are renewed before they expire." @update:model-value="setAutoRenew" />
+        <TextField v-model="settings.email" type="email" label="Email" placeholder="webmaster@example.com" description="The CA can send notices about expiring certificates to it" />
+        <SelectField v-model="settings.ca" label="Preferred certificate authority" :options="cas" />
+        <template v-if="settings.ca === 'custom'">
+          <TextField v-model="settings.url" label="ACME server URL" placeholder="https://example.com/acme/directory" />
+          <SwitchField v-model="settings.skipTLS" label="Ignore certificate errors of the server" description="Not recommended" />
+        </template>
+        <div v-if="settings.ca !== cas[0]!.value" class="grid gap-5 @sm:grid-cols-2">
+          <TextField v-model="settings.kid" label="EAB key ID" autocomplete="off" description="Leave empty to keep the stored one" />
+          <TextField v-model="settings.hmac" label="EAB HMAC key" type="password" autocomplete="new-password" description="Leave empty to keep the stored one" />
         </div>
-      </details>
-    </template>
-    <template #footer>
-      <ActionButton :disabled="!loaded" :action="obtain">Get certificate</ActionButton>
-      <p class="text-muted-foreground text-sm">This can take a few minutes.</p>
-    </template>
-  </SectionCard>
-
-  <SetupCheck />
-
-  <SectionCard title="Automatic renewal">
-    <SwitchField v-model="settings.enabled" label="Renew certificates automatically" description="Checked every day. Certificates are renewed before they expire." @update:model-value="setAutoRenew" />
-    <TextField v-model="settings.email" type="email" label="Email" placeholder="webmaster@example.com" description="The CA can send notices about expiring certificates to it" />
-    <SelectField v-model="settings.ca" label="Preferred certificate authority" :options="cas" />
-    <template v-if="settings.ca === 'custom'">
-      <TextField v-model="settings.url" label="ACME server URL" placeholder="https://example.com/acme/directory" />
-      <SwitchField v-model="settings.skipTLS" label="Ignore certificate errors of the server" description="Not recommended" />
-    </template>
-    <div v-if="settings.ca !== cas[0]!.value" class="grid gap-5 sm:grid-cols-2">
-      <TextField v-model="settings.kid" label="EAB key ID" autocomplete="off" description="Leave empty to keep the stored one" />
-      <TextField v-model="settings.hmac" label="EAB HMAC key" type="password" autocomplete="new-password" description="Leave empty to keep the stored one" />
+        <template #footer>
+          <ActionButton :disabled="!loaded" :action="saveSettings">Save</ActionButton>
+        </template>
+      </SectionCard>
     </div>
-    <template #footer>
-      <ActionButton :disabled="!loaded" :action="saveSettings">Save</ActionButton>
-    </template>
-  </SectionCard>
+  </Columns>
 
   <SectionCard title="Certificates to renew">
     <SwitchField v-model="renewAll" label="Renew all supported certificates" description="Turn off to choose them yourself" />

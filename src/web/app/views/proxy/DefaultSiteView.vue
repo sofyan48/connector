@@ -68,7 +68,7 @@ async function save() {
   <PageHeader title="Default Site" description="What visitors see when they ask for a host that Connector does not know." />
   <Notice v-if="error" kind="error">{{ error }}</Notice>
   <SectionCard title="Response to unknown hosts">
-    <RadioGroup v-model="form.option" class="gap-4">
+    <RadioGroup v-model="form.option" class="items-start gap-5 @2xl:grid-cols-2">
       <Field v-for="option in options" :key="option.value" orientation="horizontal">
         <RadioGroupItem :id="`option-${option.value}`" :value="option.value" />
         <FieldContent>
@@ -78,8 +78,10 @@ async function save() {
       </Field>
     </RadioGroup>
     <template v-if="form.option === 1">
-      <TextField v-model="form.target" label="Target" placeholder="192.168.0.100:80" @change="detect" />
-      <SwitchField v-model="form.tls" label="Target uses TLS" />
+      <div class="grid items-start gap-5 @2xl:grid-cols-2">
+        <TextField v-model="form.target" label="Target" placeholder="192.168.0.100:80" @change="detect" />
+        <SwitchField v-model="form.tls" label="Target uses TLS" />
+      </div>
     </template>
     <TextField v-if="form.option === 2" v-model="form.redirect" label="Redirect to" placeholder="https://example.com" />
     <template #footer>

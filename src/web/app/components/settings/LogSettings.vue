@@ -25,10 +25,16 @@ const rotate = () => run(() => api.get('/api/log/rotate/trigger', {}, 60_000), '
   <Notice v-if="error" kind="error">{{ error }}</Notice>
   <FormCard title="Log rotation" action="Save" :submit="save">
     <p class="text-sm">Read and download the log files in <RouterLink class="underline" to="/logs">Logs</RouterLink>.</p>
-    <SwitchField v-model="form.enabled" label="Rotate the log" description="Start a new file when the current one is too large" />
-    <TextField v-model="form.maxSize" label="Largest size of a file" placeholder="200M" description="A number of bytes, or with K, M or G. 0 turns the limit off." />
-    <TextField v-model="form.maxBackups" type="number" min="1" label="Old files to keep" />
-    <SwitchField v-model="form.compress" label="Compress old files" />
+    <div class="grid items-start gap-5 @2xl:grid-cols-2">
+      <div class="flex flex-col gap-5">
+        <SwitchField v-model="form.enabled" label="Rotate the log" description="Start a new file when the current one is too large" />
+        <SwitchField v-model="form.compress" label="Compress old files" />
+      </div>
+      <div class="flex flex-col gap-5">
+        <TextField v-model="form.maxSize" label="Largest size of a file" placeholder="200M" description="A number of bytes, or with K, M or G. 0 turns the limit off." />
+        <TextField v-model="form.maxBackups" type="number" min="1" label="Old files to keep" />
+      </div>
+    </div>
     <template #actions><ActionButton variant="outline" :action="rotate">Rotate now</ActionButton></template>
   </FormCard>
 </template>

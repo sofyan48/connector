@@ -2,6 +2,7 @@
 import { DownloadIcon, RefreshCwIcon, StarIcon, Trash2Icon, UploadIcon } from '@lucide/vue'
 import { reactive, ref } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
+import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import FileField from '@/components/common/FileField.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
@@ -144,27 +145,29 @@ function mergeCertificates() {
     <ListPager v-model:page="certificates.page" v-model:size="certificates.pageSize" :total="certificates.total" :pages="certificates.pages" />
   </SectionCard>
 
-  <SectionCard title="Fallback certificate" description="Used when no other certificate matches the requested host.">
-    <Notice v-if="fallback && !(fallback.DefaultPubExists && fallback.DefaultPriExists)" kind="warning">
-      {{ fallback.DefaultPubExists ? 'The private key is missing.' : fallback.DefaultPriExists ? 'The certificate is missing.' : 'There is no fallback certificate.' }}
-      Upload one, or use one of the certificates above.
-    </Notice>
-    <p v-else-if="fallback" class="text-sm">A fallback certificate and its private key are installed.</p>
-    <template #footer>
-      <Button variant="outline" @click="upload(true)">Upload fallback certificate</Button>
-    </template>
-  </SectionCard>
+  <Columns>
+    <SectionCard title="Fallback certificate" description="Used when no other certificate matches the requested host.">
+      <Notice v-if="fallback && !(fallback.DefaultPubExists && fallback.DefaultPriExists)" kind="warning">
+        {{ fallback.DefaultPubExists ? 'The private key is missing.' : fallback.DefaultPriExists ? 'The certificate is missing.' : 'There is no fallback certificate.' }}
+        Upload one, or use one of the certificates above.
+      </Notice>
+      <p v-else-if="fallback" class="text-sm">A fallback certificate and its private key are installed.</p>
+      <template #footer>
+        <Button variant="outline" @click="upload(true)">Upload fallback certificate</Button>
+      </template>
+    </SectionCard>
 
-  <SectionCard title="Merge certificate files" description="Some providers give you two .cer files and a key. Merge the .cer files into the .pem file that Connector needs. The files stay in your browser.">
-    <div class="grid gap-5 sm:grid-cols-2">
-      <FileField label="Root certificate" accept=".cer,.crt,.pem" @select="async files => convert.first = await files[0]?.text() ?? ''" />
-      <FileField label="Intermediate certificate" accept=".cer,.crt,.pem" @select="async files => convert.second = await files[0]?.text() ?? ''" />
-    </div>
-    <TextField v-model="convert.name" label="File name" />
-    <template #footer>
-      <Button variant="outline" :disabled="!convert.first || !convert.second" @click="mergeCertificates">Merge and download</Button>
-    </template>
-  </SectionCard>
+    <SectionCard title="Merge certificate files" description="Some providers give you two .cer files and a key. Merge the .cer files into the .pem file that Connector needs. The files stay in your browser.">
+      <div class="grid gap-5 @sm:grid-cols-2">
+        <FileField label="Root certificate" accept=".cer,.crt,.pem" @select="async files => convert.first = await files[0]?.text() ?? ''" />
+        <FileField label="Intermediate certificate" accept=".cer,.crt,.pem" @select="async files => convert.second = await files[0]?.text() ?? ''" />
+      </div>
+      <TextField v-model="convert.name" label="File name" />
+      <template #footer>
+        <Button variant="outline" :disabled="!convert.first || !convert.second" @click="mergeCertificates">Merge and download</Button>
+      </template>
+    </SectionCard>
+  </Columns>
 
   <FormDialog v-model:open="uploadOpen" wide :title="forFallback ? 'Upload fallback certificate' : 'Upload certificate'" description="Choose files or paste their content in PEM format." action="Upload" :submit="submitUpload">
     <FileField label="Certificate file" accept=".pem,.crt,.cer" @select="files => readInto('certificate', files)" />

@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import ActionButton from '@/components/common/ActionButton.vue'
+import Columns from '@/components/common/Columns.vue'
 import Notice from '@/components/common/Notice.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import SwitchField from '@/components/common/SwitchField.vue'
@@ -62,35 +63,37 @@ async function reset(asset: string, label: string) {
 
 <template>
   <Notice v-if="error" kind="error">{{ error }}</Notice>
-  <SectionCard title="Text">
-    <TextField v-model="form.brandText" label="Brand text" maxlength="48" placeholder="Connector Auth" description="In the top left corner. The default is used if empty." />
-    <TextField v-model="form.watermarkText" label="Watermark text" maxlength="48" placeholder="Authentication Gateway" description="Under the watermark icon. The default is used if empty." />
-    <SwitchField v-model="form.hideWatermarkText" label="Hide the watermark text" />
-    <SwitchField v-model="form.hideWatermarkIcon" label="Hide the watermark icon" />
-    <template #footer><ActionButton :disabled="!data" :action="save">Save</ActionButton></template>
-  </SectionCard>
+  <Columns>
+    <SectionCard title="Text">
+      <TextField v-model="form.brandText" label="Brand text" maxlength="48" placeholder="Connector Auth" description="In the top left corner. The default is used if empty." />
+      <TextField v-model="form.watermarkText" label="Watermark text" maxlength="48" placeholder="Authentication Gateway" description="Under the watermark icon. The default is used if empty." />
+      <SwitchField v-model="form.hideWatermarkText" label="Hide the watermark text" />
+      <SwitchField v-model="form.hideWatermarkIcon" label="Hide the watermark icon" />
+      <template #footer><ActionButton :disabled="!data" :action="save">Save</ActionButton></template>
+    </SectionCard>
 
-  <SectionCard title="Images" description="SVG, PNG, JPG or WEBP, up to 8 MB. Changes show at once on new visits of the login page.">
-    <template #action><Button variant="outline" size="sm" @click="reset('all', 'all texts and images')">Restore all defaults</Button></template>
-    <div v-for="asset in data?.assets" :key="asset.key" class="flex flex-wrap items-center gap-4">
-      <div class="flex h-28 w-40 items-center justify-center overflow-hidden rounded-lg border p-2" :class="asset.key === 'watermark' || asset.key === 'wallpaper' ? 'bg-neutral-800' : 'bg-white'">
-        <img :src="asset.url" alt="" class="max-h-full max-w-full object-contain">
-      </div>
-      <div class="flex min-w-0 flex-1 basis-60 flex-col gap-1 text-sm">
-        <h3 class="flex items-center gap-2 font-medium">
-          {{ asset.label }}
-          <Badge :variant="asset.customized ? 'success' : 'secondary'">{{ asset.customized ? 'Customized' : 'Default' }}</Badge>
-          <Badge v-if="asset.key === 'watermark' && form.hideWatermarkIcon" variant="outline">Hidden</Badge>
-        </h3>
-        <p class="text-muted-foreground">{{ asset.description }}</p>
-        <p class="text-muted-foreground">Recommended size: {{ asset.width }} × {{ asset.height }} pixels</p>
-        <div class="mt-1 flex gap-2">
-          <Button variant="outline" size="sm" @click="pick(asset)">Replace</Button>
-          <Button v-if="asset.customized" variant="ghost" size="sm" @click="reset(asset.key, asset.label)">Restore default</Button>
+    <SectionCard title="Images" description="SVG, PNG, JPG or WEBP, up to 8 MB. Changes show at once on new visits of the login page.">
+      <template #action><Button variant="outline" size="sm" @click="reset('all', 'all texts and images')">Restore all defaults</Button></template>
+      <div v-for="asset in data?.assets" :key="asset.key" class="flex flex-wrap items-center gap-4">
+        <div class="flex h-28 w-40 items-center justify-center overflow-hidden rounded-lg border p-2" :class="asset.key === 'watermark' || asset.key === 'wallpaper' ? 'bg-neutral-800' : 'bg-white'">
+          <img :src="asset.url" alt="" class="max-h-full max-w-full object-contain">
+        </div>
+        <div class="flex min-w-0 flex-1 basis-60 flex-col gap-1 text-sm">
+          <h3 class="flex items-center gap-2 font-medium">
+            {{ asset.label }}
+            <Badge :variant="asset.customized ? 'success' : 'secondary'">{{ asset.customized ? 'Customized' : 'Default' }}</Badge>
+            <Badge v-if="asset.key === 'watermark' && form.hideWatermarkIcon" variant="outline">Hidden</Badge>
+          </h3>
+          <p class="text-muted-foreground">{{ asset.description }}</p>
+          <p class="text-muted-foreground">Recommended size: {{ asset.width }} × {{ asset.height }} pixels</p>
+          <div class="mt-1 flex gap-2">
+            <Button variant="outline" size="sm" @click="pick(asset)">Replace</Button>
+            <Button v-if="asset.customized" variant="ghost" size="sm" @click="reset(asset.key, asset.label)">Restore default</Button>
+          </div>
         </div>
       </div>
-    </div>
-    <input ref="input" type="file" class="hidden" accept=".svg,.png,.jpg,.jpeg,.webp" @change="onFile">
-  </SectionCard>
+      <input ref="input" type="file" class="hidden" accept=".svg,.png,.jpg,.jpeg,.webp" @change="onFile">
+    </SectionCard>
+  </Columns>
   <ImageCropper v-if="target && cropFile" :asset="target" :file="cropFile" :upload="blob => upload(blob, `${target!.key}.png`)" @close="cropFile = undefined" />
 </template>

@@ -114,10 +114,12 @@ const link = (url: string) => /^https?:/.test(url) ? url : `https://${url}`
     </CardContent>
   </Card>
   <SectionCard title="Matching">
-    <SwitchField v-model="regex" label="Regular expressions">
-      Noticeably slows down page loads. Supports <a href="https://yourbasic.org/golang/regexp-cheat-sheet/" target="_blank" rel="noopener">Go regular expressions</a>, such as <code>.\.redirect\.example\.com</code>.
-    </SwitchField>
-    <SwitchField v-model="caseSensitive" label="Case sensitive" />
+    <div class="grid items-start gap-5 @2xl:grid-cols-2">
+      <SwitchField v-model="regex" label="Regular expressions">
+        Noticeably slows down page loads. Supports <a href="https://yourbasic.org/golang/regexp-cheat-sheet/" target="_blank" rel="noopener">Go regular expressions</a>, such as <code>.\.redirect\.example\.com</code>.
+      </SwitchField>
+      <SwitchField v-model="caseSensitive" label="Case sensitive" />
+    </div>
   </SectionCard>
 
   <FormDialog v-model:open="open" :title="editing ? 'Edit redirection' : 'Add redirection'" :action="editing ? 'Save' : 'Add'" :submit="submit">

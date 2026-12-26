@@ -59,11 +59,15 @@ async function remove() {
   </PageHeader>
   <Notice v-if="error" kind="error">{{ error }}</Notice>
   <SectionCard title="Access rule" description="Select a rule for each host in its Security tab. Hosts without one use the default rule.">
-    <SelectField v-model="selected" label="Rule" :options="(rules ?? []).map(r => ({ value: r.ID, label: r.Name }))" :description="rule?.Desc" />
-    <template #footer>
-      <Button variant="outline" :disabled="!rule" @click="edit(true)"><PencilIcon data-icon="inline-start" /> Edit</Button>
-      <Button variant="outline" :disabled="!rule || selected === 'default'" @click="remove"><Trash2Icon data-icon="inline-start" /> Delete</Button>
-    </template>
+    <div class="flex flex-wrap items-start gap-3">
+      <div class="min-w-0 flex-1 basis-60">
+        <SelectField v-model="selected" label="Rule" :options="(rules ?? []).map(r => ({ value: r.ID, label: r.Name }))" :description="rule?.Desc" />
+      </div>
+      <div class="flex gap-2 sm:mt-7">
+        <Button variant="outline" :disabled="!rule" @click="edit(true)"><PencilIcon data-icon="inline-start" /> Edit</Button>
+        <Button variant="outline" :disabled="!rule || selected === 'default'" @click="remove"><Trash2Icon data-icon="inline-start" /> Delete</Button>
+      </div>
+    </div>
   </SectionCard>
 
   <Tabs default-value="blacklist">

@@ -19,7 +19,7 @@ defineProps<{ title: string, description?: string }>()
         <slot name="action" />
       </CardAction>
     </CardHeader>
-    <CardContent v-if="$slots.default" class="flex min-w-0 flex-col gap-5">
+    <CardContent v-if="$slots.default" class="@container flex min-w-0 flex-col gap-5">
       <slot />
     </CardContent>
     <CardFooter v-if="$slots.footer" class="flex-wrap gap-2">

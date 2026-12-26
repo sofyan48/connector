@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
+import Columns from '@/components/common/Columns.vue'
 import Notice from '@/components/common/Notice.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import SwitchField from '@/components/common/SwitchField.vue'
@@ -76,65 +77,67 @@ const headers = [
 </script>
 
 <template>
-  <SectionCard title="Login gateway" description="The login page of the user system built into Connector.">
-    <template #action>
-      <Badge v-if="gatewayState" :variant="gatewayState.gatewayEnabled && gatewayState.isRunning ? 'success' : 'secondary'">
-        {{ !gatewayState.gatewayEnabled ? 'Disabled' : gatewayState.isRunning ? `Running on port ${gatewayState.gatewayPort}` : 'Stopped' }}
-      </Badge>
-    </template>
-    <Notice v-if="gatewayError" kind="error">{{ gatewayError }}</Notice>
-    <SwitchField v-model="gateway.gatewayEnabled" label="Enable the gateway" description="Sessions stay active until they expire, even when it is disabled" />
-    <TextField v-model="gateway.gatewayPort" type="number" min="1" max="65535" label="Port" />
-    <details class="text-sm">
-      <summary class="cursor-pointer font-medium">How to set it up</summary>
-      <ol class="mt-2 flex list-decimal flex-col gap-2 pl-5">
-        <li>Enable the gateway.</li>
-        <li><RouterLink class="underline" :to="{ path: '/hosts/new', query: { target: `localhost:${gateway.gatewayPort}` } }">Add a host</RouterLink> for the login domain, such as auth.example.com, with the target localhost:{{ gateway.gatewayPort }}.</li>
-        <li>Enter the login domain as login address below, such as https://auth.example.com.</li>
-        <li>Create users, and select Connector Auth in the Security tab of your hosts.</li>
-      </ol>
-      <p class="mt-3">To log out, users open <code>{{ logoutUrl }}</code> and select Logout from All Services. Add a link to it in your app.</p>
-    </details>
-    <template #footer>
-      <ActionButton :disabled="!gatewayState" :action="saveGateway">Save</ActionButton>
-      <Button variant="outline" @click="logoutAll">Log out all users</Button>
-    </template>
-  </SectionCard>
+  <Columns>
+    <SectionCard title="Login gateway" description="The login page of the user system built into Connector.">
+      <template #action>
+        <Badge v-if="gatewayState" :variant="gatewayState.gatewayEnabled && gatewayState.isRunning ? 'success' : 'secondary'">
+          {{ !gatewayState.gatewayEnabled ? 'Disabled' : gatewayState.isRunning ? `Running on port ${gatewayState.gatewayPort}` : 'Stopped' }}
+        </Badge>
+      </template>
+      <Notice v-if="gatewayError" kind="error">{{ gatewayError }}</Notice>
+      <SwitchField v-model="gateway.gatewayEnabled" label="Enable the gateway" description="Sessions stay active until they expire, even when it is disabled" />
+      <TextField v-model="gateway.gatewayPort" type="number" min="1" max="65535" label="Port" />
+      <details class="text-sm">
+        <summary class="cursor-pointer font-medium">How to set it up</summary>
+        <ol class="mt-2 flex list-decimal flex-col gap-2 pl-5">
+          <li>Enable the gateway.</li>
+          <li><RouterLink class="underline" :to="{ path: '/hosts/new', query: { target: `localhost:${gateway.gatewayPort}` } }">Add a host</RouterLink> for the login domain, such as auth.example.com, with the target localhost:{{ gateway.gatewayPort }}.</li>
+          <li>Enter the login domain as login address under Login behavior, such as https://auth.example.com.</li>
+          <li>Create users, and select Connector Auth in the Security tab of your hosts.</li>
+        </ol>
+        <p class="mt-3">To log out, users open <code>{{ logoutUrl }}</code> and select Logout from All Services. Add a link to it in your app.</p>
+      </details>
+      <template #footer>
+        <ActionButton :disabled="!gatewayState" :action="saveGateway">Save</ActionButton>
+        <Button variant="outline" @click="logoutAll">Log out all users</Button>
+      </template>
+    </SectionCard>
 
-  <SectionCard title="Login behavior">
-    <Notice v-if="error" kind="error">{{ error }}</Notice>
-    <TextField v-model="form.ssoRedirectURL" label="Login address" placeholder="https://auth.example.com" description="Visitors without a session are sent here" />
-    <details>
-      <summary class="cursor-pointer text-sm font-medium">Advanced options</summary>
-      <div class="mt-4 flex flex-col gap-5">
-        <TextField v-model="form.ssoSessionSetURL" label="Session set URL" placeholder="/.wellknown/zorxauth/session/set" description="Called after a login to set the session" />
-        <TextField v-model="form.cookieName" label="Cookie name" :placeholder="defaults.cookieName" />
-        <div class="grid gap-5 sm:grid-cols-2">
-          <TextField v-model="form.cookieDuration" type="number" min="60" label="Session (seconds)" description="3600 (1 hour) by default" />
-          <TextField v-model="form.cookieDurationRememberMe" type="number" min="60" label="Session with Remember me (seconds)" description="604800 (7 days) by default" />
+    <SectionCard title="Login behavior">
+      <Notice v-if="error" kind="error">{{ error }}</Notice>
+      <TextField v-model="form.ssoRedirectURL" label="Login address" placeholder="https://auth.example.com" description="Visitors without a session are sent here" />
+      <details>
+        <summary class="cursor-pointer text-sm font-medium">Advanced options</summary>
+        <div class="mt-4 flex flex-col gap-5">
+          <TextField v-model="form.ssoSessionSetURL" label="Session set URL" placeholder="/.wellknown/zorxauth/session/set" description="Called after a login to set the session" />
+          <TextField v-model="form.cookieName" label="Cookie name" :placeholder="defaults.cookieName" />
+          <div class="grid gap-5 @sm:grid-cols-2">
+            <TextField v-model="form.cookieDuration" type="number" min="60" label="Session (seconds)" description="3600 (1 hour) by default" />
+            <TextField v-model="form.cookieDurationRememberMe" type="number" min="60" label="Session with Remember me (seconds)" description="604800 (7 days) by default" />
+          </div>
+          <SwitchField v-model="form.enableRateLimit" label="Limit login attempts" description="Protects against guessing passwords" />
+          <TextField v-if="form.enableRateLimit" v-model="form.rateLimitPerIp" type="number" min="1" label="Attempts per minute for each IP" />
+          <SwitchField v-model="form.useExpotentialBackoff" label="Exponential backoff" description="Wait longer after each failed attempt" />
+          <div class="grid gap-5 @lg:grid-cols-3">
+            <TextField v-model="form.userIdHeader" label="User ID header" maxlength="64" :placeholder="defaults.userIdHeader" />
+            <TextField v-model="form.groupIdHeader" label="Group ID header" maxlength="64" :placeholder="defaults.groupIdHeader" />
+            <TextField v-model="form.groupNameHeader" label="Group name header" maxlength="64" :placeholder="defaults.groupNameHeader" />
+          </div>
         </div>
-        <SwitchField v-model="form.enableRateLimit" label="Limit login attempts" description="Protects against guessing passwords" />
-        <TextField v-if="form.enableRateLimit" v-model="form.rateLimitPerIp" type="number" min="1" label="Attempts per minute for each IP" />
-        <SwitchField v-model="form.useExpotentialBackoff" label="Exponential backoff" description="Wait longer after each failed attempt" />
-        <div class="grid gap-5 sm:grid-cols-3">
-          <TextField v-model="form.userIdHeader" label="User ID header" maxlength="64" :placeholder="defaults.userIdHeader" />
-          <TextField v-model="form.groupIdHeader" label="Group ID header" maxlength="64" :placeholder="defaults.groupIdHeader" />
-          <TextField v-model="form.groupNameHeader" label="Group name header" maxlength="64" :placeholder="defaults.groupNameHeader" />
-        </div>
-      </div>
-    </details>
-    <details class="text-sm">
-      <summary class="cursor-pointer font-medium">Headers sent to the upstream</summary>
-      <p class="text-muted-foreground mt-2">Values that the client sent under these names are removed first. Paths with a login exception get none of them.</p>
-      <dl class="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
-        <template v-for="[name, value] in headers" :key="name">
-          <dt class="font-mono text-xs leading-5">{{ name }}</dt><dd class="text-muted-foreground">{{ value }}</dd>
-        </template>
-      </dl>
-    </details>
-    <template #footer>
-      <ActionButton :disabled="!data" :action="save">Save</ActionButton>
-      <Button variant="ghost" @click="clear">Clear</Button>
-    </template>
-  </SectionCard>
+      </details>
+      <details class="text-sm">
+        <summary class="cursor-pointer font-medium">Headers sent to the upstream</summary>
+        <p class="text-muted-foreground mt-2">Values that the client sent under these names are removed first. Paths with a login exception get none of them.</p>
+        <dl class="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
+          <template v-for="[name, value] in headers" :key="name">
+            <dt class="font-mono text-xs leading-5">{{ name }}</dt><dd class="text-muted-foreground">{{ value }}</dd>
+          </template>
+        </dl>
+      </details>
+      <template #footer>
+        <ActionButton :disabled="!data" :action="save">Save</ActionButton>
+        <Button variant="ghost" @click="clear">Clear</Button>
+      </template>
+    </SectionCard>
+  </Columns>
 </template>

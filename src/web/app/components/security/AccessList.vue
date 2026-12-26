@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Trash2Icon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
+import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import ListPager from '@/components/common/ListPager.vue'
@@ -110,49 +111,53 @@ function scope(value: string) {
     :title="whitelist ? 'Whitelist' : 'Blacklist'"
     :description="whitelist ? 'Only let in these countries and addresses. If the blacklist is enabled as well, it has priority and can narrow this down.' : 'Block these countries and addresses. To only allow a few regions, use the whitelist instead.'"
   >
-    <SwitchField :model-value="enabled" :label="whitelist ? 'Enable whitelist' : 'Enable blacklist'" @update:model-value="setEnabled" />
-    <SwitchField v-if="whitelist" :model-value="local" label="Always allow LAN and loopback" description="Also requests from this server to its own public IP address" @update:model-value="setLocal" />
+    <div class="grid items-start gap-5 @2xl:grid-cols-2">
+      <SwitchField :model-value="enabled" :label="whitelist ? 'Enable whitelist' : 'Enable blacklist'" @update:model-value="setEnabled" />
+      <SwitchField v-if="whitelist" :model-value="local" label="Always allow LAN and loopback" description="Also requests from this server to its own public IP address" @update:model-value="setLocal" />
+    </div>
   </SectionCard>
 
-  <SectionCard title="Countries">
-    <template #description>
-      Estimated from the IP address, so not always correct. <a class="underline" href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>.
-    </template>
-    <form class="flex flex-wrap gap-2" @submit.prevent="addCountry">
-      <NativeSelect v-model="country" aria-label="Country" class="min-w-0 flex-1 basis-48">
-        <NativeSelectOption value="">Select a country</NativeSelectOption>
-        <NativeSelectOption v-if="!allEu" value="eu">European Union (all countries)</NativeSelectOption>
-        <template v-for="{ code, name } in countries" :key="code">
-          <NativeSelectOption v-if="!codes?.includes(code)" :value="code">{{ name }}</NativeSelectOption>
+  <Columns>
+    <SectionCard title="Countries">
+      <template #description>
+        Estimated from the IP address, so not always correct. <a class="underline" href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>.
+      </template>
+      <form class="flex flex-wrap gap-2" @submit.prevent="addCountry">
+        <NativeSelect v-model="country" aria-label="Country" class="min-w-0 flex-1 basis-48">
+          <NativeSelectOption value="">Select a country</NativeSelectOption>
+          <NativeSelectOption v-if="!allEu" value="eu">European Union (all countries)</NativeSelectOption>
+          <template v-for="{ code, name } in countries" :key="code">
+            <NativeSelectOption v-if="!codes?.includes(code)" :value="code">{{ name }}</NativeSelectOption>
+          </template>
+        </NativeSelect>
+        <Button type="submit" variant="outline" :disabled="!country">Add country</Button>
+      </form>
+      <DataTable :columns="['Country', '']" :rows="shownCodes" :error="countryError" :row-key="row => row" empty="No country">
+        <template #default="{ row }">
+          <TableCell>{{ nameOf(row) }} <span class="text-muted-foreground">{{ row.toUpperCase() }}</span></TableCell>
+          <TableCell><IconButton :icon="Trash2Icon" :label="`Remove ${nameOf(row)}`" destructive @click="changeCountry('remove', row)" /></TableCell>
         </template>
-      </NativeSelect>
-      <Button type="submit" variant="outline" :disabled="!country">Add country</Button>
-    </form>
-    <DataTable :columns="['Country', '']" :rows="shownCodes" :error="countryError" :row-key="row => row" empty="No country">
-      <template #default="{ row }">
-        <TableCell>{{ nameOf(row) }} <span class="text-muted-foreground">{{ row.toUpperCase() }}</span></TableCell>
-        <TableCell><IconButton :icon="Trash2Icon" :label="`Remove ${nameOf(row)}`" destructive @click="changeCountry('remove', row)" /></TableCell>
-      </template>
-    </DataTable>
-  </SectionCard>
+      </DataTable>
+    </SectionCard>
 
-  <SectionCard title="IP addresses" description="An address (192.0.2.4 or 2001:db8::1), a wildcard (172.164.*.*) or a CIDR (198.51.100.0/24).">
-    <form class="flex flex-wrap gap-2" @submit.prevent="addIp">
-      <Input v-model="ip" aria-label="IP address" placeholder="198.51.100.0/24" class="w-auto min-w-0 flex-1 basis-48" />
-      <Input v-if="whitelist" v-model="comment" aria-label="Remarks" placeholder="Remarks (optional)" class="w-auto min-w-0 flex-1 basis-48" />
-      <Button type="submit" variant="outline" :disabled="!ip.trim()">Add address</Button>
-    </form>
-    <SearchInput v-model="ips.search" placeholder="Search addresses" />
-    <DataTable :columns="whitelist ? ['Address', 'Remarks', ''] : ['Address', '']" :rows="ipRows" :error="ips.error" :row-key="row => row.value" :empty="ips.search ? 'No address matches your search' : 'No IP address'">
-      <template #default="{ row }">
-        <TableCell>
-          {{ row.value }}
-          <Badge v-if="scope(row.value)" variant="outline">{{ scope(row.value) }}</Badge>
-        </TableCell>
-        <TableCell v-if="whitelist" class="whitespace-normal">{{ row.comment }}</TableCell>
-        <TableCell><IconButton :icon="Trash2Icon" :label="`Remove ${row.value}`" destructive @click="removeIp(row.value)" /></TableCell>
-      </template>
-    </DataTable>
-    <ListPager v-model:page="ips.page" v-model:size="ips.pageSize" :total="ips.total" :pages="ips.pages" />
-  </SectionCard>
+    <SectionCard title="IP addresses" description="An address (192.0.2.4 or 2001:db8::1), a wildcard (172.164.*.*) or a CIDR (198.51.100.0/24).">
+      <form class="flex flex-wrap gap-2" @submit.prevent="addIp">
+        <Input v-model="ip" aria-label="IP address" placeholder="198.51.100.0/24" class="w-auto min-w-0 flex-1 basis-48" />
+        <Input v-if="whitelist" v-model="comment" aria-label="Remarks" placeholder="Remarks (optional)" class="w-auto min-w-0 flex-1 basis-48" />
+        <Button type="submit" variant="outline" :disabled="!ip.trim()">Add address</Button>
+      </form>
+      <SearchInput v-model="ips.search" placeholder="Search addresses" />
+      <DataTable :columns="whitelist ? ['Address', 'Remarks', ''] : ['Address', '']" :rows="ipRows" :error="ips.error" :row-key="row => row.value" :empty="ips.search ? 'No address matches your search' : 'No IP address'">
+        <template #default="{ row }">
+          <TableCell>
+            {{ row.value }}
+            <Badge v-if="scope(row.value)" variant="outline">{{ scope(row.value) }}</Badge>
+          </TableCell>
+          <TableCell v-if="whitelist" class="whitespace-normal">{{ row.comment }}</TableCell>
+          <TableCell><IconButton :icon="Trash2Icon" :label="`Remove ${row.value}`" destructive @click="removeIp(row.value)" /></TableCell>
+        </template>
+      </DataTable>
+      <ListPager v-model:page="ips.page" v-model:size="ips.pageSize" :total="ips.total" :pages="ips.pages" />
+    </SectionCard>
+  </Columns>
 </template>

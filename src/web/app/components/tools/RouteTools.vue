@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref, shallowRef } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
+import Columns from '@/components/common/Columns.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import TextField from '@/components/common/TextField.vue'
 import { run } from '@/lib/action'
@@ -35,24 +36,27 @@ const lookup = () => run(async () => {
 </script>
 
 <template>
-  <SectionCard title="Ping and traceroute" description="Reach a server and show the network nodes on the way">
-    <div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
-      <TextField v-model="form.target" label="Domain or IP address" placeholder="1.1.1.1" />
-      <TextField v-model="form.hops" type="number" min="1" label="Max hops" />
-    </div>
-    <pre v-if="result" class="bg-muted max-h-96 overflow-auto rounded-lg p-3 text-xs">{{ result }}</pre>
-    <template #footer>
-      <ActionButton :disabled="!form.target.trim()" :action="ping">Ping</ActionButton>
-      <ActionButton variant="outline" :disabled="!form.target.trim()" :action="trace">Trace route</ActionButton>
-    </template>
-  </SectionCard>
-  <SectionCard title="Whois" description="Owner and registration of a domain or IP address">
-    <TextField v-model="domain" label="Domain or IP address" placeholder="example.com" />
-    <dl v-if="whois" class="divide-y text-sm">
-      <div v-for="[key, value] in whois" :key="key" class="grid gap-1 py-2 sm:grid-cols-[12rem_1fr]">
-        <dt class="font-medium">{{ key }}</dt><dd class="text-muted-foreground min-w-0 break-words whitespace-pre-line">{{ value }}</dd>
+  <Columns>
+    <SectionCard title="Ping and traceroute" description="Reach a server and show the network nodes on the way">
+      <div class="grid gap-4 @sm:grid-cols-[1fr_8rem]">
+        <TextField v-model="form.target" label="Domain or IP address" placeholder="1.1.1.1" />
+        <TextField v-model="form.hops" type="number" min="1" label="Max hops" />
       </div>
-    </dl>
-    <template #footer><ActionButton :disabled="!domain.trim()" :action="lookup">Look up</ActionButton></template>
-  </SectionCard>
+      <pre v-if="result" class="bg-muted max-h-96 overflow-auto rounded-lg p-3 text-xs">{{ result }}</pre>
+      <template #footer>
+        <ActionButton :disabled="!form.target.trim()" :action="ping">Ping</ActionButton>
+        <ActionButton variant="outline" :disabled="!form.target.trim()" :action="trace">Trace route</ActionButton>
+      </template>
+    </SectionCard>
+
+    <SectionCard title="Whois" description="Owner and registration of a domain or IP address">
+      <TextField v-model="domain" label="Domain or IP address" placeholder="example.com" />
+      <dl v-if="whois" class="divide-y text-sm">
+        <div v-for="[key, value] in whois" :key="key" class="grid gap-1 py-2 @lg:grid-cols-[12rem_1fr]">
+          <dt class="font-medium">{{ key }}</dt><dd class="text-muted-foreground min-w-0 break-words whitespace-pre-line">{{ value }}</dd>
+        </div>
+      </dl>
+      <template #footer><ActionButton :disabled="!domain.trim()" :action="lookup">Look up</ActionButton></template>
+    </SectionCard>
+  </Columns>
 </template>

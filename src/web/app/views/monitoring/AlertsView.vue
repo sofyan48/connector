@@ -3,6 +3,7 @@ import { PencilIcon, PlusIcon, SendIcon, Trash2Icon } from '@lucide/vue'
 import { reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import ActionButton from '@/components/common/ActionButton.vue'
+import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import IconButton from '@/components/common/IconButton.vue'
@@ -79,42 +80,44 @@ async function remove(channel: Channel) {
   <PageHeader title="Alerts" description="Sends a message when something needs your attention. Alerts stop when this server is down, so use a monitor on another machine to notice that.">
     <Button @click="edit()"><PlusIcon data-icon="inline-start" /> Add channel</Button>
   </PageHeader>
-  <SectionCard title="Channels">
-    <DataTable :columns="['Name', 'Alerts', 'Last delivery', '']" :rows="data && (data.Channels ?? [])" :error="error" :row-key="row => row.ID" empty="No channel. Add one to receive alerts.">
-      <template #default="{ row }">
-        <TableCell>
-          <span class="font-medium">{{ row.Name }}</span>
-          <div class="mt-1 flex gap-1"><Badge variant="outline">{{ row.Type === 'telegram' ? 'Telegram' : 'Webhook' }}</Badge><Badge v-if="!row.Enabled" variant="secondary">Off</Badge></div>
-        </TableCell>
-        <TableCell class="whitespace-normal">{{ row.Events.map(event => events[event]?.[0] ?? event).join(', ') }}</TableCell>
-        <TableCell class="break-words whitespace-normal">
-          <template v-if="data!.Deliveries?.[row.ID]">
-            {{ new Date(data!.Deliveries[row.ID]!.Time).toLocaleString() }}
-            <div class="text-xs" :class="data!.Deliveries[row.ID]!.Error ? 'text-destructive' : 'text-success'">{{ data!.Deliveries[row.ID]!.Error ? `Failed: ${data!.Deliveries[row.ID]!.Error}` : 'Sent' }}</div>
-          </template>
-          <span v-else class="text-muted-foreground">Nothing yet</span>
-        </TableCell>
-        <TableCell>
-          <div class="flex justify-end">
-            <ActionButton variant="ghost" size="sm" :action="() => test(row)"><template #icon><SendIcon data-icon="inline-start" /></template>Test</ActionButton>
-            <IconButton :icon="PencilIcon" label="Edit" @click="edit(row)" />
-            <IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row)" />
-          </div>
-        </TableCell>
-      </template>
-    </DataTable>
-  </SectionCard>
+  <Columns aside>
+    <SectionCard title="Channels">
+      <DataTable :columns="['Name', 'Alerts', 'Last delivery', '']" :rows="data && (data.Channels ?? [])" :error="error" :row-key="row => row.ID" empty="No channel. Add one to receive alerts.">
+        <template #default="{ row }">
+          <TableCell>
+            <span class="font-medium">{{ row.Name }}</span>
+            <div class="mt-1 flex gap-1"><Badge variant="outline">{{ row.Type === 'telegram' ? 'Telegram' : 'Webhook' }}</Badge><Badge v-if="!row.Enabled" variant="secondary">Off</Badge></div>
+          </TableCell>
+          <TableCell class="whitespace-normal">{{ row.Events.map(event => events[event]?.[0] ?? event).join(', ') }}</TableCell>
+          <TableCell class="break-words whitespace-normal">
+            <template v-if="data!.Deliveries?.[row.ID]">
+              {{ new Date(data!.Deliveries[row.ID]!.Time).toLocaleString() }}
+              <div class="text-xs" :class="data!.Deliveries[row.ID]!.Error ? 'text-destructive' : 'text-success'">{{ data!.Deliveries[row.ID]!.Error ? `Failed: ${data!.Deliveries[row.ID]!.Error}` : 'Sent' }}</div>
+            </template>
+            <span v-else class="text-muted-foreground">Nothing yet</span>
+          </TableCell>
+          <TableCell>
+            <div class="flex justify-end">
+              <ActionButton variant="ghost" size="sm" :action="() => test(row)"><template #icon><SendIcon data-icon="inline-start" /></template>Test</ActionButton>
+              <IconButton :icon="PencilIcon" label="Edit" @click="edit(row)" />
+              <IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row)" />
+            </div>
+          </TableCell>
+        </template>
+      </DataTable>
+    </SectionCard>
 
-  <SectionCard title="Settings">
-    <SwitchField :model-value="!!settings.Enabled" label="Enable alerts" description="Turns all channels on or off" @update:model-value="on => settings.Enabled = !!on" />
-    <div class="grid gap-5 sm:grid-cols-2">
-      <TextField :model-value="Number(settings.UpstreamFailures)" type="number" min="1" max="20" label="Failed checks before an upstream is down" @update:model-value="value => settings.UpstreamFailures = value ?? ''" />
-      <TextField :model-value="Number(settings.CooldownMinutes)" type="number" min="1" max="1440" label="Pause before an alert is repeated (minutes)" @update:model-value="value => settings.CooldownMinutes = value ?? ''" />
-      <TextField :model-value="Number(settings.LoginFailures)" type="number" min="1" max="100" label="Failed logins before an alert" @update:model-value="value => settings.LoginFailures = value ?? ''" />
-      <TextField :model-value="Number(settings.LoginWindowMinutes)" type="number" min="1" max="1440" label="Time window for failed logins (minutes)" @update:model-value="value => settings.LoginWindowMinutes = value ?? ''" />
-    </div>
-    <template #footer><ActionButton :disabled="!data" :action="saveSettings">Save</ActionButton></template>
-  </SectionCard>
+    <SectionCard title="Settings">
+      <SwitchField :model-value="!!settings.Enabled" label="Enable alerts" description="Turns all channels on or off" @update:model-value="on => settings.Enabled = !!on" />
+      <div class="grid gap-5 @sm:grid-cols-2">
+        <TextField :model-value="Number(settings.UpstreamFailures)" type="number" min="1" max="20" label="Failed checks before an upstream is down" @update:model-value="value => settings.UpstreamFailures = value ?? ''" />
+        <TextField :model-value="Number(settings.CooldownMinutes)" type="number" min="1" max="1440" label="Pause before an alert is repeated (minutes)" @update:model-value="value => settings.CooldownMinutes = value ?? ''" />
+        <TextField :model-value="Number(settings.LoginFailures)" type="number" min="1" max="100" label="Failed logins before an alert" @update:model-value="value => settings.LoginFailures = value ?? ''" />
+        <TextField :model-value="Number(settings.LoginWindowMinutes)" type="number" min="1" max="1440" label="Time window for failed logins (minutes)" @update:model-value="value => settings.LoginWindowMinutes = value ?? ''" />
+      </div>
+      <template #footer><ActionButton :disabled="!data" :action="saveSettings">Save</ActionButton></template>
+    </SectionCard>
+  </Columns>
 
   <FormDialog v-model:open="open" :title="editing ? 'Edit channel' : 'Add channel'" action="Save channel" :submit="submit">
     <TextField v-model="form.Name" label="Name" required maxlength="64" placeholder="Operations team" />

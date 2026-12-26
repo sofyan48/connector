@@ -3,6 +3,7 @@ import { InfoIcon, Trash2Icon } from '@lucide/vue'
 import { ref, shallowRef } from 'vue'
 import { toast } from 'vue-sonner'
 import ActionButton from '@/components/common/ActionButton.vue'
+import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -101,12 +102,15 @@ const saveInterval = () => run(async () => {
       </template>
     </DataTable>
   </SectionCard>
-  <PluginGroups />
-  <SectionCard title="For developers" description="Slows down the start of plugins and the handling of requests">
-    <SwitchField v-model="autoReload" label="Reload plugins automatically" description="When the program file of a plugin changes. Start Connector with -dev=true to enable this from the start." />
-    <TextField v-model="interval" type="number" min="1" max="60" label="Check interval (seconds)" />
-    <template #footer><ActionButton :action="saveInterval">Save interval</ActionButton></template>
-  </SectionCard>
+  <Columns>
+    <PluginGroups />
+
+    <SectionCard title="For developers" description="Slows down the start of plugins and the handling of requests">
+      <SwitchField v-model="autoReload" label="Reload plugins automatically" description="When the program file of a plugin changes. Start Connector with -dev=true to enable this from the start." />
+      <TextField v-model="interval" type="number" min="1" max="60" label="Check interval (seconds)" />
+      <template #footer><ActionButton :action="saveInterval">Save interval</ActionButton></template>
+    </SectionCard>
+  </Columns>
 
   <PluginDetails v-if="selected" v-model:open="detailsOpen" :spec="selected.Spec" :extra="[['Status', selected.Enabled ? 'Running' : 'Stopped'], ['Assigned port', String(selected.AssignedPort || '')], ['Folder', selected.RootDir]]" />
   <Dialog :open="!!buildError" @update:open="buildError = ''">

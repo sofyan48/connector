@@ -97,18 +97,20 @@ openssl pkcs12 -export -inkey client.key -in client.crt -certfile ca.crt -out cl
   </SectionCard>
 
   <SectionCard title="How it works">
-    <ol class="flex list-decimal flex-col gap-2 pl-5 text-sm">
-      <li>Add the public certificate of the CA that signed your client certificates.</li>
-      <li>Open a host, go to its TLS tab and select that CA under Client certificate.</li>
-      <li>Install the client certificate, such as a .p12 file, on your phone or computer.</li>
-    </ol>
-    <details class="min-w-0">
-      <summary class="cursor-pointer text-sm font-medium">Create a CA with OpenSSL</summary>
-      <div class="mt-3 flex min-w-0 flex-col items-start gap-2">
-        <pre class="bg-muted w-full overflow-x-auto rounded-lg p-3 text-xs">{{ example }}</pre>
-        <Button variant="outline" size="sm" @click="copyText(example)"><CopyIcon data-icon="inline-start" /> Copy</Button>
-      </div>
-    </details>
+    <div class="grid items-start gap-5 @2xl:grid-cols-2">
+      <ol class="flex list-decimal flex-col gap-2 pl-5 text-sm">
+        <li>Add the public certificate of the CA that signed your client certificates.</li>
+        <li>Open a host, go to its TLS tab and select that CA under Client certificate.</li>
+        <li>Install the client certificate, such as a .p12 file, on your phone or computer.</li>
+      </ol>
+      <details class="min-w-0">
+        <summary class="cursor-pointer text-sm font-medium">Create a CA with OpenSSL</summary>
+        <div class="mt-3 flex min-w-0 flex-col items-start gap-2">
+          <pre class="bg-muted w-full overflow-x-auto rounded-lg p-3 text-xs">{{ example }}</pre>
+          <Button variant="outline" size="sm" @click="copyText(example)"><CopyIcon data-icon="inline-start" /> Copy</Button>
+        </div>
+      </details>
+    </div>
   </SectionCard>
 
   <FormDialog v-model:open="open" wide title="Add client CA" action="Add CA" :submit="submit">

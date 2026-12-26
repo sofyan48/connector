@@ -21,8 +21,10 @@ async function save() {
 <template>
   <Notice v-if="userCount === 0">Connector runs with -noauth=true, so there is no account.</Notice>
   <FormCard v-else title="Change password" action="Change password" :submit="save">
-    <TextField v-model="form.oldPassword" type="password" label="Current password" required autocomplete="current-password" />
-    <TextField v-model="form.newPassword" type="password" label="New password" required autocomplete="new-password" />
-    <TextField v-model="form.confirmPassword" type="password" label="New password again" required autocomplete="new-password" />
+    <div class="grid gap-5 @2xl:grid-cols-3">
+      <TextField v-model="form.oldPassword" type="password" label="Current password" required autocomplete="current-password" />
+      <TextField v-model="form.newPassword" type="password" label="New password" required autocomplete="new-password" />
+      <TextField v-model="form.confirmPassword" type="password" label="New password again" required autocomplete="new-password" />
+    </div>
   </FormCard>
 </template>

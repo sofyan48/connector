@@ -11,15 +11,21 @@ const form = defineModel<HostForm>('form', { required: true })
   <SectionCard title="WebSocket" description="WebSocket connections are detected and forwarded automatically.">
     <SwitchField v-model="form.enableWebSocket" label="Allow WebSocket" />
     <template v-if="form.enableWebSocket">
-      <SwitchField v-model="form.enableTimeoutRefreshOnActivity" label="Refresh the timeout on activity" description="Each message restarts the timeout" />
-      <TextField
-        v-model="form.websocketTimeout"
-        type="number"
-        min="0"
-        label="Timeout (seconds)"
-        :description="form.enableTimeoutRefreshOnActivity ? 'Longest time without a message. 0 means 300 seconds.' : 'Longest lifetime of a connection. 0 means no limit.'"
-      />
-      <SwitchField v-model="form.enableWebsocketRawForwarding" label="Raw byte forwarding" description="Pass data through without re-framing it, for upstreams that reject fragmented frames" />
+      <div class="grid items-start gap-5 @2xl:grid-cols-2">
+        <div class="flex flex-col gap-5">
+          <SwitchField v-model="form.enableTimeoutRefreshOnActivity" label="Refresh the timeout on activity" description="Each message restarts the timeout" />
+          <SwitchField v-model="form.enableWebsocketRawForwarding" label="Raw byte forwarding" description="Pass data through without re-framing it, for upstreams that reject fragmented frames" />
+        </div>
+        <div class="flex flex-col gap-5">
+          <TextField
+            v-model="form.websocketTimeout"
+            type="number"
+            min="0"
+            label="Timeout (seconds)"
+            :description="form.enableTimeoutRefreshOnActivity ? 'Longest time without a message. 0 means 300 seconds.' : 'Longest lifetime of a connection. 0 means no limit.'"
+          />
+        </div>
+      </div>
     </template>
   </SectionCard>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PencilIcon, PlusIcon, Trash2Icon } from '@lucide/vue'
 import { reactive, ref } from 'vue'
+import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import IconButton from '@/components/common/IconButton.vue'
@@ -107,40 +108,42 @@ function access(target: User) {
 </script>
 
 <template>
-  <SectionCard title="Users">
-    <template #action><Button size="sm" @click="editUser()"><PlusIcon data-icon="inline-start" /> Add user</Button></template>
-    <DataTable :columns="['Username', 'Email', 'Access', '']" :rows="users" :error="usersError" :row-key="row => row.id" empty="No user">
-      <template #default="{ row }">
-        <TableCell><span class="font-medium">{{ row.username }}</span> <Badge v-if="row.enable2FA" variant="success">2FA</Badge></TableCell>
-        <TableCell>{{ row.email || '–' }}</TableCell>
-        <TableCell class="whitespace-normal">{{ access(row) }} <Badge v-if="row.useGroupPolicy" variant="outline">Policy</Badge></TableCell>
-        <TableCell>
-          <div class="flex justify-end">
-            <Button v-if="row.enable2FA" variant="ghost" size="sm" @click="disable2fa(row)">Disable 2FA</Button>
-            <IconButton :icon="PencilIcon" label="Edit" @click="editUser(row)" />
-            <IconButton :icon="Trash2Icon" label="Delete" destructive @click="removeUser(row)" />
-          </div>
-        </TableCell>
-      </template>
-    </DataTable>
-  </SectionCard>
+  <Columns>
+    <SectionCard title="Users">
+      <template #action><Button size="sm" @click="editUser()"><PlusIcon data-icon="inline-start" /> Add user</Button></template>
+      <DataTable :columns="['Username', 'Email', 'Access', '']" :rows="users" :error="usersError" :row-key="row => row.id" empty="No user">
+        <template #default="{ row }">
+          <TableCell><span class="font-medium">{{ row.username }}</span> <Badge v-if="row.enable2FA" variant="success">2FA</Badge></TableCell>
+          <TableCell>{{ row.email || '–' }}</TableCell>
+          <TableCell class="whitespace-normal">{{ access(row) }} <Badge v-if="row.useGroupPolicy" variant="outline">Policy</Badge></TableCell>
+          <TableCell>
+            <div class="flex justify-end">
+              <Button v-if="row.enable2FA" variant="ghost" size="sm" @click="disable2fa(row)">Disable 2FA</Button>
+              <IconButton :icon="PencilIcon" label="Edit" @click="editUser(row)" />
+              <IconButton :icon="Trash2Icon" label="Delete" destructive @click="removeUser(row)" />
+            </div>
+          </TableCell>
+        </template>
+      </DataTable>
+    </SectionCard>
 
-  <SectionCard title="Group policies" description="Access rules that several users share.">
-    <template #action><Button size="sm" @click="editPolicy()"><PlusIcon data-icon="inline-start" /> Add policy</Button></template>
-    <DataTable :columns="['Name', 'Description', 'Allowed hosts', '']" :rows="policies" :error="policiesError" :row-key="row => row.id" empty="No group policy">
-      <template #default="{ row }">
-        <TableCell class="font-medium">{{ row.name }}</TableCell>
-        <TableCell class="whitespace-normal">{{ row.description || '–' }}</TableCell>
-        <TableCell class="whitespace-normal">{{ hostList(row.allowedHosts) }}</TableCell>
-        <TableCell>
-          <div class="flex justify-end">
-            <IconButton :icon="PencilIcon" label="Edit" @click="editPolicy(row)" />
-            <IconButton :icon="Trash2Icon" label="Delete" destructive @click="removePolicy(row)" />
-          </div>
-        </TableCell>
-      </template>
-    </DataTable>
-  </SectionCard>
+    <SectionCard title="Group policies" description="Access rules that several users share.">
+      <template #action><Button size="sm" @click="editPolicy()"><PlusIcon data-icon="inline-start" /> Add policy</Button></template>
+      <DataTable :columns="['Name', 'Description', 'Allowed hosts', '']" :rows="policies" :error="policiesError" :row-key="row => row.id" empty="No group policy">
+        <template #default="{ row }">
+          <TableCell class="font-medium">{{ row.name }}</TableCell>
+          <TableCell class="whitespace-normal">{{ row.description || '–' }}</TableCell>
+          <TableCell class="whitespace-normal">{{ hostList(row.allowedHosts) }}</TableCell>
+          <TableCell>
+            <div class="flex justify-end">
+              <IconButton :icon="PencilIcon" label="Edit" @click="editPolicy(row)" />
+              <IconButton :icon="Trash2Icon" label="Delete" destructive @click="removePolicy(row)" />
+            </div>
+          </TableCell>
+        </template>
+      </DataTable>
+    </SectionCard>
+  </Columns>
 
   <FormDialog v-model:open="userOpen" :title="user ? `Edit ${user.username}` : 'Add user'" :action="user ? 'Save' : 'Add user'" :submit="saveUser">
     <TextField v-if="user" :model-value="user.id" readonly label="User ID" description="Sent to upstreams as the user ID header. It never changes." />

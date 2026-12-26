@@ -45,15 +45,17 @@ async function clear() {
 <template>
   <SectionCard title="OAuth 2.0" description="Log in with an OAuth2 or OpenID Connect provider.">
     <Notice v-if="error" kind="error">{{ error }}</Notice>
-    <TextField v-model="form.oauth2ClientId" label="Client ID" autocomplete="off" />
-    <TextField v-model="form.oauth2ClientSecret" label="Client secret" type="password" autocomplete="new-password" />
-    <SelectField v-model="form.oauth2CodeChallengeMethod" label="Code challenge" :options="[{ value: 'PKCE_S256', label: 'PKCE with SHA-256 (recommended)' }, { value: 'PKCE', label: 'PKCE' }, { value: 'plain', label: 'None' }]" />
-    <TextField v-model="form.oauth2WellKnownUrl" label="Discovery URL" placeholder="https://id.example.com/.well-known/openid-configuration" description="The OpenID Connect discovery document. The settings below are optional with it." />
-    <TextField v-model="form.oauth2ServerUrl" label="Authorization URL" description="Login page of the provider" />
-    <TextField v-model="form.oauth2TokenUrl" label="Token URL" description="Exchanges the authentication code for an access token" />
-    <TextField v-model="form.oauth2UserInfoUrl" label="User info URL" description="Validates the token" />
-    <TextField v-model="form.oauth2Scopes" label="Scopes" placeholder="openid,email,profile" description="Needed to read information about the user. See the documentation of your provider." />
-    <TextField v-model="form.oauth2ConfigurationCacheTime" label="Configuration cache time" placeholder="60s" description="Such as 1m, 10m or 1h. 60s by default." />
+    <div class="grid items-start gap-5 @2xl:grid-cols-2">
+      <TextField v-model="form.oauth2ClientId" label="Client ID" autocomplete="off" />
+      <TextField v-model="form.oauth2ClientSecret" label="Client secret" type="password" autocomplete="new-password" />
+      <SelectField v-model="form.oauth2CodeChallengeMethod" label="Code challenge" :options="[{ value: 'PKCE_S256', label: 'PKCE with SHA-256 (recommended)' }, { value: 'PKCE', label: 'PKCE' }, { value: 'plain', label: 'None' }]" />
+      <TextField v-model="form.oauth2WellKnownUrl" label="Discovery URL" placeholder="https://id.example.com/.well-known/openid-configuration" description="The OpenID Connect discovery document. The settings below are optional with it." />
+      <TextField v-model="form.oauth2ServerUrl" label="Authorization URL" description="Login page of the provider" />
+      <TextField v-model="form.oauth2TokenUrl" label="Token URL" description="Exchanges the authentication code for an access token" />
+      <TextField v-model="form.oauth2UserInfoUrl" label="User info URL" description="Validates the token" />
+      <TextField v-model="form.oauth2Scopes" label="Scopes" placeholder="openid,email,profile" description="Needed to read information about the user. See the documentation of your provider." />
+      <TextField v-model="form.oauth2ConfigurationCacheTime" label="Configuration cache time" placeholder="60s" description="Such as 1m, 10m or 1h. 60s by default." />
+    </div>
     <template #footer>
       <ActionButton :disabled="!data" :action="save">Save</ActionButton>
       <Button variant="ghost" @click="clear">Clear</Button>
