@@ -86,7 +86,7 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
           <SwitchField v-for="user in users" :key="user.id" :label="user.username" :description="user.enable2FA ? undefined : '2FA is off'" :model-value="form.users.includes(user.id)" @update:model-value="on => form.users = on ? [...form.users, user.id] : form.users.filter(id => id !== user.id)" />
         </div>
         <dl v-if="data" class="grid gap-x-4 gap-y-1 text-sm @md:grid-cols-[auto_1fr]">
-          <dt class="font-medium">Client ID</dt><dd class="break-all"><code>{{ data.ClientID }}</code></dd>
+          <dt class="font-medium">Client ID (only if Claude asks for it)</dt><dd class="break-all"><code>{{ data.ClientID }}</code></dd>
           <dt class="font-medium">Sign in page</dt><dd class="break-all">{{ data.AuthorizeURL || 'Not available. Enable the Connector Auth gateway and set its login address first.' }}</dd>
         </dl>
       </template>
@@ -107,9 +107,10 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
       </div>
       <StepList class="[&_a]:underline [&_p]:text-muted-foreground [&_p]:-mt-1.5">
         <StepItem title="Serve it over HTTPS"><p>The domain needs a valid certificate and port 443. Leave SSO, basic auth and CAPTCHA off for its host, as the token protects it.</p></StepItem>
-        <StepItem title="Limit who can reach it"><p>Recommended: give the host its own access rule that only allows the <a href="https://platform.claude.com/docs/en/api/ip-addresses" target="_blank" rel="noopener noreferrer">outbound addresses of Anthropic</a>. All users of Claude share them, so the token is still needed.</p></StepItem>
+        <StepItem title="Limit who can reach it"><p>Recommended: give the host its own access rule that only allows the <a href="https://platform.claude.com/docs/en/api/ip-addresses" target="_blank" rel="noopener noreferrer">outbound addresses of Anthropic</a>. All users of Claude share them, so the token is still needed. Claude Code connects from your own address, so allow that too if you use it.</p></StepItem>
         <StepItem title="Add the connector in Claude">
-          <p v-if="data.Settings.OAuth.Enabled">Add a custom connector with the URL <code>https://{{ data.Hosts[0] ?? 'mcp.example.com' }}{{ data.Path }}</code>, choose OAuth and enter the client ID without a secret. No access token or <code>Authorization</code> header is needed. After signing in, choose how long Claude stays connected.</p>
+          <p v-if="data.Settings.OAuth.Enabled">Add a custom connector with the URL <code>https://{{ data.Hosts[0] ?? 'mcp.example.com' }}{{ data.Path }}</code>, choose OAuth and sign in. No client ID, secret, access token or <code>Authorization</code> header is needed. After signing in, choose how long Claude stays connected.</p>
+          <p v-if="data.Settings.OAuth.Enabled">For Claude Code, run <code class="break-all">claude mcp add --transport http connector https://{{ data.Hosts[0] ?? 'mcp.example.com' }}{{ data.Path }}</code>, then enter <code>/mcp</code> in Claude Code and select Authenticate.</p>
           <p v-else>Add a custom connector with the URL <code>https://{{ data.Hosts[0] ?? 'mcp.example.com' }}{{ data.Path }}</code> and the request header <code>Authorization</code> with the value <code>Bearer &lt;token&gt;</code>. To sign in instead, turn on OAuth in the settings.</p>
         </StepItem>
         <StepItem title="Publish the login page, for signing in"><p>Signing in also needs a public host for the Connector Auth gateway. Do not limit that one to the addresses of Anthropic, as your browser opens it.</p></StepItem>
