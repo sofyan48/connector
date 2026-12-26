@@ -39,6 +39,9 @@ Notes:
 - `go mod tidy` in CI does not check for a diff, so run it locally before
   pushing.
 - `.github/workflows/docker.yml` only runs on releases and is not a PR gate.
+- The version comes from the tag of the release, such as `v1.2.3`, and is in no file. All other builds
+  show `dev`. If you change the format of the files in `conf`, add a routine to `src/mod/update` and
+  raise `CONFIG_VERSION` in `src/def.go`.
 
 ## Run the checks locally
 

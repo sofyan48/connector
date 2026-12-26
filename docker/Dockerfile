@@ -9,8 +9,11 @@ COPY ./src/ /opt/connector/source/
 
 WORKDIR /opt/connector/source/
 
+# Releases set this to their tag
+ARG VERSION="dev"
+
 RUN go mod tidy &&\
-    go build -o /usr/local/bin/connector &&\
+    go build -ldflags "-X main.SYSTEM_VERSION=${VERSION}" -o /usr/local/bin/connector &&\
     chmod 755 /usr/local/bin/connector
 
 # Build entrypoint

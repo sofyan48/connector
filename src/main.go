@@ -111,7 +111,7 @@ func main() {
 
 	if *enableAutoUpdate {
 		fmt.Println("Checking required config update")
-		update.RunConfigUpdate(0, update.GetVersionIntFromVersionNumber(SYSTEM_VERSION))
+		update.RunConfigUpdate(0, CONFIG_VERSION)
 	}
 
 	SetupCloseHandler()

@@ -1,5 +1,8 @@
 # PLATFORMS := darwin/amd64 darwin/arm64 freebsd/amd64 linux/386 linux/amd64 linux/arm linux/arm64 linux/mipsle windows/386 windows/amd64 windows/arm windows/arm64
 PLATFORMS := linux/amd64 linux/386 linux/arm linux/arm64 linux/mipsle linux/riscv64 windows/amd64 freebsd/amd64 darwin/amd64 darwin/arm64
+# Version to build into the binary. Releases use their tag: make binary VERSION=1.2.3
+VERSION = dev
+VERSION_FLAG = -X main.SYSTEM_VERSION=$(VERSION)
 temp = $(subst /, ,$@)
 os = $(word 1, $(temp))
 arch = $(word 2, $(temp))
@@ -11,7 +14,7 @@ binary: $(PLATFORMS)
 
 # Build the admin panel, then Connector for this computer with the panel embedded into the binary
 build: web
-	go build -o connector
+	go build -ldflags "$(VERSION_FLAG)" -o connector
 
 # Build the admin panel (web/app) into web/dist. Requires Node.js.
 # go build embeds that folder. Without this step, the binary has no admin panel.
@@ -28,7 +31,7 @@ clean:
 
 $(PLATFORMS):
 	@echo "Building $(os)/$(arch)"
-	GOROOT_FINAL=Git/ GOOS=$(os) GOARCH=$(arch) $(if $(filter linux/arm,$(os)/$(arch)),GOARM=6,) CGO_ENABLED="0" go build -o './dist/connector_$(os)_$(arch)'  -ldflags "-s -w" -trimpath
+	GOROOT_FINAL=Git/ GOOS=$(os) GOARCH=$(arch) $(if $(filter linux/arm,$(os)/$(arch)),GOARM=6,) CGO_ENABLED="0" go build -o './dist/connector_$(os)_$(arch)'  -ldflags "-s -w $(VERSION_FLAG)" -trimpath
 #	GOROOT_FINAL=Git/ GOOS=$(os) GOARCH=$(arch) GOARM=6 go build -o './dist/connector_$(os)_$(arch)'  -ldflags "-s -w" -trimpath
 
 

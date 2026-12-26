@@ -23,8 +23,11 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name }}
 
-      - name: Check that the tag matches the version in src/def.go
-        run: bash .github/scripts/check-release-version.sh "$TAG"
+      - name: Get the version from the tag
+        id: version
+        run: |
+          version="$(bash .github/scripts/release-version.sh "$TAG")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
         env:
           TAG: ${{ github.event.release.tag_name }}
 
@@ -68,6 +71,8 @@ jobs:
           context: ./docker
           push: true
           platforms: ${{ env.DOCKER_PLATFORMS }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.version }}
           tags: ${{ steps.tags.outputs.docker }}
           cache-from: type=registry,ref=${{ env.IMAGE }}:${{ env.CACHE_TAG }}
           cache-to: type=registry,ref=${{ env.IMAGE }}:${{ env.CACHE_TAG }},mode=max

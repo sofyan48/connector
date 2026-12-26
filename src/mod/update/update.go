@@ -16,8 +16,8 @@ import (
 	"github.com/sofyan48/connector/mod/utils"
 )
 
-// Run config update. Version numbers are int. For example
-// to update 3.0.7 to 3.0.8, use RunConfigUpdate(307, 308)
+// Run config update. The versions are those of the config files and not of the release.
+// Up to 336 they were the same, such as 307 for v3.0.7.
 // This function support cross versions updates (e.g. 307 -> 310)
 func RunConfigUpdate(fromVersion int, toVersion int) {
 	versionFile := "./conf/version"
@@ -66,12 +66,6 @@ func RunConfigUpdate(fromVersion int, toVersion int) {
 		os.WriteFile(versionFile, []byte(strconv.Itoa(newVersion)), 0o775)
 	}
 	fmt.Println("Update completed")
-}
-
-func GetVersionIntFromVersionNumber(version string) int {
-	versionNumberOnly := strings.ReplaceAll(version, ".", "")
-	versionInt, _ := strconv.Atoi(versionNumberOnly)
-	return versionInt
 }
 
 // Check if the folder "./conf/proxy/" exists and contains files

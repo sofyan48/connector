@@ -46,10 +46,14 @@ import (
 	"github.com/sofyan48/connector/mod/webserv"
 )
 
+// SYSTEM_VERSION is the tag of the release this binary comes from, without the "v".
+// Releases set it with -ldflags "-X main.SYSTEM_VERSION=1.2.3", see the Makefile.
+var SYSTEM_VERSION = "dev"
+
 const (
 	/* Build Constants */
 	SYSTEM_NAME    = "Connector"
-	SYSTEM_VERSION = "3.3.6"
+	CONFIG_VERSION = 336 //Version of the files in conf. Raise it by one for each new routine in mod/update. Not the version of the release.
 	SYSTEM_NOTICE  = "A modified version of Zoraxy by tobychui and contributors. Free software under the AGPLv3, without any warranty."
 	SOURCE_URL     = "https://github.com/sofyan48/connector" //Where users get the source code of this version, required by the AGPL
 
