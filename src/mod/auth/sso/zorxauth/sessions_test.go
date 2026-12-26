@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"imuslab.com/zoraxy/mod/database"
+	"github.com/sofyan48/connector/mod/database"
 )
 
 // newTestAuthRouter builds an AuthRouter on a throwaway database without starting the gateway

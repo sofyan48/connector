@@ -31,7 +31,7 @@ interface Source { url: string, official: boolean }
 interface Update { pluginID: string, installedVersion: string, latestVersion: string, updateAvailable: boolean }
 
 const timeout = 5 * 60_000
-const listView = useStorage('zoraxy_app_store_list', false)
+const listView = useStorage('connector_app_store_list', false)
 const { plugins, refresh } = usePlugins()
 const { data: apps, error, reload: reloadApps } = useResource(async () => await api.get<StoreApp[] | null>('/api/plugins/store/list', {}, timeout) ?? [])
 const { data: updates, reload: reloadUpdates } = useResource(async () => new Map((await api.get<Update[] | null>('/api/plugins/store/checkUpdates', {}, timeout) ?? []).filter(update => update.updateAvailable).map(update => [update.pluginID, update])))

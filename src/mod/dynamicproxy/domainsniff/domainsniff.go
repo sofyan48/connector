@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 // Check if the domain is reachable and return err if not reachable

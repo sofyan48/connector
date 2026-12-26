@@ -12,7 +12,7 @@ import (
 	"log"
 	"runtime"
 
-	"imuslab.com/zoraxy/mod/database/dbinc"
+	"github.com/sofyan48/connector/mod/database/dbinc"
 )
 
 type Database struct {

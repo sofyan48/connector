@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"imuslab.com/zoraxy/mod/netutils"
-	zoraxyPlugin "imuslab.com/zoraxy/mod/plugins/zoraxy_plugin"
+	"github.com/sofyan48/connector/mod/netutils"
+	connectorPlugin "github.com/sofyan48/connector/mod/plugins/connector_plugin"
 )
 
 const (
@@ -67,7 +67,7 @@ func getRandomPortNumber() int {
 	return portNo
 }
 
-func validatePluginSpec(pluginSpec *zoraxyPlugin.IntroSpect) error {
+func validatePluginSpec(pluginSpec *connectorPlugin.IntroSpect) error {
 	if pluginSpec.Name == "" {
 		return errors.New("plugin name is empty")
 	}

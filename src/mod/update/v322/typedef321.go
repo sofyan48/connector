@@ -3,9 +3,9 @@ package v322
 import (
 	"net/http"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/loadbalance"
-	"imuslab.com/zoraxy/mod/dynamicproxy/permissionpolicy"
-	"imuslab.com/zoraxy/mod/dynamicproxy/rewrite"
+	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
+	"github.com/sofyan48/connector/mod/dynamicproxy/permissionpolicy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/rewrite"
 )
 
 type ProxyType int

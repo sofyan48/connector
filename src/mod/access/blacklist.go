@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/netutils"
+	"github.com/sofyan48/connector/mod/netutils"
 )
 
 /*

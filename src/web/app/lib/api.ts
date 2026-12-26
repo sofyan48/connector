@@ -18,7 +18,7 @@ export function setUnauthorizedHandler(handler: () => void) {
 let csrfToken: Promise<string> | undefined
 
 function readToken(doc: Document) {
-  return doc.querySelector('meta[name="zoraxy.csrf.Token"]')?.getAttribute('content') ?? ''
+  return doc.querySelector('meta[name="connector.csrf.Token"]')?.getAttribute('content') ?? ''
 }
 
 function getCsrfToken() {

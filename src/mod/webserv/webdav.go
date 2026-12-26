@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/sofyan48/connector/mod/auth"
+	"github.com/sofyan48/connector/mod/netutils"
 	"golang.org/x/net/webdav"
-	"imuslab.com/zoraxy/mod/auth"
-	"imuslab.com/zoraxy/mod/netutils"
 )
 
 /*

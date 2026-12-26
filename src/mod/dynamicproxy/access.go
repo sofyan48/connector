@@ -3,11 +3,11 @@ package dynamicproxy
 import (
 	"net/http"
 
-	"imuslab.com/zoraxy/mod/access"
-	"imuslab.com/zoraxy/mod/dynamicproxy/errorpage"
-	"imuslab.com/zoraxy/mod/eventsystem"
-	"imuslab.com/zoraxy/mod/netutils"
-	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin/events"
+	"github.com/sofyan48/connector/mod/access"
+	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
+	"github.com/sofyan48/connector/mod/eventsystem"
+	"github.com/sofyan48/connector/mod/netutils"
+	"github.com/sofyan48/connector/mod/plugins/connector_plugin/events"
 )
 
 // Handle access check (blacklist / whitelist), return true if request is handled (aka blocked)

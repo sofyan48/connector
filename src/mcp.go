@@ -13,10 +13,10 @@ import (
 	"slices"
 	"strconv"
 
-	"imuslab.com/zoraxy/mod/apitoken"
-	"imuslab.com/zoraxy/mod/dynamicproxy"
-	"imuslab.com/zoraxy/mod/mcpserver"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/apitoken"
+	"github.com/sofyan48/connector/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/mcpserver"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 // startMCPServer must be called after the proxy router is ready

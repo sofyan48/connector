@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"imuslab.com/zoraxy/mod/acme/acmedns"
+	"github.com/sofyan48/connector/mod/acme/acmedns"
 )
 
 // Test if the structure of ACME DNS config can be reflected from lego source code definations

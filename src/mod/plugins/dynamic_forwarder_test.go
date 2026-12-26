@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin"
+	"github.com/sofyan48/connector/mod/plugins/connector_plugin"
 )
 
 // startSniffPlugin runs a fake plugin sniff endpoint on 127.0.0.1 and returns a
@@ -35,7 +35,7 @@ func startSniffPlugin(t *testing.T, sniff http.HandlerFunc) (*Plugin, *int, func
 	p := &Plugin{
 		Enabled:      true,
 		AssignedPort: ln.Addr().(*net.TCPAddr).Port,
-		Spec: &zoraxy_plugin.IntroSpect{
+		Spec: &connector_plugin.IntroSpect{
 			ID:                    "org.example.sniffer",
 			DynamicCaptureSniff:   "/sniff",
 			DynamicCaptureIngress: "/ingress",
@@ -47,7 +47,7 @@ func startSniffPlugin(t *testing.T, sniff http.HandlerFunc) (*Plugin, *int, func
 
 func TestHandleDynamicRoute_DenyWithDefaultStatus(t *testing.T) {
 	p, ingressHits, stop := startSniffPlugin(t, func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(int(zoraxy_plugin.ControlStatusCode_DENY))
+		w.WriteHeader(int(connector_plugin.ControlStatusCode_DENY))
 	})
 	defer stop()
 
@@ -70,8 +70,8 @@ func TestHandleDynamicRoute_DenyWithDefaultStatus(t *testing.T) {
 
 func TestHandleDynamicRoute_DenyWithPluginStatus(t *testing.T) {
 	p, _, stop := startSniffPlugin(t, func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Zoraxy-Deny-Status", strconv.Itoa(http.StatusTooManyRequests))
-		w.WriteHeader(int(zoraxy_plugin.ControlStatusCode_DENY))
+		w.Header().Set("X-Connector-Deny-Status", strconv.Itoa(http.StatusTooManyRequests))
+		w.WriteHeader(int(connector_plugin.ControlStatusCode_DENY))
 	})
 	defer stop()
 
@@ -84,8 +84,8 @@ func TestHandleDynamicRoute_DenyWithPluginStatus(t *testing.T) {
 
 func TestHandleDynamicRoute_DenyIgnoresNonErrorStatus(t *testing.T) {
 	p, _, stop := startSniffPlugin(t, func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Zoraxy-Deny-Status", "200")
-		w.WriteHeader(int(zoraxy_plugin.ControlStatusCode_DENY))
+		w.Header().Set("X-Connector-Deny-Status", "200")
+		w.WriteHeader(int(connector_plugin.ControlStatusCode_DENY))
 	})
 	defer stop()
 
@@ -113,29 +113,29 @@ func TestHandleDynamicRoute_SkipStillFallsThrough(t *testing.T) {
 
 func TestSniffHandler_DenyHelperSetsHeaders(t *testing.T) {
 	mux := http.NewServeMux()
-	pr := zoraxy_plugin.NewPathRouter()
-	pr.RegisterDynamicSniffHandler("/sniff", mux, func(dsfr *zoraxy_plugin.DynamicSniffForwardRequest) zoraxy_plugin.SniffResult {
+	pr := connector_plugin.NewPathRouter()
+	pr.RegisterDynamicSniffHandler("/sniff", mux, func(dsfr *connector_plugin.DynamicSniffForwardRequest) connector_plugin.SniffResult {
 		return dsfr.Deny(http.StatusNotAcceptable, "test rule 1")
 	})
 
-	payload := zoraxy_plugin.EncodeForwardRequestPayload(httptest.NewRequest("GET", "http://example.com/x", nil), "203.0.113.5")
+	payload := connector_plugin.EncodeForwardRequestPayload(httptest.NewRequest("GET", "http://example.com/x", nil), "203.0.113.5")
 	body, _ := json.Marshal(payload)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest("POST", "/sniff/", bytes.NewReader(body)))
 
-	if rec.Code != int(zoraxy_plugin.ControlStatusCode_DENY) {
-		t.Fatalf("expected %d, got %d", zoraxy_plugin.ControlStatusCode_DENY, rec.Code)
+	if rec.Code != int(connector_plugin.ControlStatusCode_DENY) {
+		t.Fatalf("expected %d, got %d", connector_plugin.ControlStatusCode_DENY, rec.Code)
 	}
-	if rec.Header().Get("X-Zoraxy-Deny-Status") != "406" || rec.Header().Get("X-Zoraxy-Deny-Reason") != "test rule 1" {
+	if rec.Header().Get("X-Connector-Deny-Status") != "406" || rec.Header().Get("X-Connector-Deny-Reason") != "test rule 1" {
 		t.Fatalf("unexpected deny headers: %v", rec.Header())
 	}
 }
 
 func TestHandleDynamicRoute_DenyReportsSanitisedReason(t *testing.T) {
 	p, _, stop := startSniffPlugin(t, func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Zoraxy-Deny-Status", "429")
-		w.Header().Set("X-Zoraxy-Deny-Reason", "WAF: SQL injection (942100)")
-		w.WriteHeader(int(zoraxy_plugin.ControlStatusCode_DENY))
+		w.Header().Set("X-Connector-Deny-Status", "429")
+		w.Header().Set("X-Connector-Deny-Reason", "WAF: SQL injection (942100)")
+		w.WriteHeader(int(connector_plugin.ControlStatusCode_DENY))
 	})
 	defer stop()
 

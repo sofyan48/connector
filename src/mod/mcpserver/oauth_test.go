@@ -69,7 +69,7 @@ func (t *oauthTest) query() url.Values {
 	return url.Values{
 		"client_id": {t.server.ClientID()}, "redirect_uri": {oauthRedirectURI}, "response_type": {"code"}, "state": {"st&te"},
 		"code_challenge": {base64.RawURLEncoding.EncodeToString(challenge[:])}, "code_challenge_method": {"S256"},
-		"resource": {testOrigin + "/mcp"}, "scope": {"zoraxy:read"},
+		"resource": {testOrigin + "/mcp"}, "scope": {"connector:read"},
 	}
 }
 

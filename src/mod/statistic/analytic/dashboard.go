@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"imuslab.com/zoraxy/mod/statistic"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/statistic"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 /*

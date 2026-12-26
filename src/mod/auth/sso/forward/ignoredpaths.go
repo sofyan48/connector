@@ -3,7 +3,7 @@ package forward
 import (
 	"strings"
 
-	"imuslab.com/zoraxy/mod/pathmatch"
+	"github.com/sofyan48/connector/mod/pathmatch"
 )
 
 /*

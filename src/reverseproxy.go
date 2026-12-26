@@ -11,16 +11,16 @@ import (
 	"strings"
 	"time"
 
-	"imuslab.com/zoraxy/mod/auth"
-	"imuslab.com/zoraxy/mod/dynamicproxy"
-	"imuslab.com/zoraxy/mod/dynamicproxy/exploits"
-	"imuslab.com/zoraxy/mod/dynamicproxy/loadbalance"
-	"imuslab.com/zoraxy/mod/dynamicproxy/permissionpolicy"
-	"imuslab.com/zoraxy/mod/dynamicproxy/rewrite"
-	"imuslab.com/zoraxy/mod/netutils"
-	"imuslab.com/zoraxy/mod/tlscert"
-	"imuslab.com/zoraxy/mod/uptime"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/auth"
+	"github.com/sofyan48/connector/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/exploits"
+	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
+	"github.com/sofyan48/connector/mod/dynamicproxy/permissionpolicy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/rewrite"
+	"github.com/sofyan48/connector/mod/netutils"
+	"github.com/sofyan48/connector/mod/tlscert"
+	"github.com/sofyan48/connector/mod/uptime"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 const (
@@ -2356,9 +2356,9 @@ func HandleCustomHeaderAdd(w http.ResponseWriter, r *http.Request) {
 	//Create a Custom Header Definition type
 	var rewriteDirection rewrite.HeaderDirection
 	if direction == "toOrigin" {
-		rewriteDirection = rewrite.HeaderDirection_ZoraxyToUpstream
+		rewriteDirection = rewrite.HeaderDirection_ConnectorToUpstream
 	} else if direction == "toClient" {
-		rewriteDirection = rewrite.HeaderDirection_ZoraxyToDownstream
+		rewriteDirection = rewrite.HeaderDirection_ConnectorToDownstream
 	} else {
 		//Unknown direction
 		utils.SendErrorResponse(w, "header rewrite direction not supported")

@@ -28,8 +28,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sofyan48/connector/mod/apitoken"
 	"golang.org/x/time/rate"
-	"imuslab.com/zoraxy/mod/apitoken"
 )
 
 const (

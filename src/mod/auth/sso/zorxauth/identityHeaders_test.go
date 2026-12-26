@@ -31,7 +31,7 @@ func TestSetAuthHeadersReplacesClientIdentity(t *testing.T) {
 	ar.setAuthHeaders(r, user)
 
 	want := map[string]string{
-		"X-Auth-Method":  "zoraxy_sso",
+		"X-Auth-Method":  "connector_sso",
 		"Remote-User":    "alice",
 		"Remote-Name":    "alice",
 		"Remote-User-Id": "user-uuid",

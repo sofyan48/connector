@@ -9,10 +9,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/microcosm-cc/bluemonday"
 
-	"imuslab.com/zoraxy/mod/access"
-	"imuslab.com/zoraxy/mod/eventsystem"
-	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin/events"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/access"
+	"github.com/sofyan48/connector/mod/eventsystem"
+	"github.com/sofyan48/connector/mod/plugins/connector_plugin/events"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 /*

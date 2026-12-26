@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	zoraxyPlugin "imuslab.com/zoraxy/mod/plugins/zoraxy_plugin"
+	connectorPlugin "github.com/sofyan48/connector/mod/plugins/connector_plugin"
 )
 
 // checkSupportHotRebuild checks if a Makefile or main.go exists in the given directory
@@ -49,8 +49,8 @@ func (m *Manager) LoadPluginSpec(pluginPath string) (*Plugin, error) {
 }
 
 // GetPluginEntryPoint returns the plugin entry point
-func (m *Manager) GetPluginSpec(entryPoint string) (*zoraxyPlugin.IntroSpect, error) {
-	pluginSpec := zoraxyPlugin.IntroSpect{}
+func (m *Manager) GetPluginSpec(entryPoint string) (*connectorPlugin.IntroSpect, error) {
+	pluginSpec := connectorPlugin.IntroSpect{}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 

@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/exploits"
-	"imuslab.com/zoraxy/mod/dynamicproxy/scanprotect"
+	"github.com/sofyan48/connector/mod/dynamicproxy/exploits"
+	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
 )
 
 // A scan of one host has to ban the source on every host, the default site and both request paths

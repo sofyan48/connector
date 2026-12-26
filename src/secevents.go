@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/secevents"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 const (

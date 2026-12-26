@@ -10,10 +10,10 @@ import (
 	"path/filepath"
 	"sync"
 
-	"imuslab.com/zoraxy/mod/auth"
-	"imuslab.com/zoraxy/mod/database"
-	"imuslab.com/zoraxy/mod/info/logger"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/auth"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/info/logger"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 /*

@@ -12,41 +12,41 @@ import (
 	"strings"
 	"time"
 
-	"imuslab.com/zoraxy/mod/auth/sso/oauth2"
-	"imuslab.com/zoraxy/mod/eventsystem"
+	"github.com/sofyan48/connector/mod/auth/sso/oauth2"
+	"github.com/sofyan48/connector/mod/eventsystem"
 
 	"github.com/gorilla/csrf"
-	"imuslab.com/zoraxy/mod/access"
-	"imuslab.com/zoraxy/mod/acme"
-	"imuslab.com/zoraxy/mod/auth"
-	"imuslab.com/zoraxy/mod/auth/sso/forward"
-	"imuslab.com/zoraxy/mod/auth/sso/zorxauth"
-	"imuslab.com/zoraxy/mod/database"
-	"imuslab.com/zoraxy/mod/database/dbinc"
-	"imuslab.com/zoraxy/mod/dockerux"
-	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
-	"imuslab.com/zoraxy/mod/dynamicproxy/errorpage"
-	"imuslab.com/zoraxy/mod/dynamicproxy/loadbalance"
-	"imuslab.com/zoraxy/mod/dynamicproxy/redirection"
-	"imuslab.com/zoraxy/mod/forwardproxy"
-	"imuslab.com/zoraxy/mod/geodb"
-	"imuslab.com/zoraxy/mod/info/hardwareinfo"
-	"imuslab.com/zoraxy/mod/info/logger"
-	"imuslab.com/zoraxy/mod/info/logviewer"
-	"imuslab.com/zoraxy/mod/info/shellexec"
-	"imuslab.com/zoraxy/mod/info/usageinfo"
-	"imuslab.com/zoraxy/mod/mdns"
-	"imuslab.com/zoraxy/mod/mtls"
-	"imuslab.com/zoraxy/mod/netstat"
-	"imuslab.com/zoraxy/mod/pathrule"
-	"imuslab.com/zoraxy/mod/plugins"
-	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin"
-	"imuslab.com/zoraxy/mod/sshprox"
-	"imuslab.com/zoraxy/mod/statistic"
-	"imuslab.com/zoraxy/mod/statistic/analytic"
-	"imuslab.com/zoraxy/mod/streamproxy"
-	"imuslab.com/zoraxy/mod/tlscert"
-	"imuslab.com/zoraxy/mod/webserv"
+	"github.com/sofyan48/connector/mod/access"
+	"github.com/sofyan48/connector/mod/acme"
+	"github.com/sofyan48/connector/mod/auth"
+	"github.com/sofyan48/connector/mod/auth/sso/forward"
+	"github.com/sofyan48/connector/mod/auth/sso/zorxauth"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/database/dbinc"
+	"github.com/sofyan48/connector/mod/dockerux"
+	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
+	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
+	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
+	"github.com/sofyan48/connector/mod/dynamicproxy/redirection"
+	"github.com/sofyan48/connector/mod/forwardproxy"
+	"github.com/sofyan48/connector/mod/geodb"
+	"github.com/sofyan48/connector/mod/info/hardwareinfo"
+	"github.com/sofyan48/connector/mod/info/logger"
+	"github.com/sofyan48/connector/mod/info/logviewer"
+	"github.com/sofyan48/connector/mod/info/shellexec"
+	"github.com/sofyan48/connector/mod/info/usageinfo"
+	"github.com/sofyan48/connector/mod/mdns"
+	"github.com/sofyan48/connector/mod/mtls"
+	"github.com/sofyan48/connector/mod/netstat"
+	"github.com/sofyan48/connector/mod/pathrule"
+	"github.com/sofyan48/connector/mod/plugins"
+	"github.com/sofyan48/connector/mod/plugins/connector_plugin"
+	"github.com/sofyan48/connector/mod/sshprox"
+	"github.com/sofyan48/connector/mod/statistic"
+	"github.com/sofyan48/connector/mod/statistic/analytic"
+	"github.com/sofyan48/connector/mod/streamproxy"
+	"github.com/sofyan48/connector/mod/tlscert"
+	"github.com/sofyan48/connector/mod/webserv"
 )
 
 /*
@@ -389,21 +389,21 @@ func startupSequence() {
 	pluginFolder := *path_plugin
 	pluginFolder = strings.TrimSuffix(pluginFolder, "/")
 
-	ZoraxyPort := 8000
-	ZoraxyAddrPort, err := netip.ParseAddrPort(*webUIPort)
+	ConnectorPort := 8000
+	ConnectorAddrPort, err := netip.ParseAddrPort(*webUIPort)
 
 	if err != nil {
 		// check for ":<port>" parameter
 		webUIPortNoPrefix, hadPrefix := strings.CutPrefix(*webUIPort, ":")
 		if hadPrefix {
-			ZoraxyAddrPort, err = netip.ParseAddrPort("0.0.0.0:" + webUIPortNoPrefix)
+			ConnectorAddrPort, err = netip.ParseAddrPort("0.0.0.0:" + webUIPortNoPrefix)
 		}
 	}
 
-	if err == nil && ZoraxyAddrPort.IsValid() && ZoraxyAddrPort.Port() > 0 {
-		ZoraxyPort = int(ZoraxyAddrPort.Port())
+	if err == nil && ConnectorAddrPort.IsValid() && ConnectorAddrPort.Port() > 0 {
+		ConnectorPort = int(ConnectorAddrPort.Port())
 	} else {
-		SystemWideLogger.PrintAndLog("plugin-manager", fmt.Sprintf("Could not set port for plugin communication (webUI/-port); fallback to default port '%d'", ZoraxyPort), err)
+		SystemWideLogger.PrintAndLog("plugin-manager", fmt.Sprintf("Could not set port for plugin communication (webUI/-port); fallback to default port '%d'", ConnectorPort), err)
 	}
 
 	pluginManager = plugins.NewPluginManager(&plugins.ManagerOptions{
@@ -412,13 +412,13 @@ func startupSequence() {
 		Logger:             SystemWideLogger,
 		PluginGroupsConfig: CONF_PLUGIN_GROUPS,
 		APIKeyManager:      pluginApiKeyManager,
-		ZoraxyPort:         ZoraxyPort,
+		ConnectorPort:      ConnectorPort,
 		CSRFTokenGen: func(r *http.Request) string {
 			return csrf.Token(r)
 		},
-		SystemConst: &zoraxy_plugin.RuntimeConstantValue{
-			ZoraxyVersion:    SYSTEM_VERSION,
-			ZoraxyUUID:       nodeUUID,
+		SystemConst: &connector_plugin.RuntimeConstantValue{
+			ConnectorVersion: SYSTEM_VERSION,
+			ConnectorUUID:    nodeUUID,
 			DevelopmentBuild: *development_build,
 		},
 		/* Plugin Store URLs */

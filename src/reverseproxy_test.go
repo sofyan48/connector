@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"imuslab.com/zoraxy/mod/access"
-	"imuslab.com/zoraxy/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/access"
+	"github.com/sofyan48/connector/mod/dynamicproxy"
 )
 
 func TestHostWithName(t *testing.T) {

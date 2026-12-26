@@ -8,9 +8,9 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/exploits"
-	"imuslab.com/zoraxy/mod/dynamicproxy/redirection"
-	"imuslab.com/zoraxy/mod/info/logger"
+	"github.com/sofyan48/connector/mod/dynamicproxy/exploits"
+	"github.com/sofyan48/connector/mod/dynamicproxy/redirection"
+	"github.com/sofyan48/connector/mod/info/logger"
 )
 
 func newTestWAFRouter(t *testing.T) *Router {

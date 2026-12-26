@@ -25,8 +25,8 @@ import { formatCount } from '@/lib/format'
 import type { Dashboard, TrendPoint } from '@/lib/stats'
 import { clientLists, countryLabel, dateKey, daysBetween, decodePath, formatMs, maxRangeDays, parseDate, rangeDates, ranges, statusLabel, toList } from '@/lib/stats'
 
-const range = useStorage('zoraxy_stats_range', '30d')
-const customRange = useStorage('zoraxy_stats_custom', '')
+const range = useStorage('connector_stats_range', '30d')
+const customRange = useStorage('connector_stats_custom', '')
 const dates = computed(() => {
   const [start, end] = customRange.value.split(',')
   return range.value === 'custom' && start && end ? [start, end] as const : rangeDates(range.value)

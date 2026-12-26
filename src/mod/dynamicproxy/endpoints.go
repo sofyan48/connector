@@ -6,11 +6,11 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
+	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
+	"github.com/sofyan48/connector/mod/dynamicproxy/rewrite"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
-	"imuslab.com/zoraxy/mod/dynamicproxy/errorpage"
-	"imuslab.com/zoraxy/mod/dynamicproxy/loadbalance"
-	"imuslab.com/zoraxy/mod/dynamicproxy/rewrite"
 )
 
 /*

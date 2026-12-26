@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"imuslab.com/zoraxy/mod/auth/sso/zorxauth"
+	"github.com/sofyan48/connector/mod/auth/sso/zorxauth"
 )
 
 func newZorxAuthTestHandler() *ProxyHandler {

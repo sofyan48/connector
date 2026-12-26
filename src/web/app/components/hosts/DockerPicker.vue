@@ -46,8 +46,8 @@ watch(open, async (isOpen) => {
 
 const groups = computed(() => {
   const all = containers.value ?? []
-  const zoraxy = all.find(c => c.Labels?.['com.imuslab.zoraxy.container-identifier'] === 'Zoraxy')
-  const zoraxyNetworks = Object.values(zoraxy?.NetworkSettings.Networks ?? {}).map(network => network.NetworkID)
+  const connector = all.find(c => c.Labels?.['io.github.sofyan48.connector.container-identifier'] === 'Connector')
+  const connectorNetworks = Object.values(connector?.NetworkSettings.Networks ?? {}).map(network => network.NetworkID)
   const shared: Entry[] = []
   const hostMode: Entry[] = []
   const others: Entry[] = []
@@ -63,7 +63,7 @@ const groups = computed(() => {
     }
     const networks = Object.values(container.NetworkSettings.Networks)
     const ports = container.Ports ?? []
-    if (!networks.some(network => zoraxyNetworks.includes(network.NetworkID))) {
+    if (!networks.some(network => connectorNetworks.includes(network.NetworkID))) {
       const ips = networks.map(network => network.IPAddress).filter(Boolean)
       const numbers = [...new Set(ports.map(port => port.PublicPort || port.PrivatePort))]
       others.push({ key: container.Id, name, detail: ips.length && numbers.length ? `IPs: ${ips.join(', ')}. Ports: ${numbers.join(', ')}` : 'No IPs or ports' })

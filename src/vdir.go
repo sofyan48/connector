@@ -16,9 +16,9 @@ import (
 	"strconv"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy"
-	"imuslab.com/zoraxy/mod/dynamicproxy/errorpage"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 // Parse the block access options of a vdir from request, status code default to 403 if not given

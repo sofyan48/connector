@@ -10,9 +10,9 @@ import (
 
 	"github.com/shirou/gopsutil/v4/disk"
 	gonet "github.com/shirou/gopsutil/v4/net"
-	"imuslab.com/zoraxy/mod/dynamicproxy"
-	"imuslab.com/zoraxy/mod/info/usageinfo"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/info/usageinfo"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 /*

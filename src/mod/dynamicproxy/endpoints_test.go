@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/errorpage"
+	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
 )
 
 // TestVirtualDirectoryEndpointHasSameTarget verifies the target-equality check used to decide

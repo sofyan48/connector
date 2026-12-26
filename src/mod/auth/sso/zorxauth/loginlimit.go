@@ -15,7 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"imuslab.com/zoraxy/mod/netutils"
+	"github.com/sofyan48/connector/mod/netutils"
 )
 
 // The gateway server closes connections after 15 seconds, the delay has to be shorter

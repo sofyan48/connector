@@ -6,7 +6,7 @@ package zorxauth
 	Identity headers forwarded to the upstream after a successful Connector Auth login.
 
 	Fixed names (Authelia compatible):
-	  X-Auth-Method      zoraxy_sso
+	  X-Auth-Method      connector_sso
 	  Remote-User        username
 	  Remote-Name        username
 	  Remote-Email       email, only when the user has one
@@ -175,7 +175,7 @@ func (ar *AuthRouter) setAuthHeaders(r *http.Request, user *User) {
 	ar.StripIdentityHeaders(r)
 	names := ar.identityHeaderNames()
 
-	r.Header.Set("X-Auth-Method", "zoraxy_sso")
+	r.Header.Set("X-Auth-Method", "connector_sso")
 	r.Header.Set("Remote-User", headerSafeValue(user.Username)) //Authelia compatibility
 	r.Header.Set("Remote-Name", headerSafeValue(user.Username)) //Authelia compatibility
 	if email := headerSafeValue(user.Email); email != "" {

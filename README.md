@@ -409,7 +409,16 @@ If you distribute a modified version, or let others use one over a network, you 
 
 ### Compatibility with Zoraxy
 
-Some names stay the same on purpose, so existing setups and plugins keep working: the plugin API (`zoraxy_plugin`, `X-Zoraxy-*` headers), the header value `X-Auth-Method: zoraxy_sso`, the OAuth scope `zoraxy:read`, the folders `/opt/zoraxy/` in the Docker image and the Go module path.
+Connector has its own names for the plugin library (`connector_plugin`), the plugin headers (`X-Connector-*`) and the folders in the Docker image (`/opt/connector/`). The old names still work for existing setups:
+
+- Plugins built with the `zoraxy_plugin` library run without changes. Connector also sends them the `X-Zoraxy-*` headers and the `zoraxy_*` fields, and accepts their `X-Zoraxy-*` headers. Plugins built with `connector_plugin` do not run on Zoraxy.
+- Volumes mounted at `/opt/zoraxy/config/` and `/opt/zoraxy/plugin/` are used as long as the folders in `/opt/connector/` are empty.
+
+These names changed without a fallback:
+
+- Backends get the header value `X-Auth-Method: connector_sso` instead of `zoraxy_sso`. Adjust backends that check it.
+- The OAuth scope of the MCP endpoint is `connector:read` instead of `zoraxy:read`. The scope is not checked, so existing clients keep working.
+- Visitors with a solved CAPTCHA have to solve it once again.
 
 ### Third-Party Data
 

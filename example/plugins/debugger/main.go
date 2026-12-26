@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	plugin "aroz.org/zoraxy/debugger/mod/zoraxy_plugin"
+	plugin "aroz.org/zoraxy/debugger/mod/connector_plugin"
 )
 
 const (

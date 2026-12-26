@@ -16,7 +16,7 @@ interface Node { key: string, x: number, y: number, title: string, note: string,
 const { data, error, loading, reload } = useResource(async () => (await api.get<{ proxies: Proxy[] | null }>('/api/stats/trafficmap')).proxies ?? [])
 
 // Vertical draws the internet at the top.
-const orientation = useStorage('zoraxy_trafficflow_orientation', 'vertical')
+const orientation = useStorage('connector_trafficflow_orientation', 'vertical')
 const vertical = computed(() => orientation.value !== 'horizontal')
 const width = 170
 const height = 54

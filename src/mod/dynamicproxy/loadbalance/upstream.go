@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
+	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
 )
 
 // StartProxy create and start a HTTP proxy using dpcore

@@ -31,7 +31,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 //go:embed brand_mark.svg
@@ -588,4 +588,3 @@ func (ar *AuthRouter) HandleCustomizationReset(w http.ResponseWriter, r *http.Re
 
 	utils.SendOK(w)
 }
-

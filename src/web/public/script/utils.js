@@ -33,7 +33,9 @@ $.cjax = function(payload){
     let requireTokenMethod = ["POST", "PUT", "DELETE"];
     if (requireTokenMethod.includes(payload.method) || requireTokenMethod.includes(payload.type)){
         //csrf token is required
-        let csrfToken = document.getElementsByTagName("meta")["zoraxy.csrf.Token"].getAttribute("content");
+        //Pages of plugins made for Zoraxy use the old name of the meta tag
+        let metaTags = document.getElementsByTagName("meta");
+        let csrfToken = (metaTags["connector.csrf.Token"] || metaTags["zoraxy.csrf.Token"]).getAttribute("content");
         payload.headers = {
             "X-CSRF-Token": csrfToken,
         }

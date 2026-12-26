@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 // HandlePluginUI handles the request to the plugin UI
@@ -45,15 +45,13 @@ func (m *Manager) HandlePluginUI(pluginID string, w http.ResponseWriter, r *http
 
 	//Call the plugin UI handler
 	_, err = plugin.uiProxy.ServeHTTP(w, r, &dpcore.ResponseRewriteRuleSet{
-		UseTLS:       false,
-		OriginalHost: r.Host,
-		ProxyDomain:  upstreamOrigin,
-		PathPrefix:   matchingPath,
-		AllowUpgrade: true,
-		Version:      m.Options.SystemConst.ZoraxyVersion,
-		UpstreamHeaders: [][]string{
-			{"X-Zoraxy-Csrf", m.Options.CSRFTokenGen(r)},
-		},
+		UseTLS:          false,
+		OriginalHost:    r.Host,
+		ProxyDomain:     upstreamOrigin,
+		PathPrefix:      matchingPath,
+		AllowUpgrade:    true,
+		Version:         m.Options.SystemConst.ConnectorVersion,
+		UpstreamHeaders: pluginHeader("Csrf", m.Options.CSRFTokenGen(r)),
 	})
 
 	if err != nil {

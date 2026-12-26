@@ -1,7 +1,6 @@
 package plugins
 
 import (
-	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
@@ -13,10 +12,10 @@ import (
 	"syscall"
 	"time"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
-	"imuslab.com/zoraxy/mod/eventsystem"
-	zoraxyPlugin "imuslab.com/zoraxy/mod/plugins/zoraxy_plugin"
-	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin/events"
+	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
+	"github.com/sofyan48/connector/mod/eventsystem"
+	connectorPlugin "github.com/sofyan48/connector/mod/plugins/connector_plugin"
+	"github.com/sofyan48/connector/mod/plugins/connector_plugin/events"
 )
 
 func (m *Manager) StartPlugin(pluginID string) error {
@@ -39,7 +38,7 @@ func (m *Manager) StartPlugin(pluginID string) error {
 	}
 
 	//Prepare plugin start configuration
-	pluginConfiguration := zoraxyPlugin.ConfigureSpec{
+	pluginConfiguration := connectorPlugin.ConfigureSpec{
 		Port:         getRandomPortNumber(),
 		RuntimeConst: *m.Options.SystemConst,
 	}
@@ -51,11 +50,14 @@ func (m *Manager) StartPlugin(pluginID string) error {
 			return err
 		}
 		pluginConfiguration.APIKey = apiKey.APIKey
-		pluginConfiguration.ZoraxyPort = m.Options.ZoraxyPort
+		pluginConfiguration.ConnectorPort = m.Options.ConnectorPort
 		m.Log("Generated API key for plugin "+thisPlugin.Spec.Name, nil)
 	}
 
-	js, _ := json.Marshal(pluginConfiguration)
+	js, err := encodeConfigureSpec(pluginConfiguration)
+	if err != nil {
+		return err
+	}
 
 	//Start the plugin with given configuration
 	m.Log("Starting plugin "+thisPlugin.Spec.Name+" at :"+strconv.Itoa(pluginConfiguration.Port), nil)

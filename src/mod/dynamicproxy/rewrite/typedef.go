@@ -3,7 +3,7 @@ package rewrite
 import (
 	"encoding/json"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/permissionpolicy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/permissionpolicy"
 )
 
 /*
@@ -17,8 +17,8 @@ import (
 type HeaderDirection int
 
 const (
-	HeaderDirection_ZoraxyToUpstream   HeaderDirection = 0 //Inject (or remove) header to request out-going from Connector to backend server
-	HeaderDirection_ZoraxyToDownstream HeaderDirection = 1 //Inject (or remove) header to request out-going from Connector to client (e.g. browser)
+	HeaderDirection_ConnectorToUpstream   HeaderDirection = 0 //Inject (or remove) header to request out-going from Connector to backend server
+	HeaderDirection_ConnectorToDownstream HeaderDirection = 1 //Inject (or remove) header to request out-going from Connector to client (e.g. browser)
 )
 
 // User defined headers to add into a proxy endpoint

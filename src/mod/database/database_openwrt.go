@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/database/dbinc"
+	"github.com/sofyan48/connector/mod/database/dbinc"
 )
 
 /*

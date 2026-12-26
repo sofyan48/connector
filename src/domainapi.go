@@ -19,12 +19,12 @@ import (
 	"strings"
 	"time"
 
-	"imuslab.com/zoraxy/mod/apitoken"
-	"imuslab.com/zoraxy/mod/domainapi"
-	"imuslab.com/zoraxy/mod/dynamicproxy"
-	"imuslab.com/zoraxy/mod/dynamicproxy/loadbalance"
-	"imuslab.com/zoraxy/mod/dynamicproxy/redirection"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/apitoken"
+	"github.com/sofyan48/connector/mod/domainapi"
+	"github.com/sofyan48/connector/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
+	"github.com/sofyan48/connector/mod/dynamicproxy/redirection"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 // domainAPITag marks the proxy hosts that the domain API may change

@@ -21,8 +21,8 @@ docker run -d \
   -p 443:443 \
   -p 443:443/udp \
   -p 8000:8000 \
-  -v /path/to/connector/config/:/opt/zoraxy/config/ \
-  -v /path/to/connector/plugin/:/opt/zoraxy/plugin/ \
+  -v /path/to/connector/config/:/opt/connector/config/ \
+  -v /path/to/connector/plugin/:/opt/connector/plugin/ \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -e TZ="America/New_York" \
   ghcr.io/sofyan48/connector:latest
@@ -42,8 +42,8 @@ services:
       - 443:443/udp
       - 8000:8000
     volumes:
-      - /path/to/connector/config/:/opt/zoraxy/config/
-      - /path/to/connector/plugin/:/opt/zoraxy/plugin/
+      - /path/to/connector/config/:/opt/connector/config/
+      - /path/to/connector/plugin/:/opt/connector/plugin/
       - /var/run/docker.sock:/var/run/docker.sock
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -65,8 +65,8 @@ services:
 
 | Volume | Details |
 |:-|:-|
-| `/opt/zoraxy/config/` | Connector configuration. |
-| `/opt/zoraxy/plugin/` | Connector plugins. |
+| `/opt/connector/config/` | Connector configuration. |
+| `/opt/connector/plugin/` | Connector plugins. |
 | `/var/run/docker.sock` | Docker socket. Used for additional functionality with Connector. |
 
 ### Extra Hosts
@@ -90,7 +90,7 @@ Variables are the same as those in [Start Parameters](../README.md#start-paramet
 | `MDNS` | `true` (Boolean) | Enable mDNS scanner and transponder. |
 | `MDNSNAME` | `''` (String) | mDNS name, leave empty to use default (connector_{node-uuid}.local). |
 | `NOAUTH` | `false` (Boolean) | Disable authentication for management interface. |
-| `PLUGIN` | `/opt/zoraxy/plugin/` (String) | Set the path for Connector plugins. Only change this if you know what you are doing. |
+| `PLUGIN` | `/opt/connector/plugin/` (String) | Set the path for Connector plugins. Only change this if you know what you are doing. |
 | `PORT` | `8000` (Integer) | Management web interface listening port |
 | `SSHLB` | `false` (Boolean) | Allow loopback web ssh connection (DANGER). |
 | `TZ` | `Etc/UTC` (String) | Define timezone using [standard tzdata values](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). |
@@ -123,7 +123,7 @@ Or for Docker Compose:
 ### Plugins
 
 Connector includes a (experimental) store to download and use official plugins right from inside Connector, no preparation required.
-For those looking to use custom plugins, build your plugins and place them inside the volume `/path/to/connector/plugin/:/opt/zoraxy/plugin/` (Adjust to your actual install location).
+For those looking to use custom plugins, build your plugins and place them inside the volume `/path/to/connector/plugin/:/opt/connector/plugin/` (Adjust to your actual install location).
 
 ### Building
 

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/rewrite"
+	"github.com/sofyan48/connector/mod/dynamicproxy/rewrite"
 )
 
 const testHandshakeKey = "dGhlIHNhbXBsZSBub25jZQ=="
@@ -148,7 +148,7 @@ func TestRawForwardingCustomHeaders(t *testing.T) {
 		RawByteForwarding: true,
 		CopyAllHeaders:    true,
 		UserDefinedHeaders: []*rewrite.UserDefinedHeader{
-			{Direction: rewrite.HeaderDirection_ZoraxyToUpstream, Key: "X-Custom", Value: "yes"},
+			{Direction: rewrite.HeaderDirection_ConnectorToUpstream, Key: "X-Custom", Value: "yes"},
 		},
 	})
 

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"imuslab.com/zoraxy/mod/statistic"
+	"github.com/sofyan48/connector/mod/statistic"
 )
 
 func TestClassifyReferer(t *testing.T) {

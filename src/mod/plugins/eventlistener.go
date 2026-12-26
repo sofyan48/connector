@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"imuslab.com/zoraxy/mod/eventsystem"
-	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin/events"
+	"github.com/sofyan48/connector/mod/eventsystem"
+	"github.com/sofyan48/connector/mod/plugins/connector_plugin/events"
 )
 
 func (p *Plugin) GetID() eventsystem.ListenerID {
@@ -52,7 +52,7 @@ func (p *Plugin) Notify(event events.Event) error {
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Zoraxy-Event-Type", string(event.Name))
+	setPluginHeader(req.Header, "Event-Type", string(event.Name))
 
 	// Send the request with timeout
 	client := &http.Client{

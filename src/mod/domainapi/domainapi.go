@@ -25,12 +25,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sofyan48/connector/mod/apitoken"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/info/logger"
+	"github.com/sofyan48/connector/mod/netutils"
 	"golang.org/x/net/idna"
 	"golang.org/x/time/rate"
-	"imuslab.com/zoraxy/mod/apitoken"
-	"imuslab.com/zoraxy/mod/database"
-	"imuslab.com/zoraxy/mod/info/logger"
-	"imuslab.com/zoraxy/mod/netutils"
 )
 
 const (
