@@ -23,6 +23,11 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name }}
 
+      - name: Check that the tag matches the version in src/def.go
+        run: bash .github/scripts/check-release-version.sh "$TAG"
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
 

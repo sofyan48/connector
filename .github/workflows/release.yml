@@ -1,0 +1,67 @@
+name: Build and upload release binaries
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write # to upload the files to the release
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      - name: Check that the tag matches the version in src/def.go
+        run: bash .github/scripts/check-release-version.sh "$TAG"
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7
+        with:
+          go-version: 'stable'
+          cache: false
+
+      - name: Build the admin panel (embedded into the binary)
+        run: make web
+        working-directory: src
+
+        # The list of platforms is PLATFORMS in src/Makefile
+      - name: Build the binaries
+        run: |
+          mkdir -p dist
+          make -j"$(nproc)" binary
+          make fixwindows
+        working-directory: src
+
+        # The AGPL requires LICENSE and NOTICE to come with the program
+      - name: Create archives and checksums
+        run: |
+          mkdir -p release
+          for file in src/dist/connector_*; do
+            name="$(basename "$file" .exe)"
+            archive="connector_${TAG//\//-}_${name#connector_}"
+            mkdir -p "package/$name"
+            cp LICENSE NOTICE "package/$name/"
+            if [[ "$file" == *.exe ]]; then
+              cp "$file" "package/$name/connector.exe"
+              (cd "package/$name" && zip -q "$GITHUB_WORKSPACE/release/$archive.zip" ./*)
+            else
+              install -m 755 "$file" "package/$name/connector"
+              tar -czf "release/$archive.tar.gz" -C "package/$name" connector LICENSE NOTICE
+            fi
+          done
+          cd release
+          sha256sum connector_* > checksums.txt
+          cat checksums.txt
+
+      - name: Upload to the release
+        run: gh release upload "$TAG" release/* --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
