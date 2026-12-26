@@ -33,6 +33,6 @@ Open http://localhost:5173. Requests to the API go to http://localhost:8000, set
 ## Adding a page
 
 1. Add a view in `app/views` and a route in `app/router.ts`.
-2. In `app/lib/navigation.ts`, add an entry with its icon and route.
+2. In `app/lib/navigation.ts`, add an entry with its icon and route to a group of the side menu.
 
 Use the components in `app/components/ui`, add more with `npx shadcn-vue@latest add <name>`.

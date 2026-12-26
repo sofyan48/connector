@@ -1,0 +1,94 @@
+/* Fonts, colours and side menu of all docs pages. They match the admin panel (src/web/app/style.css). */
+@font-face{ font-family: 'Geist'; src: url(fonts/geist-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+1E00-1E9F, U+2C60-2C7F; }
+@font-face{ font-family: 'Geist'; src: url(fonts/geist-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215; }
+@font-face{ font-family: 'Geist Mono'; src: url(fonts/geist-mono-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root{
+    color-scheme: light;
+    --font: 'Geist', system-ui, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, Menlo, Consolas, monospace;
+    --ink: #0b1926;
+    --ink-raised: #15293b;
+    --ink-line: #24394d;
+    --ink-text: #e8f0f7;
+    --ink-muted: #a0b3c5;
+    --ink-primary: #8cc6fb;
+    --page: #edf2f6;
+    --text: #0f1f2e;
+    --muted: #506378;
+    --card: #ffffff;
+    --line: #d9e2ea;
+    --field: #f6f9fb;
+    --code: #dfe8f0;
+    --primary: #1a5fb4;
+    --on-primary: #ffffff;
+    --info: #e2edf9;
+    --warning: #fdf0d3;
+    --good: #2f9e6b;
+    --bad: #c9463d;
+    --slow: #d9962e;
+}
+:root[data-theme=dark]{
+    color-scheme: dark;
+    --ink: #060c12;
+    --page: #0f1922;
+    --text: #e8f0f7;
+    --muted: #a0b3c5;
+    --card: #172430;
+    --line: #283a4a;
+    --field: #1b2a37;
+    --code: #22313e;
+    --primary: #8cc6fb;
+    --on-primary: #0b1926;
+    --info: #1b3348;
+    --warning: #3b3019;
+}
+
+.side, .side *, .topbar, .topbar *{ box-sizing: border-box; }
+.side{
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    width: 256px;
+    background: var(--ink);
+    color: var(--ink-text);
+    font: 500 14px/1.4 var(--font);
+}
+.side a, .topbar a{ color: inherit; text-decoration: none; }
+.side svg, .topbar svg{ width: 18px; height: 18px; flex: none; }
+.brand{ display: flex; align-items: center; gap: 10px; font: 600 18px/1 var(--font); letter-spacing: -0.02em; }
+.brand img{ width: 30px; height: 30px; }
+.side .brand{ padding: 20px 20px 16px; }
+.side nav{ flex: 1; overflow-y: auto; padding: 0 12px 20px; scrollbar-width: thin; scrollbar-color: var(--ink-line) transparent; }
+.side nav p{ margin: 20px 12px 6px; color: var(--ink-muted); font-size: 13px; }
+.side nav a, .side summary{ display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; }
+.side nav a:hover, .side summary:hover{ background: var(--ink-raised); }
+.side nav a[aria-current=page]{ background: var(--ink-raised); color: var(--ink-primary); }
+.side summary{ cursor: pointer; list-style: none; }
+.side summary::-webkit-details-marker{ display: none; }
+.side summary svg{ width: 16px; height: 16px; margin-left: auto; transition: rotate 0.15s; }
+.side details[open] > summary svg{ rotate: 90deg; }
+.side details > div{ margin: 2px 0 8px 21px; padding-left: 8px; border-left: 1px solid var(--ink-line); }
+.side details a{ padding: 6px 12px; color: var(--ink-muted); }
+.side footer{ display: flex; justify-content: flex-end; padding: 10px 12px; border-top: 1px solid var(--ink-line); }
+.side button, .topbar button{ display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: none; color: inherit; cursor: pointer; }
+.side button:hover, .topbar button:hover{ background: var(--ink-raised); }
+[data-theme=dark] .to-dark, :root:not([data-theme=dark]) .to-light{ display: none; }
+
+.side :focus-visible, .topbar :focus-visible{ outline: 2px solid var(--ink-primary); outline-offset: -2px; }
+
+.topbar{ display: none; }
+.with-side{ margin-left: 256px; }
+
+@media (max-width: 960px){
+    .topbar{ position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--ink); color: var(--ink-text); }
+    .side{ width: min(300px, 86vw); visibility: hidden; translate: -100%; transition: translate 0.2s, visibility 0.2s; }
+    .menu-open .side{ visibility: visible; translate: none; }
+    .menu-open::after{ content: ''; position: fixed; inset: 0; z-index: 25; background: rgb(6 12 18 / 0.55); }
+    .with-side{ margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce){
+    .side, .side summary svg{ transition: none; }
+}

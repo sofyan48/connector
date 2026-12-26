@@ -1,245 +1,102 @@
-<!DOCTYPE html>
-<html lang="en" class="is-white">
-  <head>
-    <meta charset="UTF-8">
-    <link rel="icon" type="image/png" href="./../../favicon.png">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>
-      Events | Connector Documentation
-    </title>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/showdown/2.1.0/showdown.min.js" integrity="sha512-LhccdVNGe2QMEfI3x4DVV3ckMRe36TfydKss6mJpdHjNFiV07dFpS2xzeZedptKZrwxfICJpez09iNioiSZ3hA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <!-- css -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tocas-ui/5.0.2/tocas.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tocas-ui/5.0.2/tocas.min.js"></script>
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <!-- Code highlight -->
-    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/default.min.css"> -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/vs2015.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
-    <!-- additional languages -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/go.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/c.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/javascript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/css.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/xml.min.js"></script>
-    <style>
-      #msgbox{
-      position: fixed;
-      bottom: 1em;
-      right: 1em;
-      z-index: 9999;
-      }
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Events | Connector Documentation</title>
+    <link href="./../../../favicon.png" rel="icon">
+    <link href="./../../../theme.css" rel="stylesheet">
+    <link href="./../../../main.css" rel="stylesheet">
+    <script src="./../../../main.js"></script>
+    <!-- Code highlight, on a dark background in both themes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="./../../../index.html"><img src="./../../../img/mark.svg" alt="">Connector</a>
+        <button type="button" aria-label="Menu" aria-expanded="false"><svg aria-hidden="true"><use href="./../../../img/icons.svg#menu"/></svg></button>
+    </header>
+    <aside class="side">
+        <a class="brand" href="./../../../index.html"><img src="./../../../img/mark.svg" alt="">Connector</a>
+        <nav aria-label="Documentation">
+            <a href="./../../../index.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#house"/></svg>Home</a>
+            <a href="./../../../index.html#install"><svg aria-hidden="true"><use href="./../../../img/icons.svg#download"/></svg>Install</a>
+            <p>Guides</p>
+            <a href="./../../../api.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#plug"/></svg>API Integration</a>
+            <a href="./../../../mcp.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#bot"/></svg>MCP for AI Clients</a>
+            <a href="./../../../alerts.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#bell"/></svg>Webhook Alerts</a>
+            <a href="./../../../security.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="./../../../zorxauth.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#circle-user"/></svg>Connector Auth</a>
+            <p>Plugins</p>
+<a href="../index.html">Overview</a>
+<details><summary>Introduction<svg aria-hidden="true"><use href="./../../../img/icons.svg#chevron-right"/></svg></summary>
+<div>
+<a href="../1.%20Introduction/1.%20What%20is%20Connector%20Plugin.html">What is Connector Plugin</a>
+<a href="../1.%20Introduction/2.%20Getting%20Started.html">Getting Started</a>
+<a href="../1.%20Introduction/3.%20Installing%20Plugin.html">Installing Plugin</a>
+<a href="../1.%20Introduction/4.%20Enable%20Plugins.html">Enable Plugins</a>
+<a href="../1.%20Introduction/5.%20Viewing%20Plugin%20Info.html">Viewing Plugin Info</a>
+</div>
+</details>
+<details open><summary>Architecture<svg aria-hidden="true"><use href="./../../../img/icons.svg#chevron-right"/></svg></summary>
+<div>
+<a href="../2.%20Architecture/1.%20Plugin%20Architecture.html">Plugin Architecture</a>
+<a href="../2.%20Architecture/2.%20Introspect.html">Introspect</a>
+<a href="../2.%20Architecture/3.%20Configure.html">Configure</a>
+<a href="../2.%20Architecture/4.%20Capture%20Modes.html">Capture Modes</a>
+<a href="../2.%20Architecture/5.%20Plugin%20UI.html">Plugin UI</a>
+<a href="../2.%20Architecture/6.%20Compile%20a%20Plugin.html">Compile a Plugin</a>
+<a href="../2.%20Architecture/7.%20Plugin%20API%20Access.html">Plugin API Access</a>
+<a href="../2.%20Architecture/8.%20Events.html" aria-current="page">Events</a>
+</div>
+</details>
+<details><summary>Basic Examples<svg aria-hidden="true"><use href="./../../../img/icons.svg#chevron-right"/></svg></summary>
+<div>
+<a href="../3.%20Basic%20Examples/1.%20Hello%20World.html">Hello World</a>
+<a href="../3.%20Basic%20Examples/2.%20RESTful%20Example.html">RESTful Example</a>
+<a href="../3.%20Basic%20Examples/3.%20Static%20Capture%20Example.html">Static Capture Example</a>
+<a href="../3.%20Basic%20Examples/4.%20Dynamic%20Capture%20Example.html">Dynamic Capture Example</a>
+</div>
+</details>
+<a href="../connector_plugin%20API.html">Library Reference</a>
 
-      @keyframes fadeIn {
-      from {
-      opacity: 0;
-      }
-      to {
-      opacity: 1;
-      }
-      }
+            <p>More</p>
+            <a href="./../../../nginx2connector.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#file-code"/></svg>Nginx Converter</a>
+            <a href="https://github.com/sofyan48/connector/tree/main/docker#readme"><svg aria-hidden="true"><use href="./../../../img/icons.svg#container"/></svg>Docker</a>
+            <a href="https://github.com/sofyan48/connector"><svg aria-hidden="true"><use href="./../../../img/icons.svg#code-xml"/></svg>Source Code</a>
+            <a href="https://github.com/sofyan48/connector/issues"><svg aria-hidden="true"><use href="./../../../img/icons.svg#bug"/></svg>Report a Problem</a>
+        </nav>
+        <footer>
+            <button class="theme" type="button" aria-label="Switch between light and dark"><svg class="to-dark" aria-hidden="true"><use href="./../../../img/icons.svg#moon"/></svg><svg class="to-light" aria-hidden="true"><use href="./../../../img/icons.svg#sun"/></svg></button>
+        </footer>
+    </aside>
+    <div class="with-side"><main>
+        <div class="guide">
+            <article>
+<h1 id="events">Events</h1>
 
-      dialog[open] {
-      animation: fadeIn 0.3s ease-in-out;
-      }
+<p>Last Update: 26/12/2026</p>
 
-      code{
-      border-radius: 0.5rem;
-      }
-    </style>
-    <script src="./../assets/theme.js"></script>
-  </head>
-  <body>
-    <div class="ts-content">
-      <div class="ts-container">
-        <div style="float: right;">
-          <button class="ts-button is-icon" id="darkModeToggle">
-            <span class="ts-icon is-moon-icon"></span>
-          </button>
-        </div>
-        <div class="ts-tab is-pilled">
-          <a href="./../index.html" class="item" style="user-select: none;">
-            <img id="sysicon" class="ts-image" style="height: 30px" white_src="./../assets/logo.png" dark_src="./../assets/logo_white.png" src="./../assets/logo.png"></img>
-          </a>
-          <a href="./../../../index.html" class="item">
-            Home
-          </a>
-          <a href="./../index.html" class="is-active item">
-            Plugins
-          </a>
-          <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
-            Examples
-            <span class="ts-icon is-arrow-up-right-from-square-icon"></span>
-          </a>
-        </div>
-      </div>
-    </div>
-    <div class="ts-divider"></div>
-    <div>
-      <div class="has-padded">
-        <div class="ts-grid mobile:is-stacked">
-          <div class="column is-4-wide">
-            <div class="ts-box">
-              <div class="ts-menu is-end-icon">
-                <a class="item" href="../index.html">
-                  Overview
-                </a>
-                <a class="item">
-                  Introduction
-                  <span class="ts-icon is-caret-down-icon"></span>
-                </a>
-                <div class="ts-menu is-dense is-small is-horizontally-padded">
-                  <a class="item" href="../1. Introduction/1. What is Connector Plugin.html">
-                    What is Connector Plugin
-                  </a>
-                  <a class="item" href="../1. Introduction/2. Getting Started.html">
-                    Getting Started
-                  </a>
-                  <a class="item" href="../1. Introduction/3. Installing Plugin.html">
-                    Installing Plugin
-                  </a>
-                  <a class="item" href="../1. Introduction/4. Enable Plugins.html">
-                    Enable Plugins
-                  </a>
-                  <a class="item" href="../1. Introduction/5. Viewing Plugin Info.html">
-                    Viewing Plugin Info
-                  </a>
-                </div>
-                <a class="item">
-                  Architecture
-                  <span class="ts-icon is-caret-down-icon"></span>
-                </a>
-                <div class="ts-menu is-dense is-small is-horizontally-padded">
-                  <a class="item" href="../2. Architecture/1. Plugin Architecture.html">
-                    Plugin Architecture
-                  </a>
-                  <a class="item" href="../2. Architecture/2. Introspect.html">
-                    Introspect
-                  </a>
-                  <a class="item" href="../2. Architecture/3. Configure.html">
-                    Configure
-                  </a>
-                  <a class="item" href="../2. Architecture/4. Capture Modes.html">
-                    Capture Modes
-                  </a>
-                  <a class="item" href="../2. Architecture/5. Plugin UI.html">
-                    Plugin UI
-                  </a>
-                  <a class="item" href="../2. Architecture/6. Compile a Plugin.html">
-                    Compile a Plugin
-                  </a>
-                  <a class="item" href="../2. Architecture/7. Plugin API Access.html">
-                    Plugin API Access
-                  </a>
-                  <a class="item is-active" href="../2. Architecture/8. Events.html">
-                    Events
-                  </a>
-                </div>
-                <a class="item">
-                  Basic Examples
-                  <span class="ts-icon is-caret-down-icon"></span>
-                </a>
-                <div class="ts-menu is-dense is-small is-horizontally-padded">
-                  <a class="item" href="../3. Basic Examples/1. Hello World.html">
-                    Hello World
-                  </a>
-                  <a class="item" href="../3. Basic Examples/2. RESTful Example.html">
-                    RESTful Example
-                  </a>
-                  <a class="item" href="../3. Basic Examples/3. Static Capture Example.html">
-                    Static Capture Example
-                  </a>
-                  <a class="item" href="../3. Basic Examples/4. Dynamic Capture Example.html">
-                    Dynamic Capture Example
-                  </a>
-                </div>
-                <a class="item" href="../connector_plugin API.html">
-                  Library Reference
-                </a>
-              </div>
-            </div>
-            <div class="ts-box has-top-spaced">
-              <div class="ts-menu">
-                <div class="ts-header item" style="cursor: default;">
-                  Other guides
-                </div>
-                <a class="item" href="./../../../api.html">
-                  <span class="ts-icon is-plug-icon"></span>
-                  API Integration
-                </a>
-                <a class="item" href="./../../../mcp.html">
-                  <span class="ts-icon is-robot-icon"></span>
-                  MCP for AI Clients
-                </a>
-                <a class="item" href="./../../../alerts.html">
-                  <span class="ts-icon is-bell-icon"></span>
-                  Webhook Alerts
-                </a>
-                <a class="item" href="./../../../security.html">
-                  <span class="ts-icon is-shield-halved-icon"></span>
-                  Security
-                </a>
-                <a class="item" href="./../../../zorxauth.html">
-                  <span class="ts-icon is-circle-user-icon"></span>
-                  Connector Auth
-                </a>
-              </div>
-            </div>
-          </div>
-          <div class="column is-12-wide">
-            <div class="ts-box">
-              <div class="ts-container is-padded has-top-padded-large">
-                <h1 id="events">
-                  Events
-                </h1>
-                <p>
-                  <p class="ts-text">
-                    Last Update: 26/12/2026
-                  </p>
-                </p>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <p>
-                  <p class="ts-text">
-                    Connector can tell a plugin when something happens, such as a blocked address. Plugins can also send events to each other.
-                  </p>
-                </p>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="receive-events">
-                  Receive events
-                </h2>
-                <p>
-                  <p class="ts-text">
-                    Set a path and the events that the plugin needs in the introspect data. The text next to each event describes what the plugin uses it for:
-                  </p>
-                </p>
-                <pre><code class="language-go">SubscriptionPath: &quot;/notifyme&quot;,
+<hr>
+
+<p>Connector can tell a plugin when something happens, such as a blocked address. Plugins can also send events to each other.</p>
+
+<hr>
+
+<h2 id="receive-events">Receive events</h2>
+
+<p>Set a path and the events that the plugin needs in the introspect data. The text next to each event describes what the plugin uses it for:</p>
+
+<pre><code class="language-go">SubscriptionPath: &quot;/notifyme&quot;,
 SubscriptionsEvents: map[string]string{
 	string(events.EventBlacklistedIPBlocked): &quot;Counts the blocked requests&quot;,
 },
 </code></pre>
-                <p>
-                  <p class="ts-text">
-                    Connector sends a POST request to
-                    <span class="ts-text is-code">
-                      {subscription_path}/{event_name}
-                    </span>
-                    , for example
-                    <span class="ts-text is-code">
-                      /notifyme/blacklistedIpBlocked
-                    </span>
-                    . The header
-                    <span class="ts-text is-code">
-                      X-Connector-Event-Type
-                    </span>
-                    contains the name of the event, and the body is JSON:
-                  </p>
-                </p>
-                <pre><code class="language-json">{
+
+<p>Connector sends a POST request to <code>{subscription_path}/{event_name}</code>, for example <code>/notifyme/blacklistedIpBlocked</code>. The header <code>X-Connector-Event-Type</code> contains the name of the event, and the body is JSON:</p>
+
+<pre><code class="language-json">{
   &quot;name&quot;: &quot;blacklistedIpBlocked&quot;,
   &quot;timestamp&quot;: 1798275600,
   &quot;uuid&quot;: &quot;8c916c58-0d6a-4d11-a2f0-f29d3d984509&quot;,
@@ -253,16 +110,10 @@ SubscriptionsEvents: map[string]string{
   }
 }
 </code></pre>
-                <p>
-                  <p class="ts-text">
-                    The plugin has to answer with status 200 within 10 seconds. In Go,
-                    <span class="ts-text is-code">
-                      events.ParseEvent
-                    </span>
-                    reads the body:
-                  </p>
-                </p>
-                <pre><code class="language-go">http.HandleFunc(&quot;/notifyme/&quot;, func(w http.ResponseWriter, r *http.Request) {
+
+<p>The plugin has to answer with status 200 within 10 seconds. In Go, <code>events.ParseEvent</code> reads the body:</p>
+
+<pre><code class="language-go">http.HandleFunc(&quot;/notifyme/&quot;, func(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -279,268 +130,81 @@ SubscriptionsEvents: map[string]string{
 	w.WriteHeader(http.StatusOK)
 })
 </code></pre>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="event-types">
-                  Event types
-                </h2>
-                <table>
-                  <table class="ts-table">
-                    <thead>
-                      <tr>
-                        <th>
-                          Name
-                        </th>
-                        <th>
-                          When
-                        </th>
-                        <th>
-                          Fields of
-                          <span class="ts-text is-code">
-                            data
-                          </span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>
-                          <span class="ts-text is-code">
-                            blacklistedIpBlocked
-                          </span>
-                        </td>
-                        <td>
-                          An access rule blocked a request
-                        </td>
-                        <td>
-                          <span class="ts-text is-code">
-                            ip
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            comment
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            requested_url
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            hostname
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            user_agent
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            method
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <span class="ts-text is-code">
-                            blacklistToggled
-                          </span>
-                        </td>
-                        <td>
-                          The blacklist of an access rule was turned on or off
-                        </td>
-                        <td>
-                          <span class="ts-text is-code">
-                            rule_id
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            enabled
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <span class="ts-text is-code">
-                            accessRuleCreated
-                          </span>
-                        </td>
-                        <td>
-                          An access rule was created
-                        </td>
-                        <td>
-                          <span class="ts-text is-code">
-                            id
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            name
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            desc
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            blacklist_enabled
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            whitelist_enabled
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            trust_proxy_headers_only
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <span class="ts-text is-code">
-                            customEvent
-                          </span>
-                        </td>
-                        <td>
-                          A plugin sent an event
-                        </td>
-                        <td>
-                          <span class="ts-text is-code">
-                            source_plugin
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            recipients
-                          </span>
-                          ,
-                          <span class="ts-text is-code">
-                            payload
-                          </span>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </table>
-                <p>
-                  <p class="ts-text">
-                    These events are only for plugins. To send alerts to your own server, use
-                    <a href="../../../alerts.html">
-                      webhook alerts
-                    </a>
-                    .
-                  </p>
-                </p>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="send-events-to-other-plugins">
-                  Send events to other plugins
-                </h2>
-                <p>
-                  <p class="ts-text">
-                    Declare the endpoint
-                    <span class="ts-text is-code">
-                      /plugin/event/emit
-                    </span>
-                    with the method POST, as described in
-                    <a href="7.%20Plugin%20API%20Access.html" target="_blank">
-                      Plugin API Access
-                    </a>
-                    . Then send the event as JSON, with the header
-                    <span class="ts-text is-code">
-                      Content-Type: application/json
-                    </span>
-                    :
-                  </p>
-                </p>
-                <pre><code class="language-json">{
+
+<hr>
+
+<h2 id="event-types">Event types</h2>
+
+<div class="table"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>When</th>
+<th>Fields of <code>data</code></th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+<td><code>blacklistedIpBlocked</code></td>
+<td>An access rule blocked a request</td>
+<td><code>ip</code>, <code>comment</code>, <code>requested_url</code>, <code>hostname</code>, <code>user_agent</code>, <code>method</code></td>
+</tr>
+
+<tr>
+<td><code>blacklistToggled</code></td>
+<td>The blacklist of an access rule was turned on or off</td>
+<td><code>rule_id</code>, <code>enabled</code></td>
+</tr>
+
+<tr>
+<td><code>accessRuleCreated</code></td>
+<td>An access rule was created</td>
+<td><code>id</code>, <code>name</code>, <code>desc</code>, <code>blacklist_enabled</code>, <code>whitelist_enabled</code>, <code>trust_proxy_headers_only</code></td>
+</tr>
+
+<tr>
+<td><code>customEvent</code></td>
+<td>A plugin sent an event</td>
+<td><code>source_plugin</code>, <code>recipients</code>, <code>payload</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>These events are only for plugins. To send alerts to your own server, use <a href="../../../alerts.html">webhook alerts</a>.</p>
+
+<hr>
+
+<h2 id="send-events-to-other-plugins">Send events to other plugins</h2>
+
+<p>Declare the endpoint <code>/plugin/event/emit</code> with the method POST, as described in <a href="7.%20Plugin%20API%20Access.html" target="_blank">Plugin API Access</a>. Then send the event as JSON, with the header <code>Content-Type: application/json</code>:</p>
+
+<pre><code class="language-json">{
   &quot;source_plugin&quot;: &quot;com.example.sender&quot;,
   &quot;recipients&quot;: [&quot;com.example.receiver&quot;],
   &quot;payload&quot;: { &quot;message&quot;: &quot;Hello&quot; }
 }
 </code></pre>
-                <div class="ts-list is-unordered">
-                  <div class="item">
-                    <span class="ts-text is-code">
-                      recipients
-                    </span>
-                    contains plugin IDs. These plugins get the event even if they did not subscribe to
-                    <span class="ts-text is-code">
-                      customEvent
-                    </span>
-                    . They must be running, with a
-                    <span class="ts-text is-code">
-                      SubscriptionPath
-                    </span>
-                    and at least one subscribed event. If a plugin needs no other event, let it subscribe to
-                    <span class="ts-text is-code">
-                      dummy
-                    </span>
-                    , which is never sent.
-                  </div>
-                  <div class="item">
-                    All plugins that subscribed to
-                    <span class="ts-text is-code">
-                      customEvent
-                    </span>
-                    get every custom event, also if they are not in
-                    <span class="ts-text is-code">
-                      recipients
-                    </span>
-                    . Do not send secrets this way.
-                  </div>
-                  <div class="item">
-                    <span class="ts-text is-code">
-                      payload
-                    </span>
-                    can be any JSON object.
-                  </div>
-                </div>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="examples">
-                  Examples
-                </h2>
-                <div class="ts-list is-unordered">
-                  <div class="item">
-                    <a href="https://github.com/sofyan48/connector/tree/main/example/plugins/event-subscriber-example" target="_blank">
-                      event-subscriber-example
-                    </a>
-                    shows all events that it receives.
-                  </div>
-                  <div class="item">
-                    <a href="https://github.com/sofyan48/connector/tree/main/example/plugins/plugin2plugin-comms-peer1" target="_blank">
-                      plugin2plugin-comms-peer1
-                    </a>
-                    and
-                    <a href="https://github.com/sofyan48/connector/tree/main/example/plugins/plugin2plugin-comms-peer2" target="_blank">
-                      plugin2plugin-comms-peer2
-                    </a>
-                    send messages to each other.
-                  </div>
-                </div>
-              </div>
-              <br>
-              <br>
-            </div>
-          </div>
+
+<ul>
+<li><code>recipients</code> contains plugin IDs. These plugins get the event even if they did not subscribe to <code>customEvent</code>. They must be running, with a <code>SubscriptionPath</code> and at least one subscribed event. If a plugin needs no other event, let it subscribe to <code>dummy</code>, which is never sent.</li>
+<li>All plugins that subscribed to <code>customEvent</code> get every custom event, also if they are not in <code>recipients</code>. Do not send secrets this way.</li>
+<li><code>payload</code> can be any JSON object.</li>
+</ul>
+
+<hr>
+
+<h2 id="examples">Examples</h2>
+
+<ul>
+<li><a href="https://github.com/sofyan48/connector/tree/main/example/plugins/event-subscriber-example" target="_blank">event-subscriber-example</a> shows all events that it receives.</li>
+<li><a href="https://github.com/sofyan48/connector/tree/main/example/plugins/plugin2plugin-comms-peer1" target="_blank">plugin2plugin-comms-peer1</a> and <a href="https://github.com/sofyan48/connector/tree/main/example/plugins/plugin2plugin-comms-peer2" target="_blank">plugin2plugin-comms-peer2</a> send messages to each other.</li>
+</ul>
+
+            </article>
+            <nav class="toc" aria-label="On this page"><p>On this page</p></nav>
         </div>
-      </div>
-    </div>
-    <div class="ts-container">
-      <div class="ts-divider"></div>
-      <div class="ts-content">
-        <div class="ts-text">
-          Connector
-          <span class="thisyear">
-            2026
-          </span>
-          , a modified version of
-          <a href="https://github.com/tobychui/zoraxy" target="_blank">
-            Zoraxy
-          </a>
-          © tobychui and contributors
-        </div>
-      </div>
-    </div>
-    <script>
-      $(".thisyear").text(new Date().getFullYear());
-    </script>
-    <script>
-      hljs.highlightAll();
-    </script>
-  </body>
+        <footer>Connector is a modified version of <a href="https://github.com/tobychui/zoraxy">Zoraxy</a> © Toby Chui and contributors</footer>
+    </main></div>
+    <script>addEventListener('DOMContentLoaded', () => hljs.highlightAll())</script>
+</body>
 </html>

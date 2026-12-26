@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-light-only>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,48 +12,33 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.js"
             integrity="sha512-gnoBksrDbaMnlE0rhhkcx3iwzvgBGz6mOEj4/Y5ZY09n55dYddx6+WYc72A55qEesV8VX2iMomteIwobeGK1BQ=="
             crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="theme.css" rel="stylesheet">
     <style>
+        body, body *:not(i):not(code):not(pre):not(textarea):not(.output-json *) { font-family: var(--font) !important; }
+        textarea, textarea::placeholder { font-family: var(--font-mono) !important; }
+        code { font-family: var(--font-mono); }
+        .ui.blue.button, .ui.primary.button { background: var(--primary); }
+        .ui.button { border-radius: 9px; }
         body {
-            background: #f4f5f7;
-            font-family: 'Source Sans Pro', sans-serif;
+            background: var(--page);
+            font-family: var(--font);
         }
-        .main-header {
-            background: linear-gradient(135deg, #1b1c1d 0%, #2d3436 100%);
-            color: white;
-            padding: 2.5em 0 2em 0;
-            margin-bottom: 2em;
-            border-bottom: 4px solid #2185d0;
-        }
-        .main-header .sub.header {
-            color: #adb5bd !important;
-            margin-top: 0.4em !important;
-        }
-        .main-header .connector-logo {
-            display: inline-block;
-            background: #2185d0;
-            color: white;
-            padding: 0.15em 0.5em;
-            border-radius: 4px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            font-size: 0.85em;
-            vertical-align: middle;
-            margin-right: 0.3em;
-        }
+        .with-side .ui.container { width: auto !important; max-width: 1180px !important; margin: 0 auto !important; padding: 0 28px; }
+        .main-header { padding: 40px 0 24px; }
+        .main-header h1 { margin: 0 0 8px; font-size: 38px; font-weight: 600; letter-spacing: -0.035em; }
+        .main-header p { color: var(--muted); font-size: 16px; }
         .section-card {
             background: white;
-            border-radius: 8px;
+            border-radius: 18px;
             padding: 1.5em;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+            border: 1px solid var(--line);
             margin-bottom: 1.5em;
         }
         .section-title {
             font-size: 1.05em;
             font-weight: 700;
-            color: #2d3436;
-            border-bottom: 2px solid #2185d0;
+            color: var(--text);
+            border-bottom: 1px solid var(--line);
             padding-bottom: 0.5em;
             margin-bottom: 1.2em;
             display: flex;
@@ -61,7 +46,7 @@
             gap: 0.4em;
         }
         textarea.nginx-input {
-            font-family: 'Courier New', 'Consolas', monospace;
+            font-family: var(--font-mono);
             font-size: 12.5px;
             min-height: 320px;
             resize: vertical;
@@ -71,7 +56,7 @@
             line-height: 1.6;
         }
         textarea.nginx-input:focus {
-            border-color: #2185d0;
+            border-color: var(--primary);
             background: #fff;
             outline: none;
         }
@@ -79,11 +64,11 @@
             position: relative;
         }
         .output-json {
-            background: #1e1e2e;
+            background: var(--ink);
             color: #cdd6f4;
             padding: 1.2em 1.4em;
             border-radius: 6px;
-            font-family: 'Courier New', 'Consolas', monospace;
+            font-family: var(--font-mono);
             font-size: 12px;
             white-space: pre;
             overflow-x: auto;
@@ -111,10 +96,10 @@
             margin-bottom: 0.5em;
         }
         .config-filename {
-            font-family: 'Courier New', monospace;
+            font-family: var(--font-mono);
             font-size: 13px;
             color: #636e72;
-            background: #f4f5f7;
+            background: var(--page);
             padding: 0.2em 0.6em;
             border-radius: 4px;
         }
@@ -130,9 +115,9 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
-        .warn-item { font-family: 'Courier New', monospace; font-size: 11.5px; }
+        .warn-item { font-family: var(--font-mono); font-size: 11.5px; }
         .warn-reason { font-size: 0.9em; color: #555; }
-        .warn-action { font-size: 0.85em; color: #2185d0; }
+        .warn-action { font-size: 0.85em; color: var(--primary); }
         .placeholder-area {
             text-align: center;
             padding: 3em 1em;
@@ -166,24 +151,42 @@
         .stat-pill.red { background:#fee2e2; color:#991b1b; }
 
         @media (max-width: 767px) {
-            .main-header { padding: 1.5em 0 1em 0; }
+            .main-header { padding: 24px 0 12px; }
         }
     </style>
+    <script src="main.js"></script>
 </head>
 <body>
+    <header class="topbar">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <button type="button" aria-label="Menu" aria-expanded="false"><svg aria-hidden="true"><use href="img/icons.svg#menu"/></svg></button>
+    </header>
+    <aside class="side">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <nav aria-label="Documentation">
+            <a href="index.html"><svg aria-hidden="true"><use href="img/icons.svg#house"/></svg>Home</a>
+            <a href="index.html#install"><svg aria-hidden="true"><use href="img/icons.svg#download"/></svg>Install</a>
+            <p>Guides</p>
+            <a href="api.html"><svg aria-hidden="true"><use href="img/icons.svg#plug"/></svg>API Integration</a>
+            <a href="mcp.html"><svg aria-hidden="true"><use href="img/icons.svg#bot"/></svg>MCP for AI Clients</a>
+            <a href="alerts.html"><svg aria-hidden="true"><use href="img/icons.svg#bell"/></svg>Webhook Alerts</a>
+            <a href="security.html"><svg aria-hidden="true"><use href="img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="zorxauth.html"><svg aria-hidden="true"><use href="img/icons.svg#circle-user"/></svg>Connector Auth</a>
+            <p>Plugins</p>
+            <a href="plugins/html/index.html"><svg aria-hidden="true"><use href="img/icons.svg#blocks"/></svg>Plugin docs</a>
+            <p>More</p>
+            <a href="nginx2connector.html" aria-current="page"><svg aria-hidden="true"><use href="img/icons.svg#file-code"/></svg>Nginx Converter</a>
+            <a href="https://github.com/sofyan48/connector/tree/main/docker#readme"><svg aria-hidden="true"><use href="img/icons.svg#container"/></svg>Docker</a>
+            <a href="https://github.com/sofyan48/connector"><svg aria-hidden="true"><use href="img/icons.svg#code-xml"/></svg>Source Code</a>
+            <a href="https://github.com/sofyan48/connector/issues"><svg aria-hidden="true"><use href="img/icons.svg#bug"/></svg>Report a Problem</a>
+        </nav>
+    </aside>
+<div class="with-side">
 
 <div class="main-header">
     <div class="ui container">
-        <h1 class="ui inverted header" style="margin:0;">
-            <i class="exchange alternate icon" style="color:#2185d0;"></i>
-            <div class="content">
-                Nginx &rarr; <span class="connector-logo">CONNECTOR</span> Config Converter
-                <div class="sub header">
-                    Convert nginx <code style="background:rgba(255,255,255,0.1);padding:0 0.3em;border-radius:3px;">location</code>
-                    blocks into Connector proxy endpoint <code style="background:rgba(255,255,255,0.1);padding:0 0.3em;border-radius:3px;">.config</code> files
-                </div>
-            </div>
-        </h1>
+        <h1>Nginx Converter</h1>
+        <p>Turns the <code>location</code> blocks of nginx into <code>.config</code> files for the hosts of Connector.</p>
     </div>
 </div>
 
@@ -194,7 +197,7 @@
         <!-- ===== LEFT: INPUT ===== -->
         <div class="column">
             <div class="section-card">
-                <div class="section-title"><i class="file code outline icon" style="color:#2185d0;"></i> Nginx Configuration</div>
+                <div class="section-title"><i class="file code outline icon" style="color:var(--primary);"></i> Nginx Configuration</div>
                 <div class="ui form">
                     <div class="field">
                         <label>Paste nginx config below
@@ -256,37 +259,37 @@ location / {
                     <span style="font-weight:600; color:#636e72; font-size:0.9em;">LOAD EXAMPLE &nbsp;</span>
                     <div style="margin-bottom:0.4em; font-size:0.8em; color:#aaa; text-transform:uppercase; letter-spacing:0.5px;">Common homelab apps</div>
                     <div class="example-btns">
-                        <button class="ui tiny blue basic button" onclick="loadExample('full')">
+                        <button class="ui tiny basic button" onclick="loadExample('full')">
                             <i class="server icon"></i> Generic (full block)
                         </button>
-                        <button class="ui tiny teal basic button" onclick="loadExample('wordpress')">
+                        <button class="ui tiny basic button" onclick="loadExample('wordpress')">
                             <i class="wordpress icon"></i> WordPress
                         </button>
-                        <button class="ui tiny teal basic button" onclick="loadExample('proxmox')">
+                        <button class="ui tiny basic button" onclick="loadExample('proxmox')">
                             <i class="server icon"></i> Proxmox VE
                         </button>
-                        <button class="ui tiny teal basic button" onclick="loadExample('nextcloud')">
+                        <button class="ui tiny basic button" onclick="loadExample('nextcloud')">
                             <i class="cloud icon"></i> Nextcloud
                         </button>
-                        <button class="ui tiny teal basic button" onclick="loadExample('gitea')">
+                        <button class="ui tiny basic button" onclick="loadExample('gitea')">
                             <i class="code branch icon"></i> Gitea
                         </button>
-                        <button class="ui tiny teal basic button" onclick="loadExample('grafana')">
+                        <button class="ui tiny basic button" onclick="loadExample('grafana')">
                             <i class="chart bar icon"></i> Grafana
                         </button>
-                        <button class="ui tiny teal basic button" onclick="loadExample('homeassistant')">
+                        <button class="ui tiny basic button" onclick="loadExample('homeassistant')">
                             <i class="home icon"></i> Home Assistant
                         </button>
-                        <button class="ui tiny teal basic button" onclick="loadExample('jellyfin')">
+                        <button class="ui tiny basic button" onclick="loadExample('jellyfin')">
                             <i class="film icon"></i> Jellyfin
                         </button>
-                        <button class="ui tiny teal basic button" onclick="loadExample('portainer')">
+                        <button class="ui tiny basic button" onclick="loadExample('portainer')">
                             <i class="docker icon"></i> Portainer
                         </button>
-                        <button class="ui tiny teal basic button" onclick="loadExample('vaultwarden')">
+                        <button class="ui tiny basic button" onclick="loadExample('vaultwarden')">
                             <i class="shield icon"></i> Vaultwarden
                         </button>
-                        <button class="ui tiny teal basic button" onclick="loadExample('pihole')">
+                        <button class="ui tiny basic button" onclick="loadExample('pihole')">
                             <i class="filter icon"></i> Pi-hole
                         </button>
                     </div>
@@ -327,10 +330,8 @@ location / {
 
 </div><!-- /container -->
 
-<div style="background:#1b1c1d; color:#636e72; text-align:center; padding:1.2em; font-size:0.82em; margin-top:2em;">
-    Nginx &rarr; Connector Config Converter &nbsp;&bull;&nbsp;
-    Part of the <a href="https://sofyan48.github.io/connector" style="color:#2185d0;" target="_blank" rel="noopener noreferrer">Connector</a> project &nbsp;&bull;&nbsp;
-    Not all nginx features are mappable — always review the output before use.
+<div class="ui container" style="padding-bottom: 40px; color: var(--muted);">
+    Connector is a modified version of <a href="https://github.com/tobychui/zoraxy" style="color: var(--primary);">Zoraxy</a> © Toby Chui and contributors
 </div>
 
 <script>
@@ -1698,9 +1699,6 @@ function renderOutput(results, warnings) {
             <div class="config-header">
                 <span class="config-filename">${filename}</span>
                 <div>
-                    <button class="ui tiny icon button copy-btn" onclick="copyConfig('${outputId}')" title="Copy to clipboard">
-                        <i class="copy icon"></i> Copy
-                    </button>
                     <button class="ui tiny icon button" onclick="downloadConfig('${outputId}', '${filename}')" title="Download">
                         <i class="download icon"></i> Download
                     </button>
@@ -1708,6 +1706,9 @@ function renderOutput(results, warnings) {
             </div>
             <div class="output-container">
                 <pre class="output-json" id="${outputId}">${syntaxHighlight(jsonStr)}</pre>
+                <button class="ui tiny icon button copy-btn" onclick="copyConfig('${outputId}')" title="Copy to clipboard">
+                    <i class="copy icon"></i> Copy
+                </button>
             </div>
         </div>`;
     });
@@ -1817,5 +1818,6 @@ $(document).ready(function () {
     });
 });
 </script>
+</div>
 </body>
 </html>

@@ -1,239 +1,102 @@
-<!DOCTYPE html>
-<html lang="en" class="is-white">
-  <head>
-    <meta charset="UTF-8">
-    <link rel="icon" type="image/png" href="./../../favicon.png">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>
-      Dynamic Capture Example | Connector Documentation
-    </title>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/showdown/2.1.0/showdown.min.js" integrity="sha512-LhccdVNGe2QMEfI3x4DVV3ckMRe36TfydKss6mJpdHjNFiV07dFpS2xzeZedptKZrwxfICJpez09iNioiSZ3hA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <!-- css -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tocas-ui/5.0.2/tocas.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tocas-ui/5.0.2/tocas.min.js"></script>
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <!-- Code highlight -->
-    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/default.min.css"> -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/vs2015.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
-    <!-- additional languages -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/go.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/c.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/javascript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/css.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/xml.min.js"></script>
-    <style>
-      #msgbox{
-      position: fixed;
-      bottom: 1em;
-      right: 1em;
-      z-index: 9999;
-      }
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dynamic Capture Example | Connector Documentation</title>
+    <link href="./../../../favicon.png" rel="icon">
+    <link href="./../../../theme.css" rel="stylesheet">
+    <link href="./../../../main.css" rel="stylesheet">
+    <script src="./../../../main.js"></script>
+    <!-- Code highlight, on a dark background in both themes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="./../../../index.html"><img src="./../../../img/mark.svg" alt="">Connector</a>
+        <button type="button" aria-label="Menu" aria-expanded="false"><svg aria-hidden="true"><use href="./../../../img/icons.svg#menu"/></svg></button>
+    </header>
+    <aside class="side">
+        <a class="brand" href="./../../../index.html"><img src="./../../../img/mark.svg" alt="">Connector</a>
+        <nav aria-label="Documentation">
+            <a href="./../../../index.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#house"/></svg>Home</a>
+            <a href="./../../../index.html#install"><svg aria-hidden="true"><use href="./../../../img/icons.svg#download"/></svg>Install</a>
+            <p>Guides</p>
+            <a href="./../../../api.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#plug"/></svg>API Integration</a>
+            <a href="./../../../mcp.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#bot"/></svg>MCP for AI Clients</a>
+            <a href="./../../../alerts.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#bell"/></svg>Webhook Alerts</a>
+            <a href="./../../../security.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="./../../../zorxauth.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#circle-user"/></svg>Connector Auth</a>
+            <p>Plugins</p>
+<a href="../index.html">Overview</a>
+<details><summary>Introduction<svg aria-hidden="true"><use href="./../../../img/icons.svg#chevron-right"/></svg></summary>
+<div>
+<a href="../1.%20Introduction/1.%20What%20is%20Connector%20Plugin.html">What is Connector Plugin</a>
+<a href="../1.%20Introduction/2.%20Getting%20Started.html">Getting Started</a>
+<a href="../1.%20Introduction/3.%20Installing%20Plugin.html">Installing Plugin</a>
+<a href="../1.%20Introduction/4.%20Enable%20Plugins.html">Enable Plugins</a>
+<a href="../1.%20Introduction/5.%20Viewing%20Plugin%20Info.html">Viewing Plugin Info</a>
+</div>
+</details>
+<details><summary>Architecture<svg aria-hidden="true"><use href="./../../../img/icons.svg#chevron-right"/></svg></summary>
+<div>
+<a href="../2.%20Architecture/1.%20Plugin%20Architecture.html">Plugin Architecture</a>
+<a href="../2.%20Architecture/2.%20Introspect.html">Introspect</a>
+<a href="../2.%20Architecture/3.%20Configure.html">Configure</a>
+<a href="../2.%20Architecture/4.%20Capture%20Modes.html">Capture Modes</a>
+<a href="../2.%20Architecture/5.%20Plugin%20UI.html">Plugin UI</a>
+<a href="../2.%20Architecture/6.%20Compile%20a%20Plugin.html">Compile a Plugin</a>
+<a href="../2.%20Architecture/7.%20Plugin%20API%20Access.html">Plugin API Access</a>
+<a href="../2.%20Architecture/8.%20Events.html">Events</a>
+</div>
+</details>
+<details open><summary>Basic Examples<svg aria-hidden="true"><use href="./../../../img/icons.svg#chevron-right"/></svg></summary>
+<div>
+<a href="../3.%20Basic%20Examples/1.%20Hello%20World.html">Hello World</a>
+<a href="../3.%20Basic%20Examples/2.%20RESTful%20Example.html">RESTful Example</a>
+<a href="../3.%20Basic%20Examples/3.%20Static%20Capture%20Example.html">Static Capture Example</a>
+<a href="../3.%20Basic%20Examples/4.%20Dynamic%20Capture%20Example.html" aria-current="page">Dynamic Capture Example</a>
+</div>
+</details>
+<a href="../connector_plugin%20API.html">Library Reference</a>
 
-      @keyframes fadeIn {
-      from {
-      opacity: 0;
-      }
-      to {
-      opacity: 1;
-      }
-      }
+            <p>More</p>
+            <a href="./../../../nginx2connector.html"><svg aria-hidden="true"><use href="./../../../img/icons.svg#file-code"/></svg>Nginx Converter</a>
+            <a href="https://github.com/sofyan48/connector/tree/main/docker#readme"><svg aria-hidden="true"><use href="./../../../img/icons.svg#container"/></svg>Docker</a>
+            <a href="https://github.com/sofyan48/connector"><svg aria-hidden="true"><use href="./../../../img/icons.svg#code-xml"/></svg>Source Code</a>
+            <a href="https://github.com/sofyan48/connector/issues"><svg aria-hidden="true"><use href="./../../../img/icons.svg#bug"/></svg>Report a Problem</a>
+        </nav>
+        <footer>
+            <button class="theme" type="button" aria-label="Switch between light and dark"><svg class="to-dark" aria-hidden="true"><use href="./../../../img/icons.svg#moon"/></svg><svg class="to-light" aria-hidden="true"><use href="./../../../img/icons.svg#sun"/></svg></button>
+        </footer>
+    </aside>
+    <div class="with-side"><main>
+        <div class="guide">
+            <article>
+<h1 id="dynamic-capture-example">Dynamic Capture Example</h1>
 
-      dialog[open] {
-      animation: fadeIn 0.3s ease-in-out;
-      }
+<p>Last Update: 26/12/2026</p>
 
-      code{
-      border-radius: 0.5rem;
-      }
-    </style>
-    <script src="./../assets/theme.js"></script>
-  </head>
-  <body>
-    <div class="ts-content">
-      <div class="ts-container">
-        <div style="float: right;">
-          <button class="ts-button is-icon" id="darkModeToggle">
-            <span class="ts-icon is-moon-icon"></span>
-          </button>
-        </div>
-        <div class="ts-tab is-pilled">
-          <a href="./../index.html" class="item" style="user-select: none;">
-            <img id="sysicon" class="ts-image" style="height: 30px" white_src="./../assets/logo.png" dark_src="./../assets/logo_white.png" src="./../assets/logo.png"></img>
-          </a>
-          <a href="./../../../index.html" class="item">
-            Home
-          </a>
-          <a href="./../index.html" class="is-active item">
-            Plugins
-          </a>
-          <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
-            Examples
-            <span class="ts-icon is-arrow-up-right-from-square-icon"></span>
-          </a>
-        </div>
-      </div>
-    </div>
-    <div class="ts-divider"></div>
-    <div>
-      <div class="has-padded">
-        <div class="ts-grid mobile:is-stacked">
-          <div class="column is-4-wide">
-            <div class="ts-box">
-              <div class="ts-menu is-end-icon">
-                <a class="item" href="../index.html">
-                  Overview
-                </a>
-                <a class="item">
-                  Introduction
-                  <span class="ts-icon is-caret-down-icon"></span>
-                </a>
-                <div class="ts-menu is-dense is-small is-horizontally-padded">
-                  <a class="item" href="../1. Introduction/1. What is Connector Plugin.html">
-                    What is Connector Plugin
-                  </a>
-                  <a class="item" href="../1. Introduction/2. Getting Started.html">
-                    Getting Started
-                  </a>
-                  <a class="item" href="../1. Introduction/3. Installing Plugin.html">
-                    Installing Plugin
-                  </a>
-                  <a class="item" href="../1. Introduction/4. Enable Plugins.html">
-                    Enable Plugins
-                  </a>
-                  <a class="item" href="../1. Introduction/5. Viewing Plugin Info.html">
-                    Viewing Plugin Info
-                  </a>
-                </div>
-                <a class="item">
-                  Architecture
-                  <span class="ts-icon is-caret-down-icon"></span>
-                </a>
-                <div class="ts-menu is-dense is-small is-horizontally-padded">
-                  <a class="item" href="../2. Architecture/1. Plugin Architecture.html">
-                    Plugin Architecture
-                  </a>
-                  <a class="item" href="../2. Architecture/2. Introspect.html">
-                    Introspect
-                  </a>
-                  <a class="item" href="../2. Architecture/3. Configure.html">
-                    Configure
-                  </a>
-                  <a class="item" href="../2. Architecture/4. Capture Modes.html">
-                    Capture Modes
-                  </a>
-                  <a class="item" href="../2. Architecture/5. Plugin UI.html">
-                    Plugin UI
-                  </a>
-                  <a class="item" href="../2. Architecture/6. Compile a Plugin.html">
-                    Compile a Plugin
-                  </a>
-                  <a class="item" href="../2. Architecture/7. Plugin API Access.html">
-                    Plugin API Access
-                  </a>
-                  <a class="item" href="../2. Architecture/8. Events.html">
-                    Events
-                  </a>
-                </div>
-                <a class="item">
-                  Basic Examples
-                  <span class="ts-icon is-caret-down-icon"></span>
-                </a>
-                <div class="ts-menu is-dense is-small is-horizontally-padded">
-                  <a class="item" href="../3. Basic Examples/1. Hello World.html">
-                    Hello World
-                  </a>
-                  <a class="item" href="../3. Basic Examples/2. RESTful Example.html">
-                    RESTful Example
-                  </a>
-                  <a class="item" href="../3. Basic Examples/3. Static Capture Example.html">
-                    Static Capture Example
-                  </a>
-                  <a class="item is-active" href="../3. Basic Examples/4. Dynamic Capture Example.html">
-                    Dynamic Capture Example
-                  </a>
-                </div>
-                <a class="item" href="../connector_plugin API.html">
-                  Library Reference
-                </a>
-              </div>
-            </div>
-            <div class="ts-box has-top-spaced">
-              <div class="ts-menu">
-                <div class="ts-header item" style="cursor: default;">
-                  Other guides
-                </div>
-                <a class="item" href="./../../../api.html">
-                  <span class="ts-icon is-plug-icon"></span>
-                  API Integration
-                </a>
-                <a class="item" href="./../../../mcp.html">
-                  <span class="ts-icon is-robot-icon"></span>
-                  MCP for AI Clients
-                </a>
-                <a class="item" href="./../../../alerts.html">
-                  <span class="ts-icon is-bell-icon"></span>
-                  Webhook Alerts
-                </a>
-                <a class="item" href="./../../../security.html">
-                  <span class="ts-icon is-shield-halved-icon"></span>
-                  Security
-                </a>
-                <a class="item" href="./../../../zorxauth.html">
-                  <span class="ts-icon is-circle-user-icon"></span>
-                  Connector Auth
-                </a>
-              </div>
-            </div>
-          </div>
-          <div class="column is-12-wide">
-            <div class="ts-box">
-              <div class="ts-container is-padded has-top-padded-large">
-                <h1 id="dynamic-capture-example">
-                  Dynamic Capture Example
-                </h1>
-                <p>
-                  <p class="ts-text">
-                    Last Update: 26/12/2026
-                  </p>
-                </p>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <p>
-                  <p class="ts-text">
-                    This example demonstrates how to use dynamic capture in Connector plugins. Dynamic capture allows you to intercept requests based on real-time conditions, so your plugin can decide for each request if it wants to handle it.
-                  </p>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    <span class="ts-text is-heavy">
-                      Notes: This example assumes you have already read Hello World and Static Capture Example.
-                    </span>
-                  </p>
-                </p>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="1-create-the-plugin-folder-structure">
-                  1. Create the plugin folder structure
-                </h2>
-                <p>
-                  <p class="ts-text">
-                    Follow the same steps as the Hello World example to set up the plugin folder structure. Refer to the Hello World example sections 1 to 5 for details.
-                  </p>
-                </p>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="2-define-introspect">
-                  2. Define Introspect
-                </h2>
-                <p>
-                  <p class="ts-text">
-                    The introspect configuration specifies the dynamic capture sniff and ingress paths for your plugin.
-                  </p>
-                </p>
-                <pre><code class="language-go">runtimeCfg, err := plugin.ServeAndRecvSpec(&amp;plugin.IntroSpect{
+<hr>
+
+<p>This example demonstrates how to use dynamic capture in Connector plugins. Dynamic capture allows you to intercept requests based on real-time conditions, so your plugin can decide for each request if it wants to handle it.</p>
+
+<p><strong>Notes: This example assumes you have already read Hello World and Static Capture Example.</strong></p>
+
+<hr>
+
+<h2 id="1-create-the-plugin-folder-structure">1. Create the plugin folder structure</h2>
+
+<p>Follow the same steps as the Hello World example to set up the plugin folder structure. Refer to the Hello World example sections 1 to 5 for details.</p>
+
+<hr>
+
+<h2 id="2-define-introspect">2. Define Introspect</h2>
+
+<p>The introspect configuration specifies the dynamic capture sniff and ingress paths for your plugin.</p>
+
+<pre><code class="language-go">runtimeCfg, err := plugin.ServeAndRecvSpec(&amp;plugin.IntroSpect{
     ID:            &quot;org.aroz.zoraxy.dynamic-capture-example&quot;,
     Name:          &quot;Dynamic Capture Example&quot;,
     Author:        &quot;aroz.org&quot;,
@@ -254,29 +117,16 @@ if err != nil {
     panic(err)
 }
 </code></pre>
-                <p>
-                  <p class="ts-text">
-                    Note the
-                    <span class="ts-text is-code">
-                      DynamicCaptureSniff
-                    </span>
-                    and
-                    <span class="ts-text is-code">
-                      DynamicCaptureIngress
-                    </span>
-                    . These paths define the sniffing and capturing behavior for dynamic requests. The sniff path is used to evaluate whether a request should be intercepted, while the ingress path handles the intercepted requests.
-                  </p>
-                </p>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="3-register-dynamic-capture-handlers">
-                  3. Register Dynamic Capture Handlers
-                </h2>
-                <p>
-                  <p class="ts-text">
-                    Dynamic capture handlers are used to process requests that match specific conditions.
-                  </p>
-                </p>
-                <pre><code class="language-go">pathRouter := plugin.NewPathRouter()
+
+<p>Note the <code>DynamicCaptureSniff</code> and <code>DynamicCaptureIngress</code>. These paths define the sniffing and capturing behavior for dynamic requests. The sniff path is used to evaluate whether a request should be intercepted, while the ingress path handles the intercepted requests.</p>
+
+<hr>
+
+<h2 id="3-register-dynamic-capture-handlers">3. Register Dynamic Capture Handlers</h2>
+
+<p>Dynamic capture handlers are used to process requests that match specific conditions.</p>
+
+<pre><code class="language-go">pathRouter := plugin.NewPathRouter()
 pathRouter.SetDebugPrintMode(true)
 
 pathRouter.RegisterDynamicSniffHandler(&quot;/d_sniff&quot;, http.DefaultServeMux, func(dsfr *plugin.DynamicSniffForwardRequest) plugin.SniffResult {
@@ -306,36 +156,14 @@ pathRouter.RegisterDynamicCaptureHandle(&quot;/d_capture&quot;, http.DefaultServ
     }
 })
 </code></pre>
-                <p>
-                  <p class="ts-text">
-                    The
-                    <span class="ts-text is-code">
-                      RegisterDynamicSniffHandler
-                    </span>
-                    evaluates incoming requests, while the
-                    <span class="ts-text is-code">
-                      RegisterDynamicCaptureHandle
-                    </span>
-                    processes the intercepted requests.
-                  </p>
-                </p>
-                <h3 id="sniffing-logic">
-                  Sniffing Logic
-                </h3>
-                <p>
-                  <p class="ts-text">
-                    Connector sends the details of each request as a
-                    <span class="ts-text is-code">
-                      DynamicSniffForwardRequest
-                    </span>
-                    (
-                    <span class="ts-text is-code">
-                      dsfr
-                    </span>
-                    ) object to the plugins that are assigned to a tag of the host. The plugin then decides if it wants to handle the request.
-                  </p>
-                </p>
-                <pre><code class="language-go">type DynamicSniffForwardRequest struct {
+
+<p>The <code>RegisterDynamicSniffHandler</code> evaluates incoming requests, while the <code>RegisterDynamicCaptureHandle</code> processes the intercepted requests.</p>
+
+<h3 id="sniffing-logic">Sniffing Logic</h3>
+
+<p>Connector sends the details of each request as a <code>DynamicSniffForwardRequest</code> (<code>dsfr</code>) object to the plugins that are assigned to a tag of the host. The plugin then decides if it wants to handle the request.</p>
+
+<pre><code class="language-go">type DynamicSniffForwardRequest struct {
 	Method     string              `json:&quot;method&quot;`
 	Hostname   string              `json:&quot;hostname&quot;`
 	URL        string              `json:&quot;url&quot;`
@@ -349,94 +177,22 @@ pathRouter.RegisterDynamicCaptureHandle(&quot;/d_capture&quot;, http.DefaultServ
 	ProtoMinor int                 `json:&quot;proto_minor&quot;`
 }
 </code></pre>
-                <p>
-                  <p class="ts-text">
-                    You can also use the
-                    <span class="ts-text is-code">
-                      GetRequest()
-                    </span>
-                    function to get the
-                    <span class="ts-text is-code">
-                      *http.Request
-                    </span>
-                    object or
-                    <span class="ts-text is-code">
-                      GetRequestUUID()
-                    </span>
-                    to get a
-                    <span class="ts-text is-code">
-                      string
-                    </span>
-                    value that is a UUID corresponding to this request for later matching with the incoming, forwarded request.
-                  </p>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    <span class="ts-text is-heavy">
-                      Note that since all request will pass through the sniffing function in your plugin, do not implement any blocking logic in your sniffing function, otherwise this will slow down all traffic going through the HTTP proxy rule with the plugin enabled.
-                    </span>
-                  </p>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    The sniff handler returns
-                    <span class="ts-text is-code">
-                      SniffResultAccept
-                    </span>
-                    to get the request at the
-                    <span class="ts-text is-code">
-                      DynamicCaptureIngress
-                    </span>
-                    endpoint, or
-                    <span class="ts-text is-code">
-                      SniffResultSkip
-                    </span>
-                    to leave it to the next plugin or the host. To reject the request, return the result of
-                    <span class="ts-text is-code">
-                      dsfr.Deny(status, reason)
-                    </span>
-                    . See
-                    <a href="../2.%20Architecture/4.%20Capture%20Modes.html">
-                      Capture Modes
-                    </a>
-                    for the details.
-                  </p>
-                </p>
-                <h3 id="capture-handling">
-                  Capture Handling
-                </h3>
-                <p>
-                  <p class="ts-text">
-                    The capture handling is where Connector formally forward you the HTTP request the client is requesting. In this situation,  you must response the request by properly handling the
-                    <span class="ts-text is-code">
-                      http.Request
-                    </span>
-                    by writing to the
-                    <span class="ts-text is-code">
-                      http.ResponseWriter
-                    </span>
-                    .
-                  </p>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    If there is a need to match the sniffing to the capture handling logic (Let say you want to design your plugin to run some kind of pre-processing before the actual request came in), you can use the
-                    <span class="ts-text is-code">
-                      X-Connector-Requestid
-                    </span>
-                    header in the HTTP request. This is the same UUID as the one you get from
-                    <span class="ts-text is-code">
-                      dsfr.GetRequestUUID()
-                    </span>
-                    in the sniffing stage if they are the same request object on Connector side.
-                  </p>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    The http request that Connector forwards to the plugin capture handling endpoint contains header like these.
-                  </p>
-                </p>
-                <pre><code class="language-html">Request URI: /foobar/test
+
+<p>You can also use the <code>GetRequest()</code> function to get the <code>*http.Request</code> object or <code>GetRequestUUID()</code> to get a <code>string</code> value that is a UUID corresponding to this request for later matching with the incoming, forwarded request.</p>
+
+<p><strong>Note that since all request will pass through the sniffing function in your plugin, do not implement any blocking logic in your sniffing function, otherwise this will slow down all traffic going through the HTTP proxy rule with the plugin enabled.</strong></p>
+
+<p>The sniff handler returns <code>SniffResultAccept</code> to get the request at the <code>DynamicCaptureIngress</code> endpoint, or <code>SniffResultSkip</code> to leave it to the next plugin or the host. To reject the request, return the result of <code>dsfr.Deny(status, reason)</code>. See <a href="../2.%20Architecture/4.%20Capture%20Modes.html">Capture Modes</a> for the details.</p>
+
+<h3 id="capture-handling">Capture Handling</h3>
+
+<p>The capture handling is where Connector formally forward you the HTTP request the client is requesting. In this situation,  you must response the request by properly handling the <code>http.Request</code> by writing to the <code>http.ResponseWriter</code>.</p>
+
+<p>If there is a need to match the sniffing to the capture handling logic (Let say you want to design your plugin to run some kind of pre-processing before the actual request came in), you can use the <code>X-Connector-Requestid</code> header in the HTTP request. This is the same UUID as the one you get from <code>dsfr.GetRequestUUID()</code> in the sniffing stage if they are the same request object on Connector side.</p>
+
+<p>The http request that Connector forwards to the plugin capture handling endpoint contains header like these.</p>
+
+<pre><code class="language-html">Request URI: /foobar/test
 Request Method: GET
 Request Headers:
 Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
@@ -447,25 +203,16 @@ X-Forwarded-Proto: https
 X-Real-Ip: 127.0.0.1
 X-Connector-Requestid: d00619b8-f39e-4c04-acd8-c3a6f55b1566
 </code></pre>
-                <p>
-                  <p class="ts-text">
-                    You can extract the
-                    <span class="ts-text is-code">
-                      X-Connector-Requestid
-                    </span>
-                    value from the request header and do your matching for implementing your function if needed.
-                  </p>
-                </p>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="4-render-debug-ui">
-                  4. Render Debug UI
-                </h2>
-                <p>
-                  <p class="ts-text">
-                    This UI is used help validate the management Web UI is correctly shown in Connector webmin interface. You should implement the required management interface for your plugin here.
-                  </p>
-                </p>
-                <pre><code class="language-go">func RenderDebugUI(w http.ResponseWriter, r *http.Request) {
+
+<p>You can extract the <code>X-Connector-Requestid</code> value from the request header and do your matching for implementing your function if needed.</p>
+
+<hr>
+
+<h2 id="4-render-debug-ui">4. Render Debug UI</h2>
+
+<p>This UI is used help validate the management Web UI is correctly shown in Connector webmin interface. You should implement the required management interface for your plugin here.</p>
+
+<pre><code class="language-go">func RenderDebugUI(w http.ResponseWriter, r *http.Request) {
     fmt.Fprint(w, &quot;**Plugin UI Debug Interface**\n\n[Recv Headers] \n&quot;)
     headerKeys := make([]string, 0, len(r.Header))
     for name := range r.Header {
@@ -481,16 +228,14 @@ X-Connector-Requestid: d00619b8-f39e-4c04-acd8-c3a6f55b1566
     w.Header().Set(&quot;Content-Type&quot;, &quot;text/html&quot;)
 }
 </code></pre>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="5-full-code">
-                  5. Full Code
-                </h2>
-                <p>
-                  <p class="ts-text">
-                    Here is the complete code for the dynamic capture example:
-                  </p>
-                </p>
-                <pre><code class="language-go">package main
+
+<hr>
+
+<h2 id="5-full-code">5. Full Code</h2>
+
+<p>Here is the complete code for the dynamic capture example:</p>
+
+<pre><code class="language-go">package main
 
 import (
 	&quot;fmt&quot;
@@ -617,41 +362,22 @@ func RenderDebugUI(w http.ResponseWriter, r *http.Request) {
 }
 
 </code></pre>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="6-expected-output">
-                  6. Expected Output
-                </h2>
-                <p>
-                  To enable the plugin, add the plugin to one of the tags and assign the tag to your HTTP Proxy Rule. Here is an example of assigning the plugin to the &ldquo;debug&rdquo; tag and assigning it to a localhost loopback HTTP proxy rule.
-                </p>
-                <p>
-                  <p class="ts-text">
-                    When the plugin is running, requests matching the sniff conditions will be intercepted and processed by the dynamic capture handler.
-                  </p>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    If everything is correctly setup, you should see the following page when requesting any URL with prefix
-                    <span class="ts-text is-code">
-                      (your_HTTP_proxy_rule_hostname)/foobar
-                    </span>
-                  </p>
-                </p>
-                <p>
-                  <div class="ts-image is-rounded" style="max-width: 800px">
-                    <img src="img/4. Dynamic Capture Example/image-20250530205430254.png" alt="image-20250530205430254" />
-                  </div>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    Example terminal output for requesting
-                    <span class="ts-text is-code">
-                      /foobar/*
-                    </span>
-                    :
-                  </p>
-                </p>
-                <pre><code class="language-html">[2025-05-30 20:44:26.142645] [plugin-manager] [system:info] [Dynamic Capture Example:22964] Request captured by dynamic sniff path: /d_sniff/
+
+<hr>
+
+<h2 id="6-expected-output">6. Expected Output</h2>
+
+<p>To enable the plugin, add the plugin to one of the tags and assign the tag to your HTTP Proxy Rule. Here is an example of assigning the plugin to the &ldquo;debug&rdquo; tag and assigning it to a localhost loopback HTTP proxy rule.</p>
+
+<p>When the plugin is running, requests matching the sniff conditions will be intercepted and processed by the dynamic capture handler.</p>
+
+<p>If everything is correctly setup, you should see the following page when requesting any URL with prefix <code>(your_HTTP_proxy_rule_hostname)/foobar</code></p>
+
+<p><img src="img/4. Dynamic Capture Example/image-20250530205430254.png" alt="image-20250530205430254" /></p>
+
+<p>Example terminal output for requesting <code>/foobar/*</code>:</p>
+
+<pre><code class="language-html">[2025-05-30 20:44:26.142645] [plugin-manager] [system:info] [Dynamic Capture Example:22964] Request captured by dynamic sniff path: /d_sniff/
 [2025-05-30 20:44:26.142645] [plugin-manager] [system:info] [Dynamic Capture Example:22964] Header:
 [2025-05-30 20:44:26.142645] [plugin-manager] [system:info] [Dynamic Capture Example:22964] Method: GET
 [2025-05-30 20:44:26.142645] [plugin-manager] [system:info] [Dynamic Capture Example:22964] Hostname: a.localhost
@@ -678,41 +404,16 @@ func RenderDebugUI(w http.ResponseWriter, r *http.Request) {
 [2025-05-30 20:44:26.143165] [plugin-manager] [system:info] [Dynamic Capture Example:22964] ProtoMajor: 2
 [2025-05-30 20:44:26.143165] [plugin-manager] [system:info] [Dynamic Capture Example:22964] ProtoMinor: 0
 </code></pre>
-                <div class="ts-divider has-top-spaced-large"></div>
-                <p>
-                  <p class="ts-text">
-                    Now you know how to develop a plugin in Connector that handles special routings!
-                  </p>
-                </p>
-              </div>
-              <br>
-              <br>
-            </div>
-          </div>
+
+<hr>
+
+<p>Now you know how to develop a plugin in Connector that handles special routings!</p>
+
+            </article>
+            <nav class="toc" aria-label="On this page"><p>On this page</p></nav>
         </div>
-      </div>
-    </div>
-    <div class="ts-container">
-      <div class="ts-divider"></div>
-      <div class="ts-content">
-        <div class="ts-text">
-          Connector
-          <span class="thisyear">
-            2026
-          </span>
-          , a modified version of
-          <a href="https://github.com/tobychui/zoraxy" target="_blank">
-            Zoraxy
-          </a>
-          © tobychui and contributors
-        </div>
-      </div>
-    </div>
-    <script>
-      $(".thisyear").text(new Date().getFullYear());
-    </script>
-    <script>
-      hljs.highlightAll();
-    </script>
-  </body>
+        <footer>Connector is a modified version of <a href="https://github.com/tobychui/zoraxy">Zoraxy</a> © Toby Chui and contributors</footer>
+    </main></div>
+    <script>addEventListener('DOMContentLoaded', () => hljs.highlightAll())</script>
+</body>
 </html>

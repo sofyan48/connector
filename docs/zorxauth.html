@@ -1,257 +1,101 @@
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta content="width=device-width, initial-scale=1.0" name="viewport">
-		<meta content="Connector Auth, SSO, ZorxAuth" name="keywords">
-		<meta content="Connector Auth — built-in single sign-on for Connector" name="description">
-		<meta name="author" content="tobychui">
-
-		<title>Connector Auth | Connector</title>
-		<meta name="description" content="Connector Auth — built-in single sign-on for Connector">
-
-		<meta property="og:url" content="https://sofyan48.github.io/connector/">
-		<meta property="og:type" content="website">
-		<meta property="og:title" content="Connector Auth">
-		<meta property="og:description" content="Connector Auth — built-in single sign-on for Connector">
-		<meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
-
-		<meta name="twitter:card" content="summary_large_image">
-		<meta property="twitter:domain" content="sofyan48.github.io">
-		<meta property="twitter:url" content="https://sofyan48.github.io/connector/">
-		<meta name="twitter:title" content="Connector Auth">
-		<meta name="twitter:description" content="Connector Auth — built-in single sign-on for Connector">
-		<meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
-
-		<!-- JavaScript Libs & styles (copied from index.html for visual parity) -->
-		<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-		
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.js" integrity="sha512-gnoBksrDbaMnlE0rhhkcx3iwzvgBGz6mOEj4/Y5ZY09n55dYddx6+WYc72A55qEesV8VX2iMomteIwobeGK1BQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.css" integrity="sha512-3quBdRGJyLy79hzhDDcBzANW+mVqPctrGCfIPosHQtMKb3rKsCxfyslzwlz2wj1dT8A7UX+sEvDjaUv+WExQrA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-
-		<link href="favicon.png" rel="icon">
-		<link href="img/icon.png" rel="apple-touch-icon">
-
-		<link rel="preconnect" href="https://fonts.googleapis.com">
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600;700;900&display=swap" rel="stylesheet">
-        <link href="main.css" rel="stylesheet">
-
-		<!-- AOS.js -->
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js" integrity="sha512-A7AYk1fGKX6S2SsHywmPkrnzTZHrgiVT7GcQkLGDe2ev0aWb8zejytzS8wjo7PGEXKqJOrjQ4oORtnimIRZBtw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" integrity="sha512-1cK78a1o+ht2JcaW6g8OXYwqpev9+6GqOkz9xmBN9iUUhIndKtxwILGWYOSibOKjLsEdjyjZvYDq/cZwNeak0w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-
-        <style>
-            body{
-                background: #F8F9F7;
-            }
-
-            .ui.card, .ui.cards > .card{
-                background-color: transparent !important;
-                border: 1px solid rgba(0,0,0,0.1) !important;
-                padding: 1.4em;
-            }
-
-            .ui.primary.button{
-                background-color: #6cacff !important;
-                color: white !important;
-            }
-
-            .ui.primary.button:hover{
-                opacity: 0.9 !important;
-            }
-
-            #photo{
-                width: 100%;
-                display: flex;
-                justify-content: center;
-            }
-
-            #photo img{
-                width: 70% !important; 
-                object-fit:cover; 
-                display:block;
-                border: 1px solid rgba(0,0,0,0.1);
-                border-radius: 1em;
-            }
-        </style>
-	</head>
-	<body>
-		<div id="backToTopBtn" class="ui big icon button" onclick="backToTop();">
-			 <i class="ui arrow up icon"></i>
-		</div>
-		<button id="rwdmenubtn" class="ui black big icon button"><i class="ui bars icon"></i></button>
-			<div id="mainmenu" class="ui segment">
-        <div class="ui container">
-            <div class="ui small stackable secondary menu">
-                <div class="item">
-                    <img class="ui tiny image" src="img/logo.png" alt="Connector">
-                </div>
-                <a class="item" href="index.html">Home</a>
-                <a class="item" href="index.html#features">Features</a>
-                <a class="item" href="index.html#download">Install</a>
-                <a class="item" href="api.html">API</a>
-                <a class="item" href="mcp.html">MCP</a>
-                <a class="item" href="alerts.html">Alerts</a>
-                <a class="item" href="security.html">Security</a>
-                <a class="active item" href="zorxauth.html">Connector Auth</a>
-                <a class="item" href="plugins/html/">Plugins</a>
-            </div>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connector Auth | Connector</title>
+    <meta content="Connector Auth, SSO, ZorxAuth" name="keywords">
+    <meta content="Connector Auth — built-in single sign-on for Connector" name="description">
+    <meta name="author" content="tobychui">
+    <meta property="og:url" content="https://sofyan48.github.io/connector/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Connector Auth">
+    <meta property="og:description" content="Connector Auth — built-in single sign-on for Connector">
+    <meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="twitter:domain" content="sofyan48.github.io">
+    <meta property="twitter:url" content="https://sofyan48.github.io/connector/">
+    <meta name="twitter:title" content="Connector Auth">
+    <meta name="twitter:description" content="Connector Auth — built-in single sign-on for Connector">
+    <meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
+    <link href="favicon.png" rel="icon">
+    <link href="img/icon.png" rel="apple-touch-icon">
+    <link href="theme.css" rel="stylesheet">
+    <link href="main.css" rel="stylesheet">
+    <script src="main.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <button type="button" aria-label="Menu" aria-expanded="false"><svg aria-hidden="true"><use href="img/icons.svg#menu"/></svg></button>
+    </header>
+    <aside class="side">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <nav aria-label="Documentation">
+            <a href="index.html"><svg aria-hidden="true"><use href="img/icons.svg#house"/></svg>Home</a>
+            <a href="index.html#install"><svg aria-hidden="true"><use href="img/icons.svg#download"/></svg>Install</a>
+            <p>Guides</p>
+            <a href="api.html"><svg aria-hidden="true"><use href="img/icons.svg#plug"/></svg>API Integration</a>
+            <a href="mcp.html"><svg aria-hidden="true"><use href="img/icons.svg#bot"/></svg>MCP for AI Clients</a>
+            <a href="alerts.html"><svg aria-hidden="true"><use href="img/icons.svg#bell"/></svg>Webhook Alerts</a>
+            <a href="security.html"><svg aria-hidden="true"><use href="img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="zorxauth.html" aria-current="page"><svg aria-hidden="true"><use href="img/icons.svg#circle-user"/></svg>Connector Auth</a>
+            <p>Plugins</p>
+            <a href="plugins/html/index.html"><svg aria-hidden="true"><use href="img/icons.svg#blocks"/></svg>Plugin docs</a>
+            <p>More</p>
+            <a href="nginx2connector.html"><svg aria-hidden="true"><use href="img/icons.svg#file-code"/></svg>Nginx Converter</a>
+            <a href="https://github.com/sofyan48/connector/tree/main/docker#readme"><svg aria-hidden="true"><use href="img/icons.svg#container"/></svg>Docker</a>
+            <a href="https://github.com/sofyan48/connector"><svg aria-hidden="true"><use href="img/icons.svg#code-xml"/></svg>Source Code</a>
+            <a href="https://github.com/sofyan48/connector/issues"><svg aria-hidden="true"><use href="img/icons.svg#bug"/></svg>Report a Problem</a>
+        </nav>
+        <footer>
+            <button class="theme" type="button" aria-label="Switch between light and dark"><svg class="to-dark" aria-hidden="true"><use href="img/icons.svg#moon"/></svg><svg class="to-light" aria-hidden="true"><use href="img/icons.svg#sun"/></svg></button>
+        </footer>
+    </aside>
+    <div class="with-side"><main>
+        <div class="guide">
+<article>
+<h1>Connector Auth</h1>
+<p class="lead">A login page for your hosts, with users, group policies, 2FA and passkeys. It is part of Connector, nothing else to install.</p>
+<img class="shot" src="img/zorxauth/login.png" alt="Login page of Connector Auth">
+<h2 id="features">What it does</h2>
+<div class="pair">
+<figure class="crop"><img class="shot" src="img/zorxauth/group_policy.png" alt="Users tab with two users and two group policies" loading="lazy"><figcaption><b>Users and policies</b><br>Add users and select which hosts they can open, also for several users with a group policy.</figcaption></figure>
+<figure class="crop"><img class="shot" src="img/zorxauth/user-portal.png" alt="Page of a user with password, 2FA and passkeys" loading="lazy"><figcaption><b>A page for each user</b><br>Users change their password, set up 2FA and add passkeys on their own.</figcaption></figure>
+<figure class="crop"><img class="shot" src="img/zorxauth/2FA.png" alt="Setup of 2FA with a QR code" loading="lazy"><figcaption><b>2FA</b><br>One-time codes from any authenticator app.</figcaption></figure>
+<figure class="crop"><img class="shot" src="img/zorxauth/passkey.png" alt="Login with a passkey" loading="lazy"><figcaption><b>Passkeys</b><br>Sign in with a fingerprint, face or security key instead of a password.</figcaption></figure>
+</div>
+<h2 id="setup">Set it up</h2>
+<ol>
+<li>Open <b>Security &gt; SSO / OAuth2</b> and select <b>Connector Auth</b>. Enable the login gateway and save. It listens on the port shown there, 5489 by default.</li>
+<li>Add a host for the login page, e.g. <code>auth.example.com</code>, with this port as target, e.g. <code>localhost:5489</code>. The domain needs a certificate.</li>
+<li>Under <b>Login behavior</b>, enter the login address, e.g. <code>https://auth.example.com</code>.</li>
+<li>In the <b>Users</b> tab, add users and select the hosts they can open. A user without a list can open all hosts. Use a group policy if several users share the same list.</li>
+<li>Open the <b>Security</b> tab of each host that needs a login, and select <b>Connector Auth</b>.</li>
+</ol>
+<p>Users change their password, set up 2FA and add passkeys on their own page. It is at <code>/user</code> on the login domain, e.g. <code>https://auth.example.com/user</code>.</p>
+<h2 id="headers">User details for your application</h2>
+<p>After the login, Connector sends these headers to the upstream. Values that the client sent under the same names are removed first.</p>
+<div class="table"><table><thead><tr><th>Header</th><th>Value</th></tr></thead><tbody><tr><td><code>Remote-User</code>, <code>Remote-Name</code></td><td>Username</td></tr><tr><td><code>Remote-Email</code></td><td>Email, if the user has one</td></tr><tr><td><code>Remote-User-Id</code></td><td>User ID. It stays the same when the user is renamed, so use it to link accounts</td></tr><tr><td><code>Remote-Group-Id</code></td><td>ID of the group policy, if one is assigned</td></tr><tr><td><code>Remote-Group-Name</code>, <code>Remote-Groups</code></td><td>Name of the group policy, if one is assigned</td></tr><tr><td><code>X-Auth-Method</code></td><td>Always <code>connector_sso</code></td></tr></tbody></table></div>
+<h2 id="notes">Good to know</h2>
+<ul>
+<li>A session lasts 1 hour, or 7 days with <b>Remember me</b>. Both can be changed under <b>Advanced options</b>.</li>
+<li>Paths of a host can be excluded from the login, e.g. for webhooks. They get none of the headers above.</li>
+<li>The images and texts of the login page can be changed in the <b>Login page</b> tab.</li>
+<li>AI clients can sign in with Connector Auth as well. See the <a href="mcp.html#oauth">MCP guide</a>.</li>
+</ul>
+</article>
+<nav class="toc" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#features">What it does</a></li>
+<li><a href="#setup">Set it up</a></li>
+<li><a href="#headers">User details for your application</a></li>
+<li><a href="#notes">Good to know</a></li>
+</ul>
+</nav>
         </div>
-    </div>
-
-    <!-- Hero -->
-		<div class="ui basic segment" style="padding: 3rem 0;">
-			<div class="ui container">
-				<div class="ui stackable grid">
-							<div class="ten wide column">
-								<h1 style="font-weight:700;">Connector Auth</h1>
-								<p class="sub header">Built-in single sign-on (SSO) for Connector — manage users, policies and SSO integrations from the web UI.</p>
-                                <small>Part of Connector, nothing else to install.</small>
-								<div style="margin-top:1rem;">
-									<a class="ui primary button" href="#setup">Set it up</a>
-								</div>
-							</div>
-					<div class="six wide column" align="right">
-                        
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<div class="ui container" style="padding-top: 2rem;">
-			<!-- Full width photo -->
-			<div id="photo" class="ui basic segment" style="padding: 0; margin-left: 50%; transform: translateX(-50%);">
-				<img src="./img/zorxauth/login.png" alt="Connector Auth screenshot" >
-			</div>
-
-			<!-- Key features -->
-			<div id="features" class="ui basic segment">
-				<h2>Key Features</h2>
-				<div class="ui four stackable basic cards">
-					<div class="card">
-                        <div class="image">
-                            <img src="img/zorxauth/group_policy.png" alt="Group-based Access Control screenshot">
-                        </div>
-						<div class="content">
-							<div class="header">Users and Policies</div>
-							<div class="description">Add users and select which hosts they can open, also for several users with a group policy.</div>
-						</div>
-					</div>
-					<div class="card">
-						<div class="image">
-                            <img src="img/zorxauth/user-portal.png" alt="All Built into Connector screenshot">
-                        </div>
-						<div class="content">
-							<div class="header">A Page for Each User</div>
-							<div class="description">Users change their password, set up 2FA and add passkeys on their own.</div>
-						</div>
-					</div>
-                    <div class="card">
-                        <div class="image">
-                            <img src="img/zorxauth/2FA.png" alt="2FA screenshot">
-                        </div>
-						<div class="content">
-							<div class="header">2FA</div>
-							<div class="description">One-time codes from any authenticator app.</div>
-						</div>
-					</div>
-                     <div class="card">
-                        <div class="image">
-                            <img src="img/zorxauth/passkey.png" alt="Passkey Login screenshot">
-                        </div>
-						<div class="content">
-							<div class="header">Passkey Login</div>
-							<div class="description">Sign in with a fingerprint, face or security key instead of a password.</div>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<!-- Setup -->
-			<div id="setup" class="ui basic segment">
-				<h2>Set it up</h2>
-				<ol class="ui list">
-					<li>Open <b>Security &gt; SSO / OAuth2</b> and select <b>Connector Auth</b>. Enable the login gateway and save. It listens on the port shown there, 5489 by default.</li>
-					<li>Add a host for the login page, e.g. <code>auth.example.com</code>, with this port as target, e.g. <code>localhost:5489</code>. The domain needs a certificate.</li>
-					<li>Under <b>Login behavior</b>, enter the login address, e.g. <code>https://auth.example.com</code>.</li>
-					<li>In the <b>Users</b> tab, add users and select the hosts they can open. A user without a list can open all hosts. Use a group policy if several users share the same list.</li>
-					<li>Open the <b>Security</b> tab of each host that needs a login, and select <b>Connector Auth</b>.</li>
-				</ol>
-				<p>Users change their password, set up 2FA and add passkeys on their own page. It is at <code>/user</code> on the login domain, e.g. <code>https://auth.example.com/user</code>.</p>
-				<h2>User details for your application</h2>
-				<p>After the login, Connector sends these headers to the upstream. Values that the client sent under the same names are removed first.</p>
-				<table class="ui celled table"><thead><tr><th>Header</th><th>Value</th></tr></thead><tbody><tr><td><code>Remote-User</code>, <code>Remote-Name</code></td><td>Username</td></tr><tr><td><code>Remote-Email</code></td><td>Email, if the user has one</td></tr><tr><td><code>Remote-User-Id</code></td><td>User ID. It stays the same when the user is renamed, so use it to link accounts</td></tr><tr><td><code>Remote-Group-Id</code></td><td>ID of the group policy, if one is assigned</td></tr><tr><td><code>Remote-Group-Name</code>, <code>Remote-Groups</code></td><td>Name of the group policy, if one is assigned</td></tr><tr><td><code>X-Auth-Method</code></td><td>Always <code>connector_sso</code></td></tr></tbody></table>
-				<h2>Good to know</h2>
-				<ul class="ui list">
-					<li>A session lasts 1 hour, or 7 days with <b>Remember me</b>. Both can be changed under <b>Advanced options</b>.</li>
-					<li>Paths of a host can be excluded from the login, e.g. for webhooks. They get none of the headers above.</li>
-					<li>The images and texts of the login page can be changed in the <b>Login page</b> tab.</li>
-					<li>AI clients can sign in with Connector Auth as well. See the <a href="mcp.html#oauth">MCP guide</a>.</li>
-				</ul>
-			</div>
-            <br><br><br><br>
-		</div>
-
-        <!-- Footer -->
-        <div id="footer">
-            <div class="ui container">
-                <br><br>
-                <div class="ui stackable grid" style="height: 100%;">
-                    <div class="six wide column" style="height: 100%;">
-                        <a href="./index.html"><img src="img/logo_white.png" class="ui small image"></a>
-                        <p><span style="font-weight: 300;">Connector</span><br>
-                            A modified version of <a style="color: white;" href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a> © Toby Chui and contributors</p>
-                        
-                        <div class="bottom-attach">
-                        <br><br>
-                            <div class="ui breadcrumb" style="margin-top: 0.4em;">
-                                <div class="section"><a style="color: white;" href="https://sofyan48.github.io/connector" target="_blank">sofyan48.github.io/connector</a></div>
-                                <div class="divider"> / </div>
-                                <div class="section"><span class="year">now</span></div>
-                            </div>
-                        </div>
-                    </div>
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Guides</div>
-                        <div class="item"><a href="api.html">API Integration</a></div>
-                        <div class="item"><a href="mcp.html">MCP for AI Clients</a></div>
-                        <div class="item"><a href="alerts.html">Webhook Alerts</a></div>
-                        <div class="item"><a href="security.html">Security</a></div>
-                        <div class="item"><a href="zorxauth.html">Connector Auth</a></div>
-                        <div class="item"><a href="plugins/html/">Plugins</a></div>
-                    </div>
-                </div>
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Install</div>
-                        <div class="item"><a href="index.html#download">Build from Source</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector/tree/main/docker#readme" target="_blank">Docker</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector#readme" target="_blank">README</a></div>
-                        <div class="item"><a href="nginx2connector.html">Nginx Converter</a></div>
-                    </div>
-                </div>
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Project</div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector" target="_blank">Source Code</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector/issues" target="_blank">Report a Problem</a></div>
-                        <div class="item"><a href="https://github.com/aroz-online/zoraxy-official-plugins" target="_blank">Official Plugin List</a></div>
-                        <div class="item"><a href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a></div>
-                    </div>
-                </div>
-                </div>
-            </div>
-            <br><br><br><br>
-        </div>
-
-
-		<script>
-				AOS.init();
-				$(".year").text(new Date().getFullYear());
-		</script>
-		<script src="main.js" defer></script>
-	</body>
+        <footer>Connector is a modified version of <a href="https://github.com/tobychui/zoraxy">Zoraxy</a> © Toby Chui and contributors</footer>
+    </main></div>
+</body>
 </html>
-

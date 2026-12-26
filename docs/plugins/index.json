@@ -110,13 +110,13 @@
       ]
     },
     {
-      "filename": "index.md",
-      "title": "index",
+      "filename": "connector_plugin API.md",
+      "title": "connector_plugin API",
       "type": "file"
     },
     {
-      "filename": "connector_plugin API.md",
-      "title": "connector_plugin API",
+      "filename": "index.md",
+      "title": "index",
       "type": "file"
     }
   ]

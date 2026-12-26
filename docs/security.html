@@ -1,101 +1,66 @@
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta content="width=device-width, initial-scale=1.0" name="viewport">
-		<meta content="Connector, WAF, OWASP, Scan Protection, Rate limit, CAPTCHA, Security" name="keywords">
-		<meta content="How to protect your hosts with WAF rules, scan protection and the other security features of Connector" name="description">
-		<meta name="author" content="sofyan48">
-
-		<title>Security | Connector</title>
-		<meta name="description" content="How to protect your hosts with WAF rules, scan protection and the other security features of Connector">
-
-		<meta property="og:url" content="https://sofyan48.github.io/connector/security.html">
-		<meta property="og:type" content="website">
-		<meta property="og:title" content="Connector Security">
-		<meta property="og:description" content="How to protect your hosts with WAF rules, scan protection and the other security features of Connector">
-		<meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
-
-		<meta name="twitter:card" content="summary_large_image">
-		<meta property="twitter:domain" content="sofyan48.github.io">
-		<meta property="twitter:url" content="https://sofyan48.github.io/connector/security.html">
-		<meta name="twitter:title" content="Connector Security">
-		<meta name="twitter:description" content="How to protect your hosts with WAF rules, scan protection and the other security features of Connector">
-		<meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
-
-		<!-- JavaScript Libs & styles (copied from index.html for visual parity) -->
-		<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-		
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.js" integrity="sha512-gnoBksrDbaMnlE0rhhkcx3iwzvgBGz6mOEj4/Y5ZY09n55dYddx6+WYc72A55qEesV8VX2iMomteIwobeGK1BQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.css" integrity="sha512-3quBdRGJyLy79hzhDDcBzANW+mVqPctrGCfIPosHQtMKb3rKsCxfyslzwlz2wj1dT8A7UX+sEvDjaUv+WExQrA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-
-		<link href="favicon.png" rel="icon">
-		<link href="img/icon.png" rel="apple-touch-icon">
-
-		<link rel="preconnect" href="https://fonts.googleapis.com">
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600;700;900&display=swap" rel="stylesheet">
-        <link href="main.css" rel="stylesheet">
-
-		<!-- AOS.js -->
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js" integrity="sha512-A7AYk1fGKX6S2SsHywmPkrnzTZHrgiVT7GcQkLGDe2ev0aWb8zejytzS8wjo7PGEXKqJOrjQ4oORtnimIRZBtw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" integrity="sha512-1cK78a1o+ht2JcaW6g8OXYwqpev9+6GqOkz9xmBN9iUUhIndKtxwILGWYOSibOKjLsEdjyjZvYDq/cZwNeak0w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-
-        <style>
-			body{ background: #F8F9F7; }
-			#doc{ padding: 3rem 0 5rem; }
-			#doc h1{ font-weight: 700; }
-			#doc h2{ margin-top: 2.6em; scroll-margin-top: 1em; }
-			#doc li{ margin-bottom: 0.4em; }
-			#doc pre{ background: #1b1c1d; color: #f3f3f3; padding: 1em 1.2em; border-radius: 0.5em; overflow-x: auto; line-height: 1.5; }
-			#doc pre code{ background: none; color: inherit; padding: 0; }
-			#doc code{ background: rgba(0,0,0,0.06); padding: 0.1em 0.35em; border-radius: 0.25em; overflow-wrap: anywhere; }
-			#doc pre code{ overflow-wrap: normal; }
-			#doc pre, #doc code{ font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 0.92em; }
-			#doc pre code{ font-size: 1em; }
-			@media (min-width: 768px){ #doc td code{ white-space: nowrap; } }
-			#doc .toc{ columns: 2; }
-			@media (max-width: 600px){ #doc .toc{ columns: 1; } }
-		</style>
-	</head>
-	<body>
-		<div id="backToTopBtn" class="ui big icon button" onclick="backToTop();">
-			 <i class="ui arrow up icon"></i>
-		</div>
-		<button id="rwdmenubtn" class="ui black big icon button"><i class="ui bars icon"></i></button>
-			<div id="mainmenu" class="ui segment">
-        <div class="ui container">
-            <div class="ui small stackable secondary menu">
-                <div class="item">
-                    <img class="ui tiny image" src="img/logo.png" alt="Connector">
-                </div>
-                <a class="item" href="index.html">Home</a>
-                <a class="item" href="index.html#features">Features</a>
-                <a class="item" href="index.html#download">Install</a>
-                <a class="item" href="api.html">API</a>
-                <a class="item" href="mcp.html">MCP</a>
-                <a class="item" href="alerts.html">Alerts</a>
-                <a class="active item" href="security.html">Security</a>
-                <a class="item" href="zorxauth.html">Connector Auth</a>
-                <a class="item" href="plugins/html/">Plugins</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- Content -->
-<div id="doc" class="ui text container">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Security | Connector</title>
+    <meta content="Connector, WAF, OWASP, Scan Protection, Rate limit, CAPTCHA, Security" name="keywords">
+    <meta content="How to protect your hosts with WAF rules, scan protection and the other security features of Connector" name="description">
+    <meta name="author" content="sofyan48">
+    <meta property="og:url" content="https://sofyan48.github.io/connector/security.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Connector Security">
+    <meta property="og:description" content="How to protect your hosts with WAF rules, scan protection and the other security features of Connector">
+    <meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="twitter:domain" content="sofyan48.github.io">
+    <meta property="twitter:url" content="https://sofyan48.github.io/connector/security.html">
+    <meta name="twitter:title" content="Connector Security">
+    <meta name="twitter:description" content="How to protect your hosts with WAF rules, scan protection and the other security features of Connector">
+    <meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
+    <link href="favicon.png" rel="icon">
+    <link href="img/icon.png" rel="apple-touch-icon">
+    <link href="theme.css" rel="stylesheet">
+    <link href="main.css" rel="stylesheet">
+    <script src="main.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <button type="button" aria-label="Menu" aria-expanded="false"><svg aria-hidden="true"><use href="img/icons.svg#menu"/></svg></button>
+    </header>
+    <aside class="side">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <nav aria-label="Documentation">
+            <a href="index.html"><svg aria-hidden="true"><use href="img/icons.svg#house"/></svg>Home</a>
+            <a href="index.html#install"><svg aria-hidden="true"><use href="img/icons.svg#download"/></svg>Install</a>
+            <p>Guides</p>
+            <a href="api.html"><svg aria-hidden="true"><use href="img/icons.svg#plug"/></svg>API Integration</a>
+            <a href="mcp.html"><svg aria-hidden="true"><use href="img/icons.svg#bot"/></svg>MCP for AI Clients</a>
+            <a href="alerts.html"><svg aria-hidden="true"><use href="img/icons.svg#bell"/></svg>Webhook Alerts</a>
+            <a href="security.html" aria-current="page"><svg aria-hidden="true"><use href="img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="zorxauth.html"><svg aria-hidden="true"><use href="img/icons.svg#circle-user"/></svg>Connector Auth</a>
+            <p>Plugins</p>
+            <a href="plugins/html/index.html"><svg aria-hidden="true"><use href="img/icons.svg#blocks"/></svg>Plugin docs</a>
+            <p>More</p>
+            <a href="nginx2connector.html"><svg aria-hidden="true"><use href="img/icons.svg#file-code"/></svg>Nginx Converter</a>
+            <a href="https://github.com/sofyan48/connector/tree/main/docker#readme"><svg aria-hidden="true"><use href="img/icons.svg#container"/></svg>Docker</a>
+            <a href="https://github.com/sofyan48/connector"><svg aria-hidden="true"><use href="img/icons.svg#code-xml"/></svg>Source Code</a>
+            <a href="https://github.com/sofyan48/connector/issues"><svg aria-hidden="true"><use href="img/icons.svg#bug"/></svg>Report a Problem</a>
+        </nav>
+        <footer>
+            <button class="theme" type="button" aria-label="Switch between light and dark"><svg class="to-dark" aria-hidden="true"><use href="img/icons.svg#moon"/></svg><svg class="to-light" aria-hidden="true"><use href="img/icons.svg#sun"/></svg></button>
+        </footer>
+    </aside>
+    <div class="with-side"><main>
+        <div class="guide">
+<article>
 <h1>Security</h1>
-<p>How to protect your hosts with WAF rules, scan protection and the other security features of Connector.</p>
-<ul class="toc">
-<li><a href="#overview">Overview</a></li>
-<li><a href="#waf">WAF rules</a></li>
-<li><a href="#scan">Scan Protection</a></li>
-<li><a href="#events">Security Events</a></li>
-<li><a href="#start">Recommended setup</a></li>
-</ul>
+<p class="lead">How to protect your hosts with WAF rules, scan protection and the other security features of Connector.</p>
+
 <h2 id="overview">Overview</h2>
 <p>Most protections are set for each host, under <b>Proxy &gt; Hosts</b>, in the <b>Security</b> tab of the host. Scan Protection applies to all hosts at once.</p>
-<table class="ui celled table"><thead><tr><th>Protection</th><th>What it does</th><th>Where</th></tr></thead><tbody>
+<div class="table"><table><thead><tr><th>Protection</th><th>What it does</th><th>Where</th></tr></thead><tbody>
 <tr><td>WAF rules</td><td>Your own rules for requests, with OWASP signatures for SQL injection and XSS</td><td>Security tab of a host</td></tr>
 <tr><td>Block common exploits</td><td>Built-in patterns for SQL injection, XSS, path traversal and similar requests</td><td>Security tab of a host</td></tr>
 <tr><td>Block AI and other crawlers</td><td>Blocks known crawlers and automated agents. Experimental</td><td>Security tab of a host</td></tr>
@@ -106,7 +71,7 @@
 <tr><td>CAPTCHA</td><td>Cloudflare Turnstile or Google reCAPTCHA before visitors can open the host</td><td>Security tab of a host</td></tr>
 <tr><td>Login</td><td>Basic auth, <a href="zorxauth.html">Connector Auth</a>, Forward Auth or OAuth2</td><td>Security tab of a host</td></tr>
 <tr><td>mTLS</td><td>Only lets in visitors with a client certificate from a CA you trust</td><td><b>Certificates &gt; mTLS</b></td></tr>
-</tbody></table>
+</tbody></table></div>
 <h2 id="waf">WAF rules</h2>
 <p>A WAF rule compares each request with a condition and then allows or denies it. The rules follow the format of <a href="https://docs.cloud.google.com/armor/docs/create-security-policy-rules" target="_blank" rel="noopener noreferrer">Google Cloud Armor</a>.</p>
 <ol>
@@ -127,7 +92,7 @@
 <p>Find SQL injection with the signatures of the OWASP Core Rule Set:</p>
 <pre><code>evaluatePreconfiguredWaf('sqli-v422-stable', {'sensitivity': 1})</code></pre>
 <h3>Attributes</h3>
-<table class="ui celled table"><thead><tr><th>Attribute</th><th>Value</th></tr></thead><tbody>
+<div class="table"><table><thead><tr><th>Attribute</th><th>Value</th></tr></thead><tbody>
 <tr><td><code>origin.ip</code></td><td>Address the connection comes from</td></tr>
 <tr><td><code>origin.user_ip</code></td><td>Address of the visitor. Use this one behind another proxy or a CDN. It follows the trusted proxy settings</td></tr>
 <tr><td><code>origin.region_code</code></td><td>Country of the visitor, e.g. <code>ID</code></td></tr>
@@ -135,7 +100,7 @@
 <tr><td><code>request.path</code>, <code>request.query</code></td><td>Path and query, not decoded</td></tr>
 <tr><td><code>request.scheme</code></td><td><code>http</code> or <code>https</code></td></tr>
 <tr><td><code>request.headers['name']</code></td><td>A header, with its name in lowercase</td></tr>
-</tbody></table>
+</tbody></table></div>
 <h3>Functions</h3>
 <p><code>contains</code>, <code>startsWith</code>, <code>endsWith</code>, <code>matches</code>, <code>lower</code>, <code>upper</code>, <code>urlDecode</code>, <code>urlDecodeUni</code>, <code>base64Decode</code>, <code>utf8ToUnicode</code>, <code>inIpRange</code>, <code>has</code>, <code>size</code>, <code>int</code></p>
 <ul>
@@ -165,12 +130,12 @@
 <li>Save, and check after some days which clients would have been banned.</li>
 <li>Add addresses that must never be checked, then turn off the preview.</li>
 </ol>
-<table class="ui celled table"><thead><tr><th>Setting</th><th>Default</th><th>Range</th></tr></thead><tbody>
+<div class="table"><table><thead><tr><th>Setting</th><th>Default</th><th>Range</th></tr></thead><tbody>
 <tr><td>Different failed paths</td><td>20</td><td>5 to 1000</td></tr>
 <tr><td>Within (seconds)</td><td>600</td><td>1 to 3600</td></tr>
 <tr><td>Ban for (minutes)</td><td>60</td><td>1 to 43200</td></tr>
 <tr><td>Ban after this many different trap paths</td><td>2</td><td>1 to 100</td></tr>
-</tbody></table>
+</tbody></table></div>
 <ul>
 <li>You can add up to 200 trap paths of your own. Only failed requests count, so a path that exists on a host is not a trap there.</li>
 <li>Private addresses are never banned. An IPv6 client is banned with its whole /64 network.</li>
@@ -193,68 +158,19 @@
 <li>Turn on Scan Protection with the preview, and enforce it after some days.</li>
 <li>Set up <a href="alerts.html">alerts</a> for failed logins and for logins from a new address.</li>
 </ol>
-</div>
-
-        <!-- Footer -->
-        <div id="footer">
-            <div class="ui container">
-                <br><br>
-                <div class="ui stackable grid" style="height: 100%;">
-                    <div class="six wide column" style="height: 100%;">
-                        <a href="./index.html"><img src="img/logo_white.png" class="ui small image"></a>
-                        <p><span style="font-weight: 300;">Connector</span><br>
-                            A modified version of <a style="color: white;" href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a> © Toby Chui and contributors</p>
-                        
-                        <div class="bottom-attach">
-                        <br><br>
-                            <div class="ui breadcrumb" style="margin-top: 0.4em;">
-                                <div class="section"><a style="color: white;" href="https://sofyan48.github.io/connector" target="_blank">sofyan48.github.io/connector</a></div>
-                                <div class="divider"> / </div>
-                                <div class="section"><span class="year">now</span></div>
-                            </div>
-                        </div>
-                    </div>
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Guides</div>
-                        <div class="item"><a href="api.html">API Integration</a></div>
-                        <div class="item"><a href="mcp.html">MCP for AI Clients</a></div>
-                        <div class="item"><a href="alerts.html">Webhook Alerts</a></div>
-                        <div class="item"><a href="security.html">Security</a></div>
-                        <div class="item"><a href="zorxauth.html">Connector Auth</a></div>
-                        <div class="item"><a href="plugins/html/">Plugins</a></div>
-                    </div>
-                </div>
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Install</div>
-                        <div class="item"><a href="index.html#download">Build from Source</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector/tree/main/docker#readme" target="_blank">Docker</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector#readme" target="_blank">README</a></div>
-                        <div class="item"><a href="nginx2connector.html">Nginx Converter</a></div>
-                    </div>
-                </div>
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Project</div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector" target="_blank">Source Code</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector/issues" target="_blank">Report a Problem</a></div>
-                        <div class="item"><a href="https://github.com/aroz-online/zoraxy-official-plugins" target="_blank">Official Plugin List</a></div>
-                        <div class="item"><a href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a></div>
-                    </div>
-                </div>
-                </div>
-            </div>
-            <br><br><br><br>
+</article>
+<nav class="toc" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#waf">WAF rules</a></li>
+<li><a href="#scan">Scan Protection</a></li>
+<li><a href="#events">Security Events</a></li>
+<li><a href="#start">Recommended setup</a></li>
+</ul>
+</nav>
         </div>
-
-
-		<script>
-				AOS.init();
-				$('#exampleTabs .item').tab();
-				$(".year").text(new Date().getFullYear());
-		</script>
-		<script src="main.js" defer></script>
-	</body>
+        <footer>Connector is a modified version of <a href="https://github.com/tobychui/zoraxy">Zoraxy</a> © Toby Chui and contributors</footer>
+    </main></div>
+</body>
 </html>
-

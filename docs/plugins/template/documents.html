@@ -1,126 +1,54 @@
-<!DOCTYPE html>
-<html lang="en" class="is-white">
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <link rel="icon" type="image/png" href="{{root_url}}../favicon.png">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>
-        {{title}}
-    </title>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/showdown/2.1.0/showdown.min.js" integrity="sha512-LhccdVNGe2QMEfI3x4DVV3ckMRe36TfydKss6mJpdHjNFiV07dFpS2xzeZedptKZrwxfICJpez09iNioiSZ3hA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <!-- css -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tocas-ui/5.0.2/tocas.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tocas-ui/5.0.2/tocas.min.js"></script>
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-
-    <!-- Code highlight -->
-    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/default.min.css"> -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/vs2015.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
-    <!-- additional languages -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/go.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/c.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/javascript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/css.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/xml.min.js"></script>
-    
-    <style>
-        #msgbox{
-            position: fixed;
-            bottom: 1em;
-            right: 1em;
-            z-index: 9999;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-            }
-            to {
-                opacity: 1;
-            }
-        }
-
-        dialog[open] {
-            animation: fadeIn 0.3s ease-in-out;
-        }
-        
-        code{
-            border-radius: 0.5rem;
-        }
-    </style>
-    <script src="{{root_url}}assets/theme.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{title}}</title>
+    <link href="{{root_url}}../../favicon.png" rel="icon">
+    <link href="{{root_url}}../../theme.css" rel="stylesheet">
+    <link href="{{root_url}}../../main.css" rel="stylesheet">
+    <script src="{{root_url}}../../main.js"></script>
+    <!-- Code highlight, on a dark background in both themes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" defer></script>
 </head>
 <body>
-    <div class="ts-content">
-        <div class="ts-container">
-            <div style="float: right;">
-                <button class="ts-button is-icon" id="darkModeToggle">
-                    <span class="ts-icon is-moon-icon"></span>
-                </button>
-            </div>
-            <div class="ts-tab is-pilled">
-                <a href="{{root_url}}index.html" class="item" style="user-select: none;">
-                    <img id="sysicon" class="ts-image" style="height: 30px" white_src="{{root_url}}assets/logo.png" dark_src="{{root_url}}assets/logo_white.png" src="{{root_url}}assets/logo.png"></img>
-                </a>
-                <a href="{{root_url}}../../index.html" class="item">
-                    Home
-                </a>
-                <a href="{{root_url}}index.html" class="is-active item">
-                    Plugins
-                </a>
-                <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
-                    Examples <span class="ts-icon is-arrow-up-right-from-square-icon"></span>
-                </a>
-            </div>
+    <header class="topbar">
+        <a class="brand" href="{{root_url}}../../index.html"><img src="{{root_url}}../../img/mark.svg" alt="">Connector</a>
+        <button type="button" aria-label="Menu" aria-expanded="false"><svg aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#menu"/></svg></button>
+    </header>
+    <aside class="side">
+        <a class="brand" href="{{root_url}}../../index.html"><img src="{{root_url}}../../img/mark.svg" alt="">Connector</a>
+        <nav aria-label="Documentation">
+            <a href="{{root_url}}../../index.html"><svg aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#house"/></svg>Home</a>
+            <a href="{{root_url}}../../index.html#install"><svg aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#download"/></svg>Install</a>
+            <p>Guides</p>
+            <a href="{{root_url}}../../api.html"><svg aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#plug"/></svg>API Integration</a>
+            <a href="{{root_url}}../../mcp.html"><svg aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#bot"/></svg>MCP for AI Clients</a>
+            <a href="{{root_url}}../../alerts.html"><svg aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#bell"/></svg>Webhook Alerts</a>
+            <a href="{{root_url}}../../security.html"><svg aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="{{root_url}}../../zorxauth.html"><svg aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#circle-user"/></svg>Connector Auth</a>
+            <p>Plugins</p>
+{{sideMenu}}
+            <p>More</p>
+            <a href="{{root_url}}../../nginx2connector.html"><svg aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#file-code"/></svg>Nginx Converter</a>
+            <a href="https://github.com/sofyan48/connector/tree/main/docker#readme"><svg aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#container"/></svg>Docker</a>
+            <a href="https://github.com/sofyan48/connector"><svg aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#code-xml"/></svg>Source Code</a>
+            <a href="https://github.com/sofyan48/connector/issues"><svg aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#bug"/></svg>Report a Problem</a>
+        </nav>
+        <footer>
+            <button class="theme" type="button" aria-label="Switch between light and dark"><svg class="to-dark" aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#moon"/></svg><svg class="to-light" aria-hidden="true"><use href="{{root_url}}../../img/icons.svg#sun"/></svg></button>
+        </footer>
+    </aside>
+    <div class="with-side"><main>
+        <div class="guide">
+            <article>
+{{content}}
+            </article>
+            <nav class="toc" aria-label="On this page"><p>On this page</p></nav>
         </div>
-    </div>
-    <div class="ts-divider"></div>
-    <div>
-        <div class="has-padded">
-            <div class="ts-grid mobile:is-stacked">
-                <div class="column is-4-wide">
-                    {{sideMenu}}
-                    <div class="ts-box has-top-spaced">
-                        <div class="ts-menu">
-                            <div class="ts-header item" style="cursor: default;">Other guides</div>
-                            <a class="item" href="{{root_url}}../../api.html"><span class="ts-icon is-plug-icon"></span>API Integration</a>
-                            <a class="item" href="{{root_url}}../../mcp.html"><span class="ts-icon is-robot-icon"></span>MCP for AI Clients</a>
-                            <a class="item" href="{{root_url}}../../alerts.html"><span class="ts-icon is-bell-icon"></span>Webhook Alerts</a>
-                            <a class="item" href="{{root_url}}../../security.html"><span class="ts-icon is-shield-halved-icon"></span>Security</a>
-                            <a class="item" href="{{root_url}}../../zorxauth.html"><span class="ts-icon is-circle-user-icon"></span>Connector Auth</a>
-                        </div>
-                    </div>
-                </div>
-                <div class="column is-12-wide">
-                    <div class="ts-box">
-                        <div class="ts-container is-padded has-top-padded-large">
-                            {{content}}
-                        </div>
-                        <br><br>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="ts-container">
-        <div class="ts-divider"></div>
-        <div class="ts-content">
-            <div class="ts-text">
-                Connector <span class="thisyear">2026</span>, a modified version of <a href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a> © tobychui and contributors
-            </div>
-        </div>
-    </div>
-    <script>
-        $(".thisyear").text(new Date().getFullYear());
-    </script>
-    <script>
-        hljs.highlightAll();
-    </script>
+        <footer>Connector is a modified version of <a href="https://github.com/tobychui/zoraxy">Zoraxy</a> © Toby Chui and contributors</footer>
+    </main></div>
+    <script>addEventListener('DOMContentLoaded', () => hljs.highlightAll())</script>
 </body>
 </html>

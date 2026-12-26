@@ -1,7 +1,3 @@
-<div class="ts-image is-rounded">
-    <img src="../assets/banner.png" alt="Connector Plugin Banner" style="width: 100%; height: auto; border-radius: 0.5rem;">
-</div>
-
 # Connector Plugins
 
 A plugin adds a feature to Connector without changing Connector itself. These pages explain how to install plugins, and how to write your own.

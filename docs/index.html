@@ -1,469 +1,116 @@
 <!doctype html>
 <html lang="en">
-  <head>
+<head>
     <meta charset="utf-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connector | Reverse Proxy with API, Security and Alerts</title>
     <meta content="Connector, Reverse Proxy, Open Source, Go, ACME, WAF, API, MCP" name="keywords">
     <meta content="A reverse proxy with automatic certificates, WAF rules, alerts, and an API for the domains of your customers" name="description">
     <meta name="author" content="sofyan48, tobychui">
-
-    <!-- HTML Meta Tags -->
-    <title>Connector | Reverse Proxy with API, Security and Alerts</title>
-    <meta name="description" content="A reverse proxy with automatic certificates, WAF rules, alerts, and an API for the domains of your customers">
-
-    <!-- Facebook Meta Tags -->
     <meta property="og:url" content="https://sofyan48.github.io/connector/">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Connector">
     <meta property="og:description" content="A reverse proxy with automatic certificates, WAF rules, alerts, and an API for the domains of your customers">
     <meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
-
-    <!-- Twitter Meta Tags -->
     <meta name="twitter:card" content="summary_large_image">
     <meta property="twitter:domain" content="sofyan48.github.io">
     <meta property="twitter:url" content="https://sofyan48.github.io/connector/">
     <meta name="twitter:title" content="Connector">
     <meta name="twitter:description" content="A reverse proxy with automatic certificates, WAF rules, alerts, and an API for the domains of your customers">
     <meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
-
-    <!-- JavaScript Libs-->
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-    <link href="main.css" rel="stylesheet">
-
-    <!-- Css stuffs-->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.js" integrity="sha512-gnoBksrDbaMnlE0rhhkcx3iwzvgBGz6mOEj4/Y5ZY09n55dYddx6+WYc72A55qEesV8VX2iMomteIwobeGK1BQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.css" integrity="sha512-3quBdRGJyLy79hzhDDcBzANW+mVqPctrGCfIPosHQtMKb3rKsCxfyslzwlz2wj1dT8A7UX+sEvDjaUv+WExQrA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-
-    <!-- Favicons -->
     <link href="favicon.png" rel="icon">
     <link href="img/icon.png" rel="apple-touch-icon">
+    <link href="theme.css" rel="stylesheet">
+    <link href="main.css" rel="stylesheet">
+    <script src="main.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <button type="button" aria-label="Menu" aria-expanded="false"><svg aria-hidden="true"><use href="img/icons.svg#menu"/></svg></button>
+    </header>
+    <aside class="side">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <nav aria-label="Documentation">
+            <a href="index.html" aria-current="page"><svg aria-hidden="true"><use href="img/icons.svg#house"/></svg>Home</a>
+            <a href="index.html#install"><svg aria-hidden="true"><use href="img/icons.svg#download"/></svg>Install</a>
+            <p>Guides</p>
+            <a href="api.html"><svg aria-hidden="true"><use href="img/icons.svg#plug"/></svg>API Integration</a>
+            <a href="mcp.html"><svg aria-hidden="true"><use href="img/icons.svg#bot"/></svg>MCP for AI Clients</a>
+            <a href="alerts.html"><svg aria-hidden="true"><use href="img/icons.svg#bell"/></svg>Webhook Alerts</a>
+            <a href="security.html"><svg aria-hidden="true"><use href="img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="zorxauth.html"><svg aria-hidden="true"><use href="img/icons.svg#circle-user"/></svg>Connector Auth</a>
+            <p>Plugins</p>
+            <a href="plugins/html/index.html"><svg aria-hidden="true"><use href="img/icons.svg#blocks"/></svg>Plugin docs</a>
+            <p>More</p>
+            <a href="nginx2connector.html"><svg aria-hidden="true"><use href="img/icons.svg#file-code"/></svg>Nginx Converter</a>
+            <a href="https://github.com/sofyan48/connector/tree/main/docker#readme"><svg aria-hidden="true"><use href="img/icons.svg#container"/></svg>Docker</a>
+            <a href="https://github.com/sofyan48/connector"><svg aria-hidden="true"><use href="img/icons.svg#code-xml"/></svg>Source Code</a>
+            <a href="https://github.com/sofyan48/connector/issues"><svg aria-hidden="true"><use href="img/icons.svg#bug"/></svg>Report a Problem</a>
+        </nav>
+        <footer>
+            <button class="theme" type="button" aria-label="Switch between light and dark"><svg class="to-dark" aria-hidden="true"><use href="img/icons.svg#moon"/></svg><svg class="to-light" aria-hidden="true"><use href="img/icons.svg#sun"/></svg></button>
+        </footer>
+    </aside>
+    <div class="with-side"><main>
+        <section class="hero">
+            <div>
+                <h1>Your domains, connected to your servers</h1>
+                <p class="lead">Connector is a reverse proxy that you set up in the browser. It obtains the certificates, blocks attacks, and tells you when something is down.</p>
+                <a class="button" href="#install">Install</a>
+                <a class="button quiet" href="https://github.com/sofyan48/connector">Source code</a>
+            </div>
+            <ul class="routes" aria-label="Example of three hosts">
+                <li style="--c: #5cc795"><b>app.example.com</b><code>127.0.0.1:3000</code><i></i><small>HTTPS, online in 18 ms</small></li>
+                <li style="--c: #5cc795"><b>media.example.com</b><code>127.0.0.1:8096</code><i></i><small>HTTPS, login with a passkey</small></li>
+                <li style="--c: #f08b7e"><b>api.example.com</b><code>10.0.0.12:8080</code><i></i><small>Upstream is down, alert sent to Telegram</small></li>
+            </ul>
+        </section>
+        <img class="shot" src="img/screenshots/dashboard.jpg" alt="Dashboard with requests, network traffic and the flow of traffic to the upstreams" width="1280" height="810">
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+        <h2 id="features">What Connector does</h2>
+        <div class="card features">
+            <div><h3>Reverse proxy</h3><p>Hosts with HTTP/2, HTTP/3 and WebSocket, wildcard domains, load balancing over several upstreams, virtual directories and custom headers.</p></div>
+            <div><h3>Certificates</h3><p>Free certificates from Let's Encrypt with automatic renewal, wildcards with the DNS challenge, your own certificates and mTLS.</p></div>
+            <div><h3>Security</h3><p>WAF rules with OWASP signatures, Scan Protection, Security Events, access rules by country and IP, rate limits and CAPTCHA.</p><a href="security.html">Security guide</a></div>
+            <div><h3>Connector Auth</h3><p>A login page for your hosts with users, group policies, 2FA and passkeys. Forward Auth, OAuth2 and basic auth work too.</p><a href="zorxauth.html">Login guide</a></div>
+            <div><h3>Domain API</h3><p>Your application adds the domains of its customers. Connector checks the DNS records, obtains the certificates and renews them.</p><a href="api.html">API guide</a></div>
+            <div><h3>MCP for AI clients</h3><p>Claude and other AI clients can read the state of your node, its traffic and its security events. Read-only.</p><a href="mcp.html">MCP guide</a></div>
+            <div><h3>Alerts</h3><p>Messages to webhooks and Telegram when an upstream is down, a certificate cannot be renewed, a scanner is banned or logins fail.</p><a href="alerts.html">Alerts guide</a></div>
+            <div><h3>Monitoring</h3><p>Live dashboard, statistics for each day, uptime checks of the upstreams, and request logs.</p></div>
+            <div><h3>Redirects and streams</h3><p>Redirection rules, and forwarding of TCP and UDP ports to other servers.</p></div>
+            <div><h3>Static web server</h3><p>Serves a folder of the server, with WebDAV access to its files. Error pages can be changed as well.</p></div>
+            <div><h3>Network tools</h3><p>Web SSH, IP and port scanner, mDNS discovery, Wake-on-LAN and IP converters.</p></div>
+            <div><h3>Plugins</h3><p>Install plugins from the App Store, or write your own in Go or another language.</p><a href="plugins/html/index.html">Plugin docs</a></div>
+        </div>
 
-    <!-- AOS.js-->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js" integrity="sha512-A7AYk1fGKX6S2SsHywmPkrnzTZHrgiVT7GcQkLGDe2ev0aWb8zejytzS8wjo7PGEXKqJOrjQ4oORtnimIRZBtw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" integrity="sha512-1cK78a1o+ht2JcaW6g8OXYwqpev9+6GqOkz9xmBN9iUUhIndKtxwILGWYOSibOKjLsEdjyjZvYDq/cZwNeak0w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-  </head>
-  <body>
-    <div id="backToTopBtn" class="ui big icon button" onclick="backToTop();">
-       <i class="ui arrow up icon"></i>
-    </div>
-    <button id="rwdmenubtn" class="ui black big icon button"><i class="ui bars icon"></i></button>
-    <div id="mainmenu" class="ui segment">
-        <div class="ui container">
-            <div class="ui small stackable secondary menu">
-                <div class="item">
-                    <img class="ui tiny image" src="img/logo.png" alt="Connector">
-                </div>
-                <a class="item" href="#mainmenu">Home</a>
-                <a class="item" href="#features">Features</a>
-                <a class="item" href="#download">Install</a>
-                <a class="item" href="api.html">API</a>
-                <a class="item" href="mcp.html">MCP</a>
-                <a class="item" href="alerts.html">Alerts</a>
-                <a class="item" href="security.html">Security</a>
-                <a class="item" href="zorxauth.html">Connector Auth</a>
-                <a class="item" href="plugins/html/">Plugins</a>
-            </div>
+        <h2 id="screenshots">The admin panel</h2>
+        <div class="pair">
+            <figure><img class="shot" src="img/screenshots/hosts.jpg" alt="List of proxy hosts with the state of their connection" width="1280" height="810" loading="lazy"><figcaption><b>Hosts</b><br>Each domain with its server and the state of the connection. Changes apply at once, without a restart.</figcaption></figure>
+            <figure><img class="shot" src="img/screenshots/quick-start.jpg" alt="Quick Start with a list of things to set up" width="1280" height="810" loading="lazy"><figcaption><b>Quick Start</b><br>Leads you through the first website, HTTPS, redirects and streams.</figcaption></figure>
+            <figure><img class="shot" src="img/screenshots/statistics.jpg" alt="Statistics of the last 30 days" width="1280" height="810" loading="lazy"><figcaption><b>Statistics</b><br>Requests, response times and blocked requests by day, host and country.</figcaption></figure>
+            <figure><img class="shot" src="img/screenshots/security.jpg" alt="Security settings of a host" width="1280" height="810" loading="lazy"><figcaption><b>Security of a host</b><br>Login, rate limit, access rule, CAPTCHA and exploit rules, set for each host.</figcaption></figure>
         </div>
-    </div>
 
-    <div id="slideshowBanner">
-        <div class="title">
-            <h1>Connector</h1>
-            <div class="ui divider" style="border-top: 1px solid rgba(255,255,255,0.5); "></div>
-            <p>A reverse proxy with automatic certificates, security, alerts and an API
-            </p>
-            <a href="#download" class="ui basic white button"><i style="color:white;" class="ui download icon"></i><span>Install</span></a>
-            <a href="https://github.com/sofyan48/connector" class="ui basic white button" target="_blank"><i style="color: white;" class="ui code icon"></i><span>Source Code</span></a>
-            
-        </div>
-        <div id="wavesWrapper">
-            <!-- CSS waves-->
-            <svg class="waves" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
-            viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
-                <defs>
-                <path id="gentle-wave" d="M-160 44c30 0 58-18 88-18s 58 18 88 18 58-18 88-18 58 18 88 18 v44h-352z" />
-                </defs>
-                <g class="parallax">
-                <use xlink:href="#gentle-wave" x="48" y="0" fill="rgba(255,255,255,0.7" />
-                <use xlink:href="#gentle-wave" x="48" y="3" fill="rgba(255,255,255,0.5)" />
-                <use xlink:href="#gentle-wave" x="48" y="5" fill="rgba(255,255,255,0.3)" />
-                <use xlink:href="#gentle-wave" x="48" y="7" fill="#fff" />
-                </g>
-            </svg>
-        </div>
-    </div>
-    <br><br><br><br>
-    <!-- About Connector -->
-    <div id="about" class="ui text container">
-        <div class="ui stackable grid" data-aos="fade-up">
-            <div class="six wide column" align="right">
-                <img class="ui medium image" src="img/screenshots/hosts.jpg" alt="Proxy hosts">
-            </div>
-            <div class="ten wide column">
-                <div class="about-text-wrapper">
-                    <p class="about-title"><b>Reverse Proxy</b></p>
-                    <p><span>Set up in the browser, without config files</span></p>
-                    <p>Enter a domain and the address of your service, and Connector serves it with HTTPS. Quick Start leads you through the first setup.
-                    </p>
-                    <div class="ui list">
-                        <div class="item">
-                            <i class="caret right icon"></i>
-                            <div class="content">
-                                Changes apply at once, without a restart
-                            </div>
-                        </div>
-                        <div class="item">
-                            <i class="caret right icon"></i>
-                            <div class="content">
-                                Certificates are obtained and renewed automatically
-                            </div>
-                        </div>
-                        <div class="item">
-                            <i class="caret right icon"></i>
-                            <div class="content">
-                                Pick the target from your Docker containers
-                            </div>
-                        </div>
-                        <div class="item">
-                            <i class="caret right icon"></i>
-                            <div class="content">
-                                A single program, or a Docker image that you build
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="ui stackable grid" data-aos="fade-up">
-            <div class="six wide column" align="right">
-                <img class="ui medium image" src="img/screenshots/dashboard.jpg" alt="Dashboard">
-            </div>
-            <div class="ten wide column">
-                <div class="about-text-wrapper">
-                    <p class="about-title"><b>See what happens</b></p>
-                    <p><span>Traffic, uptime and security in one place</span></p>
-                    <p>The dashboard shows requests, network traffic and the state of your upstreams while they change.
-                    </p>
-                    <div class="ui list">
-                        <div class="item">
-                            <i class="caret right icon"></i>
-                            <div class="content">
-                                Statistics by day, country and host
-                            </div>
-                        </div>
-                        <div class="item">
-                            <i class="caret right icon"></i>
-                            <div class="content">
-                                Uptime checks for each upstream
-                            </div>
-                        </div>
-                        <div class="item">
-                            <i class="caret right icon"></i>
-                            <div class="content">
-                                A list of attacks that were blocked
-                            </div>
-                        </div>
-                        <div class="item">
-                            <i class="caret right icon"></i>
-                            <div class="content">
-                                Alerts by webhook and Telegram
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <br><br><br><br>
-    <!-- Features -->
-    <div id="features" class="ui container">
-        <div class="centered title">
-            <h1>Features</h1>
-            <p>What Connector does, and the guides to set it up.</p>
-        </div>
-        <div class="ui three stackable cards">
+        <h2 id="install">Install</h2>
+        <div class="pair">
             <div class="card">
-                <div class="content">
-                    <div class="header"><i class="blue globe icon"></i> Reverse proxy</div>
-                    <div class="description">Hosts with HTTP/2, HTTP/3 and WebSocket, wildcard domains, load balancing over several upstreams, virtual directories and custom headers.</div>
-                </div>
+                <h3>Build from source</h3>
+                <p>Requires Go 1.26.10 or higher and Node.js 22.12 or higher.</p>
+                <pre><code>git clone https://github.com/sofyan48/connector
+cd ./connector/src/
+go mod tidy
+make build
+sudo ./connector -port=:8000</code></pre>
             </div>
             <div class="card">
-                <div class="content">
-                    <div class="header"><i class="blue plug icon"></i> Domain API</div>
-                    <div class="description">Your application adds the domains of its customers. Connector checks the DNS records, obtains the certificates and renews them.</div>
-                </div>
-                <a class="ui bottom attached basic button" href="api.html">API guide</a>
-            </div>
-            <div class="card">
-                <div class="content">
-                    <div class="header"><i class="green shield alternate icon"></i> Security</div>
-                    <div class="description">WAF rules with OWASP signatures, Scan Protection, Security Events, access rules by country and IP, rate limits and CAPTCHA.</div>
-                </div>
-                <a class="ui bottom attached basic button" href="security.html">Security guide</a>
-            </div>
-            <div class="card">
-                <div class="content">
-                    <div class="header"><i class="violet robot icon"></i> MCP for AI clients</div>
-                    <div class="description">Claude and other AI clients can read the state of your node, its traffic and its security events. Read-only.</div>
-                </div>
-                <a class="ui bottom attached basic button" href="mcp.html">MCP guide</a>
-            </div>
-            <div class="card">
-                <div class="content">
-                    <div class="header"><i class="orange bell icon"></i> Alerts</div>
-                    <div class="description">Messages to webhooks and Telegram when an upstream is down, a certificate cannot be renewed, a scanner is banned or logins fail.</div>
-                </div>
-                <a class="ui bottom attached basic button" href="alerts.html">Webhook guide</a>
-            </div>
-            <div class="card">
-                <div class="content">
-                    <div class="header"><i class="teal user circle icon"></i> Connector Auth</div>
-                    <div class="description">A login page for your hosts with users, group policies, 2FA and passkeys. Forward Auth, OAuth2 and basic auth work too.</div>
-                </div>
-                <a class="ui bottom attached basic button" href="zorxauth.html">Connector Auth guide</a>
-            </div>
-            <div class="card">
-                <div class="content">
-                    <div class="header"><i class="green lock icon"></i> Certificates</div>
-                    <div class="description">Free certificates from Let's Encrypt with automatic renewal, wildcards with the DNS challenge, your own certificates and mTLS.</div>
-                </div>
-            </div>
-            <div class="card">
-                <div class="content">
-                    <div class="header"><i class="blue random icon"></i> Redirects and streams</div>
-                    <div class="description">Redirection rules, and forwarding of TCP and UDP ports to other servers.</div>
-                </div>
-            </div>
-            <div class="card">
-                <div class="content">
-                    <div class="header"><i class="orange chart bar icon"></i> Monitoring</div>
-                    <div class="description">Live dashboard, statistics for each day, uptime checks of the upstreams, and request logs.</div>
-                </div>
-            </div>
-            <div class="card">
-                <div class="content">
-                    <div class="header"><i class="violet puzzle piece icon"></i> Plugins</div>
-                    <div class="description">Install plugins from the App Store, or write your own in Go or another language.</div>
-                </div>
-                <a class="ui bottom attached basic button" href="plugins/html/">Plugin guide</a>
-            </div>
-            <div class="card">
-                <div class="content">
-                    <div class="header"><i class="teal file code outline icon"></i> Static web server</div>
-                    <div class="description">Serves a folder of the server, with WebDAV access to its files. Error pages can be changed as well.</div>
-                </div>
-            </div>
-            <div class="card">
-                <div class="content">
-                    <div class="header"><i class="grey terminal icon"></i> Network tools</div>
-                    <div class="description">Web SSH, IP and port scanner, mDNS discovery, Wake-on-LAN and IP converters.</div>
-                </div>
+                <h3>Docker</h3>
+                <p>The guide describes the image, its ports, volumes and variables, and how to build it yourself.</p>
+                <a class="button" href="https://github.com/sofyan48/connector/tree/main/docker#readme">Docker guide</a>
             </div>
         </div>
-        <br><br>
-    </div>
-    <div class="ui divider"></div>
-
-    <!-- Screenshots -->
-    <div id="screenshots" class="ui container">
-        <div class="centered title">
-            <h1>Screenshots
-            </h1>
-        </div>
-        <div class="ui three column stackable grid">
-            <div class="column">
-                <img class="ui fluid image screenshot" src="img/screenshots/dashboard.jpg" alt="Dashboard">
-            </div>
-            <div class="column">
-                <img class="ui fluid image screenshot" src="img/screenshots/hosts.jpg" alt="Proxy hosts">
-            </div>
-            <div class="column">
-                <img class="ui fluid image screenshot" src="img/screenshots/security.jpg" alt="Security settings of a host">
-            </div>
-        </div>
-        <br><br><br>
-    </div>
-
-    <!-- Download -->
-    <div id="download" class="ui text container">
-        <br><br>
-        <div class="centered title">
-            <h1>
-                Install
-            </h1>
-        </div>
-        
-        <div class="downloadTabWrapper">
-            <div class="ui top attached fluid stackable tabular menu">
-                <a class="active item" data-tab="build"><i class="code icon"></i> <span>Build from source</span> </a>
-                <a class="item" data-tab="docker"><i class="blue docker icon"></i> Docker</a>
-            </div>
-            <div class="ui bottom attached active tab segment" data-tab="build">
-                <p>Requires Go 1.26.10 or higher and Node.js 22.12 or higher.
-                </p>
-                <div class="ui black message">
-                    <code>
-                        git clone https://github.com/sofyan48/connector<br>
-                        cd ./connector/src/<br>
-                        go mod tidy<br>
-                        make build<br>
-                        sudo ./connector -port=:8000<br>
-                    </code>
-                </div>
-            </div>
-            <div class="ui bottom attached tab segment" data-tab="docker">
-                <p>The Docker guide describes the image, its ports, volumes and variables, and how to build it yourself.
-                </p>
-                <a class="ui basic downloadButton button" href="https://github.com/sofyan48/connector/tree/main/docker#readme" target="_blank"><i class="blue docker icon"></i> <span>Docker guide</span></a>
-            </div>
-        </div>
-        <p>
-            <span>After Connector is started, navigate to
-            </span> 
-            <a href="http://localhost:8000" target="_blank">http://localhost:8000</a> 
-            <span>to create your account. Then open <b>Quick Start</b>.
-            </span>
-        </p>
-        <br><br>
-    </div>
-
-    <!-- Learn More -->
-    <div class="ui divider"></div>
-    <div id="learnmore" class="ui text container">
-        <div class="centered title" style="margin-bottom: 0px;">
-            <h1>Learn More
-            </h1>
-            <p>If you like this project, please feel free to give us a ⭐ star ⭐.
-            </p>
-        </div>
-        <div class="ui basic segment linkicons">
-            <div class="ui big breadcrumb">
-                <a class="section externallink" href="https://github.com/sofyan48/connector" target="_blank">
-                    <div class="ui icon header">
-                        <i class="black github icon"></i>
-                        <div class="content">
-                            Github
-                        </div>
-                    </div>
-                </a>
-                <i class=" divider"> </i>
-                <a class="section externallink" href="https://github.com/sofyan48/connector/issues" target="_blank">
-                    <div class="ui icon header">
-                        <i class="yellow bug icon"></i>
-                        <div class="content">
-                            Issues
-                        </div>
-                    </div>
-                </a>
-            </div>  
-        </div>
-        <br><br><br><br>
-    </div>
-
-     <!-- Footer -->
-     <div id="footer">
-        <div class="ui container">
-            <br><br>
-            <div class="ui stackable grid" style="height: 100%;">
-                <div class="six wide column" style="height: 100%;">
-                    <a href="./index.html"><img src="img/logo_white.png" class="ui small image"></a>
-                    <p><span style="font-weight: 300;">Connector</span><br>
-                        A modified version of <a style="color: white;" href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a> © Toby Chui and contributors</p>
-                       
-                    <div class="bottom-attach">
-                       <br><br>
-                        <div class="ui breadcrumb" style="margin-top: 0.4em;">
-                            <div class="section"><a style="color: white;" href="https://sofyan48.github.io/connector" target="_blank">sofyan48.github.io/connector</a></div>
-                            <div class="divider"> / </div>
-                            <div class="section"><span class="year">now</span></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Guides</div>
-                        <div class="item"><a href="api.html">API Integration</a></div>
-                        <div class="item"><a href="mcp.html">MCP for AI Clients</a></div>
-                        <div class="item"><a href="alerts.html">Webhook Alerts</a></div>
-                        <div class="item"><a href="security.html">Security</a></div>
-                        <div class="item"><a href="zorxauth.html">Connector Auth</a></div>
-                        <div class="item"><a href="plugins/html/">Plugins</a></div>
-                    </div>
-                </div>
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Install</div>
-                        <div class="item"><a href="index.html#download">Build from Source</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector/tree/main/docker#readme" target="_blank">Docker</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector#readme" target="_blank">README</a></div>
-                        <div class="item"><a href="nginx2connector.html">Nginx Converter</a></div>
-                    </div>
-                </div>
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Project</div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector" target="_blank">Source Code</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector/issues" target="_blank">Report a Problem</a></div>
-                        <div class="item"><a href="https://github.com/aroz-online/zoraxy-official-plugins" target="_blank">Official Plugin List</a></div>
-                        <div class="item"><a href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <br><br><br><br>
-    </div>
-    
-    <script>
-        AOS.init();
-        $(".year").text(new Date().getFullYear());
-
-        // Function to open the modal with the clicked image using jQuery
-        function openModal(src) {
-            // Remove the old modal if it exists
-            $('#imageModal').remove();
-
-            const modal = $('<div style="display:none;">', { id: 'imageModal' }).css({
-                position: 'fixed',
-                top: '0',
-                left: '0',
-                width: '100%',
-                height: '100%',
-                backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: '1000'
-            });
-
-            const img = $('<img>', { src: src }).css({
-                maxWidth: '80%',
-                maxHeight: '80%',
-                boxShadow: '0 0 10px rgba(0, 0, 0, 0.5)'
-            });
-
-            modal.append(img);
-            $("body").css("overflow", "hidden");
-
-            modal.on('click', function() {
-                modal.remove();
-                $("body").css("overflow", "auto");
-            });
-
-            $('body').append(modal);
-        }
-
-        // Add click event listener to all screenshot images using jQuery
-        $('.screenshot').on('click', function() {
-            openModal($(this).attr('src'));
-        });
-    </script>
-    <!-- Locales -->
-    <script src="main.js" defer></script>
-  </body>
+        <p style="margin-top: 24px">Then open <a href="http://localhost:8000">http://localhost:8000</a>, create your account, and select <b>Quick Start</b>.</p>
+        <footer>Connector is a modified version of <a href="https://github.com/tobychui/zoraxy">Zoraxy</a> © Toby Chui and contributors</footer>
+    </main></div>
+</body>
 </html>

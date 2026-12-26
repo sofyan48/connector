@@ -1,104 +1,63 @@
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta content="width=device-width, initial-scale=1.0" name="viewport">
-		<meta content="Connector, MCP, Model Context Protocol, Claude, AI" name="keywords">
-		<meta content="How to let an AI client such as Claude read the state of Connector" name="description">
-		<meta name="author" content="sofyan48">
-
-		<title>MCP for AI Clients | Connector</title>
-		<meta name="description" content="How to let an AI client such as Claude read the state of Connector">
-
-		<meta property="og:url" content="https://sofyan48.github.io/connector/mcp.html">
-		<meta property="og:type" content="website">
-		<meta property="og:title" content="Connector MCP for AI Clients">
-		<meta property="og:description" content="How to let an AI client such as Claude read the state of Connector">
-		<meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
-
-		<meta name="twitter:card" content="summary_large_image">
-		<meta property="twitter:domain" content="sofyan48.github.io">
-		<meta property="twitter:url" content="https://sofyan48.github.io/connector/mcp.html">
-		<meta name="twitter:title" content="Connector MCP for AI Clients">
-		<meta name="twitter:description" content="How to let an AI client such as Claude read the state of Connector">
-		<meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
-
-		<!-- JavaScript Libs & styles (copied from index.html for visual parity) -->
-		<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-		
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.js" integrity="sha512-gnoBksrDbaMnlE0rhhkcx3iwzvgBGz6mOEj4/Y5ZY09n55dYddx6+WYc72A55qEesV8VX2iMomteIwobeGK1BQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.css" integrity="sha512-3quBdRGJyLy79hzhDDcBzANW+mVqPctrGCfIPosHQtMKb3rKsCxfyslzwlz2wj1dT8A7UX+sEvDjaUv+WExQrA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-
-		<link href="favicon.png" rel="icon">
-		<link href="img/icon.png" rel="apple-touch-icon">
-
-		<link rel="preconnect" href="https://fonts.googleapis.com">
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600;700;900&display=swap" rel="stylesheet">
-        <link href="main.css" rel="stylesheet">
-
-		<!-- AOS.js -->
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js" integrity="sha512-A7AYk1fGKX6S2SsHywmPkrnzTZHrgiVT7GcQkLGDe2ev0aWb8zejytzS8wjo7PGEXKqJOrjQ4oORtnimIRZBtw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" integrity="sha512-1cK78a1o+ht2JcaW6g8OXYwqpev9+6GqOkz9xmBN9iUUhIndKtxwILGWYOSibOKjLsEdjyjZvYDq/cZwNeak0w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-
-        <style>
-			body{ background: #F8F9F7; }
-			#doc{ padding: 3rem 0 5rem; }
-			#doc h1{ font-weight: 700; }
-			#doc h2{ margin-top: 2.6em; scroll-margin-top: 1em; }
-			#doc li{ margin-bottom: 0.4em; }
-			#doc pre{ background: #1b1c1d; color: #f3f3f3; padding: 1em 1.2em; border-radius: 0.5em; overflow-x: auto; line-height: 1.5; }
-			#doc pre code{ background: none; color: inherit; padding: 0; }
-			#doc code{ background: rgba(0,0,0,0.06); padding: 0.1em 0.35em; border-radius: 0.25em; overflow-wrap: anywhere; }
-			#doc pre code{ overflow-wrap: normal; }
-			#doc pre, #doc code{ font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 0.92em; }
-			#doc pre code{ font-size: 1em; }
-			@media (min-width: 768px){ #doc td code{ white-space: nowrap; } }
-			#doc .toc{ columns: 2; }
-			@media (max-width: 600px){ #doc .toc{ columns: 1; } }
-		</style>
-	</head>
-	<body>
-		<div id="backToTopBtn" class="ui big icon button" onclick="backToTop();">
-			 <i class="ui arrow up icon"></i>
-		</div>
-		<button id="rwdmenubtn" class="ui black big icon button"><i class="ui bars icon"></i></button>
-			<div id="mainmenu" class="ui segment">
-        <div class="ui container">
-            <div class="ui small stackable secondary menu">
-                <div class="item">
-                    <img class="ui tiny image" src="img/logo.png" alt="Connector">
-                </div>
-                <a class="item" href="index.html">Home</a>
-                <a class="item" href="index.html#features">Features</a>
-                <a class="item" href="index.html#download">Install</a>
-                <a class="item" href="api.html">API</a>
-                <a class="active item" href="mcp.html">MCP</a>
-                <a class="item" href="alerts.html">Alerts</a>
-                <a class="item" href="security.html">Security</a>
-                <a class="item" href="zorxauth.html">Connector Auth</a>
-                <a class="item" href="plugins/html/">Plugins</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- Content -->
-<div id="doc" class="ui text container">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MCP for AI Clients | Connector</title>
+    <meta content="Connector, MCP, Model Context Protocol, Claude, AI" name="keywords">
+    <meta content="How to let an AI client such as Claude read the state of Connector" name="description">
+    <meta name="author" content="sofyan48">
+    <meta property="og:url" content="https://sofyan48.github.io/connector/mcp.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Connector MCP for AI Clients">
+    <meta property="og:description" content="How to let an AI client such as Claude read the state of Connector">
+    <meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="twitter:domain" content="sofyan48.github.io">
+    <meta property="twitter:url" content="https://sofyan48.github.io/connector/mcp.html">
+    <meta name="twitter:title" content="Connector MCP for AI Clients">
+    <meta name="twitter:description" content="How to let an AI client such as Claude read the state of Connector">
+    <meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
+    <link href="favicon.png" rel="icon">
+    <link href="img/icon.png" rel="apple-touch-icon">
+    <link href="theme.css" rel="stylesheet">
+    <link href="main.css" rel="stylesheet">
+    <script src="main.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <button type="button" aria-label="Menu" aria-expanded="false"><svg aria-hidden="true"><use href="img/icons.svg#menu"/></svg></button>
+    </header>
+    <aside class="side">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <nav aria-label="Documentation">
+            <a href="index.html"><svg aria-hidden="true"><use href="img/icons.svg#house"/></svg>Home</a>
+            <a href="index.html#install"><svg aria-hidden="true"><use href="img/icons.svg#download"/></svg>Install</a>
+            <p>Guides</p>
+            <a href="api.html"><svg aria-hidden="true"><use href="img/icons.svg#plug"/></svg>API Integration</a>
+            <a href="mcp.html" aria-current="page"><svg aria-hidden="true"><use href="img/icons.svg#bot"/></svg>MCP for AI Clients</a>
+            <a href="alerts.html"><svg aria-hidden="true"><use href="img/icons.svg#bell"/></svg>Webhook Alerts</a>
+            <a href="security.html"><svg aria-hidden="true"><use href="img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="zorxauth.html"><svg aria-hidden="true"><use href="img/icons.svg#circle-user"/></svg>Connector Auth</a>
+            <p>Plugins</p>
+            <a href="plugins/html/index.html"><svg aria-hidden="true"><use href="img/icons.svg#blocks"/></svg>Plugin docs</a>
+            <p>More</p>
+            <a href="nginx2connector.html"><svg aria-hidden="true"><use href="img/icons.svg#file-code"/></svg>Nginx Converter</a>
+            <a href="https://github.com/sofyan48/connector/tree/main/docker#readme"><svg aria-hidden="true"><use href="img/icons.svg#container"/></svg>Docker</a>
+            <a href="https://github.com/sofyan48/connector"><svg aria-hidden="true"><use href="img/icons.svg#code-xml"/></svg>Source Code</a>
+            <a href="https://github.com/sofyan48/connector/issues"><svg aria-hidden="true"><use href="img/icons.svg#bug"/></svg>Report a Problem</a>
+        </nav>
+        <footer>
+            <button class="theme" type="button" aria-label="Switch between light and dark"><svg class="to-dark" aria-hidden="true"><use href="img/icons.svg#moon"/></svg><svg class="to-light" aria-hidden="true"><use href="img/icons.svg#sun"/></svg></button>
+        </footer>
+    </aside>
+    <div class="with-side"><main>
+        <div class="guide">
+<article>
 <h1>MCP for AI Clients</h1>
-<p>How to let an AI client such as Claude read the state of Connector.</p>
-<ul class="toc">
-<li><a href="#overview">Overview</a></li>
-<li><a href="#setup">1. Enable the endpoint</a></li>
-<li><a href="#host">2. Add a proxy host</a></li>
-<li><a href="#connect">3. Connect a client</a></li>
-<li><a href="#oauth">Sign in instead of a token</a></li>
-<li><a href="#tools">Tools</a></li>
-<li><a href="#example">Example call</a></li>
-<li><a href="#errors">Errors</a></li>
-<li><a href="#limits">Limits</a></li>
-<li><a href="#security">Security</a></li>
-<li><a href="#more">Other interfaces</a></li>
-</ul>
+<p class="lead">How to let an AI client such as Claude read the state of Connector.</p>
+
 <h2 id="overview">Overview</h2>
 <p>Connector has an endpoint for the Model Context Protocol (MCP). An AI client that is connected to it can answer questions such as "Which upstreams were down today?" or "What did the scan protection block?".</p>
 <ul>
@@ -106,7 +65,7 @@
 <li>It is off by default and only listens on <code>127.0.0.1</code>, port 5490. A proxy host makes it available to clients on other machines.</li>
 <li>Every request needs an access token, or a user who signed in.</li>
 </ul>
-<div class="ui warning message">Everything the tools return is sent to the AI client, including host names and the addresses of your upstreams.</div>
+<div class="note warning">Everything the tools return is sent to the AI client, including host names and the addresses of your upstreams.</div>
 <h2 id="setup">1. Enable the endpoint</h2>
 <ol>
 <li>Open <b>Extensions &gt; MCP</b>, enable the MCP endpoint and save.</li>
@@ -144,13 +103,13 @@ curl https://mcp.example.com/mcp \
 </ol>
 <p>This only works with Claude on claude.ai. Other clients need an access token. A connection ends after 30 days without use, and at once when you remove the user or disconnect it on the page.</p>
 <h2 id="tools">Tools</h2>
-<table class="ui celled stackable table"><thead><tr><th>Tool</th><th>Returns</th></tr></thead><tbody>
+<div class="table"><table><thead><tr><th>Tool</th><th>Returns</th></tr></thead><tbody>
 <tr><td><code>get_status</code></td><td>Version, uptime, number of hosts, requests of today, state of the scan protection and number of banned sources</td></tr>
 <tr><td><code>list_proxy_hosts</code></td><td>All hosts with aliases, upstreams, virtual directories, authentication and enabled security features</td></tr>
 <tr><td><code>get_traffic_summary</code></td><td>Requests of one day, with the top hosts, paths, countries, status codes and methods</td></tr>
 <tr><td><code>get_uptime</code></td><td>Latest check, latency and availability of each monitored upstream</td></tr>
 <tr><td><code>list_security_events</code></td><td>Detections of WAF rules, exploit checks, scan protection and rate limits, 20 per page, the last seen first</td></tr>
-</tbody></table><p>Two of them have parameters. All parameters are optional.</p><table class="ui celled stackable table"><thead><tr><th>Tool</th><th>Parameter</th><th>Value</th></tr></thead><tbody>
+</tbody></table></div><p>Two of them have parameters. All parameters are optional.</p><div class="table"><table><thead><tr><th>Tool</th><th>Parameter</th><th>Value</th></tr></thead><tbody>
 <tr><td><code>get_traffic_summary</code></td><td><code>date</code></td><td><code>YYYY-MM-DD</code> in the time zone of the server, default today</td></tr>
 <tr><td><code>get_traffic_summary</code></td><td><code>top</code></td><td>Entries in each ranking, 1 to 50, default 10</td></tr>
 <tr><td><code>list_security_events</code></td><td><code>type</code></td><td><code>waf</code>, <code>exploit</code>, <code>scan</code> or <code>ratelimit</code></td></tr>
@@ -158,7 +117,7 @@ curl https://mcp.example.com/mcp \
 <tr><td><code>list_security_events</code></td><td><code>action</code></td><td><code>blocked</code>, <code>banned</code> or <code>preview</code></td></tr>
 <tr><td><code>list_security_events</code></td><td><code>search</code></td><td>Part of the client, country, host, path, rule, detail or User-Agent</td></tr>
 <tr><td><code>list_security_events</code></td><td><code>page</code></td><td>Starts with 1</td></tr>
-</tbody></table>
+</tbody></table></div>
 <h2 id="example">Example call</h2>
 <p>AI clients do this on their own. It is only needed in your own programs:</p><pre><code>curl https://mcp.example.com/mcp \
   -H "Authorization: Bearer $CONNECTOR_TOKEN" \
@@ -190,20 +149,20 @@ curl https://mcp.example.com/mcp \
 }</code></pre>
 <p>No session is needed, so you can call a tool without <code>initialize</code>. If a parameter is wrong, the status code is still 200, but <code>result.isError</code> is <code>true</code> and the text has the reason.</p>
 <h2 id="errors">Errors</h2>
-<table class="ui celled stackable table"><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<div class="table"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
 <tr><td>401</td><td>The token is missing, wrong, revoked or expired</td></tr>
 <tr><td>403</td><td>A website in a browser sent the request. Only claude.ai, claude.com and the own domain are allowed. The access rule of the proxy host can also answer with 403</td></tr>
 <tr><td>404</td><td>The path is not <code>/mcp</code></td></tr>
 <tr><td>405</td><td>The method is not <code>POST</code></td></tr>
 <tr><td>429</td><td>Too many requests. Wait for the seconds in the <code>Retry-After</code> header</td></tr>
-</tbody></table><p>If the MCP page shows "Not running", another program probably uses the port. Choose another one, and change the target of the proxy host too.</p>
+</tbody></table></div><p>If the MCP page shows "Not running", another program probably uses the port. Choose another one, and change the target of the proxy host too.</p>
 <h2 id="limits">Limits</h2>
-<table class="ui celled stackable table"><thead><tr><th>Limit</th><th>Value</th></tr></thead><tbody>
+<div class="table"><table><thead><tr><th>Limit</th><th>Value</th></tr></thead><tbody>
 <tr><td>Requests</td><td>2 per second for each token or signed in user, with bursts of up to 30</td></tr>
 <tr><td>Access tokens</td><td>20, with an optional expiry date</td></tr>
 <tr><td>Connections of signed in users</td><td>100</td></tr>
 <tr><td>Request body</td><td>1 MB</td></tr>
-</tbody></table>
+</tbody></table></div>
 <h2 id="security">Security</h2>
 <ul>
 <li>Passwords, keys, custom headers and access tokens are never returned. Credentials and parameters are removed from upstream addresses.</li>
@@ -217,67 +176,25 @@ curl https://mcp.example.com/mcp \
 <li><a href="api.html">Domain API</a>: adds customer domains from your application</li>
 <li><a href="alerts.html">Webhook alerts</a>: send problems to your webhook</li>
 </ul>
-</div>
-
-        <!-- Footer -->
-        <div id="footer">
-            <div class="ui container">
-                <br><br>
-                <div class="ui stackable grid" style="height: 100%;">
-                    <div class="six wide column" style="height: 100%;">
-                        <a href="./index.html"><img src="img/logo_white.png" class="ui small image"></a>
-                        <p><span style="font-weight: 300;">Connector</span><br>
-                            A modified version of <a style="color: white;" href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a> © Toby Chui and contributors</p>
-                        
-                        <div class="bottom-attach">
-                        <br><br>
-                            <div class="ui breadcrumb" style="margin-top: 0.4em;">
-                                <div class="section"><a style="color: white;" href="https://sofyan48.github.io/connector" target="_blank">sofyan48.github.io/connector</a></div>
-                                <div class="divider"> / </div>
-                                <div class="section"><span class="year">now</span></div>
-                            </div>
-                        </div>
-                    </div>
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Guides</div>
-                        <div class="item"><a href="api.html">API Integration</a></div>
-                        <div class="item"><a href="mcp.html">MCP for AI Clients</a></div>
-                        <div class="item"><a href="alerts.html">Webhook Alerts</a></div>
-                        <div class="item"><a href="security.html">Security</a></div>
-                        <div class="item"><a href="zorxauth.html">Connector Auth</a></div>
-                        <div class="item"><a href="plugins/html/">Plugins</a></div>
-                    </div>
-                </div>
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Install</div>
-                        <div class="item"><a href="index.html#download">Build from Source</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector/tree/main/docker#readme" target="_blank">Docker</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector#readme" target="_blank">README</a></div>
-                        <div class="item"><a href="nginx2connector.html">Nginx Converter</a></div>
-                    </div>
-                </div>
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Project</div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector" target="_blank">Source Code</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector/issues" target="_blank">Report a Problem</a></div>
-                        <div class="item"><a href="https://github.com/aroz-online/zoraxy-official-plugins" target="_blank">Official Plugin List</a></div>
-                        <div class="item"><a href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a></div>
-                    </div>
-                </div>
-                </div>
-            </div>
-            <br><br><br><br>
+</article>
+<nav class="toc" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#setup">Enable the endpoint</a></li>
+<li><a href="#host">Add a proxy host</a></li>
+<li><a href="#connect">Connect a client</a></li>
+<li><a href="#oauth">Sign in instead of a token</a></li>
+<li><a href="#tools">Tools</a></li>
+<li><a href="#example">Example call</a></li>
+<li><a href="#errors">Errors</a></li>
+<li><a href="#limits">Limits</a></li>
+<li><a href="#security">Security</a></li>
+<li><a href="#more">Other interfaces</a></li>
+</ul>
+</nav>
         </div>
-
-
-		<script>
-				AOS.init();
-				$(".year").text(new Date().getFullYear());
-		</script>
-		<script src="main.js" defer></script>
-	</body>
+        <footer>Connector is a modified version of <a href="https://github.com/tobychui/zoraxy">Zoraxy</a> © Toby Chui and contributors</footer>
+    </main></div>
+</body>
 </html>
-

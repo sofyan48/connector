@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"html"
+	"net/url"
 	"path/filepath"
 	"strings"
 )
@@ -16,6 +18,7 @@ type MenuItem struct {
 	Filename string     `json:"filename,omitempty"`
 }
 
+// generateSideMenu returns the links of the plugin docs for the side menu, one group for each folder
 func generateSideMenu(doctreeJson string, selectedTitle string, rootURL string) (string, error) {
 	var root MenuItem
 	if err := json.Unmarshal([]byte(doctreeJson), &root); err != nil {
@@ -23,9 +26,6 @@ func generateSideMenu(doctreeJson string, selectedTitle string, rootURL string) 
 	}
 
 	var buffer bytes.Buffer
-	buffer.WriteString(`<div class="ts-box">
-	<div class="ts-menu is-end-icon">`)
-
 	// The overview comes first, although "index" is sorted after the numbered folders
 	for _, item := range root.Files {
 		if item.Title == "index" {
@@ -37,11 +37,6 @@ func generateSideMenu(doctreeJson string, selectedTitle string, rootURL string) 
 			writeMenuItem(&buffer, item, selectedTitle, rootURL)
 		}
 	}
-
-	buffer.WriteString(`
-	</div>
-</div>`)
-
 	return buffer.String(), nil
 }
 
@@ -57,37 +52,30 @@ func menuTitle(title string) string {
 }
 
 func writeMenuItem(buffer *bytes.Buffer, item MenuItem, selectedTitle string, rootURL string) {
-	if item.Type == "file" {
-		activeClass := ""
-		if item.Title == selectedTitle {
-			activeClass = " is-active"
-		}
-
-		//Generate the URL for the file
-		filePath := item.Path
-		if item.Filename != "" {
-			filePath = fmt.Sprintf("%s/%s", item.Path, strings.ReplaceAll(item.Filename, ".md", ".html"))
-		}
-		urlPath := filepath.ToSlash(filepath.Clean(rootURL + filePath))
-		buffer.WriteString(fmt.Sprintf(`
-		<a class="item%s" href="%s">
-			%s
-		</a>`, activeClass, urlPath, menuTitle(item.Title)))
-	} else if item.Type == "folder" {
-		buffer.WriteString(fmt.Sprintf(`
-		<a class="item">
-			%s
-			<span class="ts-icon is-caret-down-icon"></span>
-		</a>`, item.Title))
-
-		if len(item.Files) > 0 {
-			buffer.WriteString(`
-		<div class="ts-menu is-dense is-small is-horizontally-padded">`)
-			for _, subItem := range item.Files {
-				writeMenuItem(buffer, subItem, selectedTitle, rootURL)
+	if item.Type == "folder" {
+		open := ""
+		for _, subItem := range item.Files {
+			if subItem.Title == selectedTitle {
+				open = " open"
 			}
-			buffer.WriteString(`
-		</div>`)
 		}
+		fmt.Fprintf(buffer, "<details%s><summary>%s<svg aria-hidden=\"true\"><use href=\"%s../../img/icons.svg#chevron-right\"/></svg></summary>\n<div>\n", open, html.EscapeString(item.Title), rootURL)
+		for _, subItem := range item.Files {
+			writeMenuItem(buffer, subItem, selectedTitle, rootURL)
+		}
+		buffer.WriteString("</div>\n</details>\n")
+		return
 	}
+
+	filePath := item.Path
+	if item.Filename != "" {
+		filePath = strings.TrimSuffix(item.Filename, ".md") + ".html"
+	}
+	// Escapes the spaces in the names of the files
+	link := url.URL{Path: filepath.ToSlash(filepath.Clean(rootURL + filePath))}
+	current := ""
+	if item.Title == selectedTitle {
+		current = ` aria-current="page"`
+	}
+	fmt.Fprintf(buffer, "<a href=\"%s\"%s>%s</a>\n", link.String(), current, html.EscapeString(menuTitle(item.Title)))
 }

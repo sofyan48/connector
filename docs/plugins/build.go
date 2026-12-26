@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -11,7 +12,6 @@ import (
 	"github.com/gomarkdown/markdown"
 	"github.com/gomarkdown/markdown/html"
 	"github.com/gomarkdown/markdown/parser"
-	"github.com/yosssi/gohtml"
 )
 
 type FileInfo struct {
@@ -138,10 +138,9 @@ func build() {
 
 				// Convert markdown to HTML
 				docContent := mdToHTML(mdContent)
-				docContent, err = optimizeCss(docContent)
-				if err != nil {
-					panic(err)
-				}
+				// Wide tables scroll inside of their box
+				docContent = bytes.ReplaceAll(docContent, []byte("<table>"), []byte(`<div class="table"><table>`))
+				docContent = bytes.ReplaceAll(docContent, []byte("</table>"), []byte("</table></div>"))
 
 				// Load the HTML template
 				templateBytes, err := os.ReadFile("template/documents.html")
@@ -165,9 +164,6 @@ func build() {
 				htmlContent = strings.ReplaceAll(htmlContent, "{{sideMenu}}", sideMenuHTML)
 				htmlContent = strings.ReplaceAll(htmlContent, "{{root_url}}", rootURL)
 				//Add more if needed
-
-				//Beautify the HTML content
-				htmlContent = gohtml.Format(htmlContent)
 
 				// Write the HTML file
 				err = os.WriteFile(outputPath, []byte(htmlContent), 0644)
@@ -235,35 +231,6 @@ func build() {
 	}
 
 	processFiles(rootFolder)
-	copyOtherRes()
-}
-
-func copyOtherRes() {
-	srcDir := "./assets"
-	destDir := "./html/assets"
-
-	err := filepath.Walk(srcDir, func(srcPath string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-		relPath, err := filepath.Rel(srcDir, srcPath)
-		if err != nil {
-			return err
-		}
-		destPath := filepath.Join(destDir, relPath)
-		if info.IsDir() {
-			return os.MkdirAll(destPath, os.ModePerm)
-		}
-		data, err := os.ReadFile(srcPath)
-		if err != nil {
-			return err
-		}
-		return os.WriteFile(destPath, data, 0644)
-	})
-	if err != nil {
-		panic(err)
-	}
-
 }
 
 func mdToHTML(md []byte) []byte {
