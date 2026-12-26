@@ -136,30 +136,6 @@
             margin-bottom: 0;
         }
         
-        .success-message {
-            background: #f0fff4;
-            border-left: 4px solid #48bb78;
-            padding: 16px;
-            margin-bottom: 24px;
-            border-radius: 4px;
-            display: none;
-        }
-        
-        .success-message.show {
-            display: block;
-        }
-        
-        .success-message p {
-            color: #22543d;
-            font-size: 14px;
-            line-height: 1.6;
-            margin-bottom: 8px;
-        }
-        
-        .success-message p:last-child {
-            margin-bottom: 0;
-        }
-        
         .error-message {
             background: #fff5f5;
             border-left: 4px solid #f56565;
@@ -193,10 +169,6 @@
         
         @keyframes spin {
             to { transform: rotate(360deg); }
-        }
-        
-        .hidden {
-            display: none;
         }
         
         @media (max-width: 640px) {
@@ -239,25 +211,6 @@
             <button type="button" id="logoutBtn" class="btn-logout" onclick="performLogout()">Logout from All Services</button>
             <button type="button" class="btn-cancel" onclick="goBack()">Cancel</button>
         </div>
-        
-        <div id="successView" class="hidden">
-            <h1>Logged Out Successfully</h1>
-            <p class="subtitle">You have been signed out from SSO</p>
-            
-            <div class="success-message show">
-                <p><strong>✓ Successfully logged out</strong></p>
-                <p>Your session has been terminated across all services connected to this SSO gateway.</p>
-                <p>All browser session cookies have been cleared.</p>
-            </div>
-            
-            <div class="info-box">
-                <p><strong>What happens now?</strong></p>
-                <p>• You are no longer authenticated with any protected services</p>
-                <p>• Your browser cookies for this SSO have been cleared</p>
-                <p>• You can safely close this page</p>
-                <p>• To access protected resources again, you'll need to sign in</p>
-            </div>
-        </div>
     </div>
     
     <script>
@@ -275,15 +228,15 @@
                 method: 'POST',
                 credentials: 'include'
             })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Show success view
-                    document.getElementById('logoutForm').classList.add('hidden');
-                    document.getElementById('successView').classList.remove('hidden');
-                } else {
-                    throw new Error(data.error || 'Logout failed');
+            .then(async response => {
+                // 401 means the session has already ended, so the user is logged out too
+                if (response.ok || response.status === 401) {
+                    // The root of the gateway is the login page
+                    window.location.replace('/');
+                    return;
                 }
+                const data = await response.json();
+                throw new Error(data.error || 'Logout failed');
             })
             .catch(error => {
                 console.error('Logout error:', error);

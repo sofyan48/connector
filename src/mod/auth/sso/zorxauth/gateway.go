@@ -514,10 +514,8 @@ func (gs *GatewayServer) handleLogout(w http.ResponseWriter, r *http.Request) {
 		// Get current username for template replacement
 		authenticated, username := gs.router.RequestIsAuthenticatedInSSO(w, r)
 		if !authenticated {
-			// If user is not authenticated show error
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte("Unauthorized"))
+			// Nothing to log out from, show the login page
+			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		}
 

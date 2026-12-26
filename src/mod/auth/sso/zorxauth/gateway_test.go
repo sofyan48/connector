@@ -144,3 +144,13 @@ func TestRenamedUserGatewaySessionKeepsRememberMe(t *testing.T) {
 		t.Fatalf("expected refreshed username with RememberMe kept, got %+v", session)
 	}
 }
+
+func TestLogoutPageWithoutSessionRedirectsToLogin(t *testing.T) {
+	_, gs := newTestGateway(t)
+	rec := httptest.NewRecorder()
+	gs.handleLogout(rec, httptest.NewRequest(http.MethodGet, "/logout", nil))
+
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/" {
+		t.Fatalf("expected a redirect to /, got %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+}

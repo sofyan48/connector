@@ -43,7 +43,13 @@ export async function register(username: string, password: string) {
 }
 
 export async function logout() {
-  await api.get('/api/auth/logout')
+  try {
+    await api.get('/api/auth/logout')
+  }
+  catch (e) {
+    // Connector refuses this when the session has already ended, which is what we want
+    if (await api.get<boolean>('/api/auth/checkLogin')) throw e
+  }
   session.authenticated = false
   session.username = ''
 }
