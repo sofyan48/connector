@@ -35,7 +35,7 @@ useEventListener('keydown', (e: KeyboardEvent) => {
 <template>
   <TooltipProvider :delay-duration="0">
     <div class="flex min-h-svh">
-      <aside class="ink sticky top-0 flex h-svh shrink-0 flex-col transition-[width] max-md:hidden motion-reduce:transition-none" :class="collapsed ? 'w-17' : 'w-64'">
+      <aside class="ink sticky top-0 flex h-svh shrink-0 flex-col max-md:hidden" :class="collapsed ? 'w-17' : 'w-64'">
         <div class="flex flex-col gap-3 px-3 pt-4 pb-3" :class="{ 'items-center': collapsed }">
           <div class="flex items-center justify-between gap-2" :class="{ 'flex-col': collapsed }">
             <RouterLink to="/" aria-label="Connector" class="focus-visible:ring-ring flex items-center gap-3 rounded-lg py-1 text-lg font-semibold tracking-tight outline-none focus-visible:ring-2" :class="{ 'px-2': !collapsed }">
