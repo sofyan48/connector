@@ -5,24 +5,18 @@ root = "."
 tmp_dir = "tmp"
 
 [build]
-# The Go module is in src/. The binary must stay out of src/tmp, as Connector removes
-# that folder when it stops.
-cmd = "cd src && go build -o ../tmp/connector ."
-# Connector runs in src/, where it keeps its data (conf, sys.db, log) and, with -dev,
+# The Go module is in src/. Connector looks for web/dist in the folder it runs in, so
+# that folder gets a link to src/web.
+cmd = "mkdir -p tmp/data && ln -sfn ../../src/web tmp/data/web && cd src && go build -o ../tmp/connector ."
+# Connector runs in tmp/data, where it keeps its data (conf, sys.db, log) and, with -dev,
 # reads the admin panel from src/web/dist. Build it first with "make web" in src/, or run
 # "npm run dev" in src/web/ to see changes at once.
 # air warns that build.bin is deprecated, but its replacement cannot change the folder.
-full_bin = "cd src && exec ../tmp/connector -dev -mdns=false"
+full_bin = "cd tmp/data && exec ../connector -dev -mdns=false"
 include_dir = ["src"]
 include_ext = ["go", "html"]
 exclude_dir = [
   "src/web",
-  # Data written by Connector
-  "src/conf",
-  "src/log",
-  "src/plugins",
-  "src/tmp",
-  "src/www",
   # Output of the Makefile
   "src/dist",
 ]
@@ -44,4 +38,4 @@ build = "yellow"
 runner = "green"
 
 [misc]
-clean_on_exit = true
+clean_on_exit = false # tmp/ also has the data of Connector
