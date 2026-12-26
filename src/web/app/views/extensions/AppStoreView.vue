@@ -185,7 +185,7 @@ async function removeSource(source: Source) {
     </Card>
   </div>
 
-  <SectionCard title="Sources" description="Each source is the address of a JSON file in the plugin list format of Zoraxy">
+  <SectionCard title="Sources" description="Each source is the address of a JSON file in the format of the official plugin list">
     <DataTable :columns="['Address', 'Type', '']" :rows="sources" :error="sourcesError" :row-key="row => row.url" empty="No source">
       <template #default="{ row }">
         <TableCell class="break-all whitespace-normal">{{ row.url }}</TableCell>

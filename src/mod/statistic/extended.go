@@ -22,7 +22,7 @@ type StatusClass int
 const (
 	StatusClassSuccess  StatusClass = iota //1xx and 2xx responses
 	StatusClassRedirect                    //3xx responses
-	StatusClassBlocked                     //Rejected by Zoraxy rules (access list, rate limit, exploit / captcha, mTLS)
+	StatusClassBlocked                     //Rejected by Connector rules (access list, rate limit, exploit / captcha, mTLS)
 	StatusClassError                       //Upstream 4xx / 5xx responses and gateway failures
 )
 

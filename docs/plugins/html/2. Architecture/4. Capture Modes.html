@@ -66,8 +66,11 @@
           <a href="./../index.html" class="item" style="user-select: none;">
             <img id="sysicon" class="ts-image" style="height: 30px" white_src="./../assets/logo.png" dark_src="./../assets/logo_white.png" src="./../assets/logo.png"></img>
           </a>
-          <a href="#!" class="is-active item">
-            Documents
+          <a href="./../../../index.html" class="item">
+            Home
+          </a>
+          <a href="./../index.html" class="is-active item">
+            Plugins
           </a>
           <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
             Examples
@@ -83,6 +86,9 @@
           <div class="column is-4-wide">
             <div class="ts-box">
               <div class="ts-menu is-end-icon">
+                <a class="item" href="../index.html">
+                  Overview
+                </a>
                 <a class="item">
                   Introduction
                   <span class="ts-icon is-caret-down-icon"></span>
@@ -127,6 +133,12 @@
                   <a class="item" href="../2. Architecture/6. Compile a Plugin.html">
                     Compile a Plugin
                   </a>
+                  <a class="item" href="../2. Architecture/7. Plugin API Access.html">
+                    Plugin API Access
+                  </a>
+                  <a class="item" href="../2. Architecture/8. Events.html">
+                    Events
+                  </a>
                 </div>
                 <a class="item">
                   Basic Examples
@@ -146,11 +158,35 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../index.html">
-                  index
-                </a>
                 <a class="item" href="../zoraxy_plugin API.html">
-                  zoraxy_plugin API
+                  Library Reference
+                </a>
+              </div>
+            </div>
+            <div class="ts-box has-top-spaced">
+              <div class="ts-menu">
+                <div class="ts-header item" style="cursor: default;">
+                  Other guides
+                </div>
+                <a class="item" href="./../../../api.html">
+                  <span class="ts-icon is-plug-icon"></span>
+                  API Integration
+                </a>
+                <a class="item" href="./../../../mcp.html">
+                  <span class="ts-icon is-robot-icon"></span>
+                  MCP for AI Clients
+                </a>
+                <a class="item" href="./../../../alerts.html">
+                  <span class="ts-icon is-bell-icon"></span>
+                  Webhook Alerts
+                </a>
+                <a class="item" href="./../../../security.html">
+                  <span class="ts-icon is-shield-halved-icon"></span>
+                  Security
+                </a>
+                <a class="item" href="./../../../zorxauth.html">
+                  <span class="ts-icon is-circle-user-icon"></span>
+                  Connector Auth
                 </a>
               </div>
             </div>
@@ -163,7 +199,7 @@
                 </h1>
                 <p>
                   <p class="ts-text">
-                    As you can see in the Introspect section, there are two types of capture mode in Connector plugin API.
+                    A router plugin can handle requests of your hosts. There are two ways to select these requests, and both are set in the introspect data.
                   </p>
                 </p>
                 <div class="ts-list is-unordered">
@@ -176,7 +212,7 @@
                 </div>
                 <p>
                   <span class="ts-text is-heavy">
-                    Notes: When this document mention the term &ldquo;endpoint&rdquo;, it means a particular sub-path on the plugin side. For example
+                    Note: An &ldquo;endpoint&rdquo; on this page is a path on the web server of the plugin, such as
                     <span class="ts-text is-code">
                       /capture
                     </span>
@@ -184,15 +220,7 @@
                     <span class="ts-text is-code">
                       /sniff
                     </span>
-                    . In actual implementation, this can be a
-                    <span class="ts-text is-code">
-                      http.HandleFunc
-                    </span>
-                    or
-                    <span class="ts-text is-code">
-                      http.Handle
-                    </span>
-                    depends on the plugin implementation.
+                    .
                   </span>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
@@ -201,7 +229,7 @@
                 </h2>
                 <p>
                   <p class="ts-text">
-                    Static Capture Mode register a static path to Connector, when the plugin is enabled on a certain HTTP proxy rule, all request that matches the static capture registered paths are forwarded to the plugin without asking first. The overall process is shown in the diagram below.
+                    The plugin registers fixed paths. Once it is assigned to a host, all requests for these paths are forwarded to the plugin without asking first:
                   </p>
                 </p>
                 <p>
@@ -211,11 +239,11 @@
                 </p>
                 <p>
                   <p class="ts-text">
-                    The main benefit of static capture mode is that the capture paths are stored in radix tree. That means it takes O(logn) time to  resolve the path and forward the request. Hence,
+                    The paths are stored in a radix tree, so finding one takes very little time.
                     <span class="ts-text is-heavy">
-                      this mode is generally faster
+                      This mode is the faster one
                     </span>
-                    if your plugin always listens to a few certain paths for extended functionalities.
+                    , and the right choice if your plugin always handles the same paths.
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
@@ -224,25 +252,20 @@
                 </h2>
                 <p>
                   <p class="ts-text">
-                    Dynamic Capture Mode register two endpoints to Connector.
+                    The plugin registers two endpoints:
                   </p>
                 </p>
                 <div class="ts-list is-ordered">
                   <div class="item">
-                    DynamicCaptureSniff - The sniffing endpoint where Connector will first ask if the plugin want to handle this request
+                    DynamicCaptureSniff - The sniffing endpoint Connector asks here if the plugin wants to handle a request
                   </div>
                   <div class="item">
-                    DynamicCaptureIngress - The handling endpoint, where if the plugin reply the sniffing with &ldquo;YES&rdquo;, Connector forward the incoming request to this plugin at this defined endpoint.
+                    DynamicCaptureIngress - The handling endpoint. If the plugin accepts the request, Connector forwards it here
                   </div>
                 </div>
                 <p>
                   <p class="ts-text">
-                    The whole process will takes a few request exchange between plugin and Connector core. Since both of them are communicating via the loopback interface, speed should not be too big of a concern here.
-                  </p>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    The request handling flow is shown in the diagram below.
+                    This takes additional requests between Connector and the plugin, over the loopback interface:
                   </p>
                 </p>
                 <p>
@@ -252,12 +275,12 @@
                 </p>
                 <p>
                   <p class="ts-text">
-                    Once Connector receive a request from a client that matches one of the HTTP Proxy Rule, Connector will forward the request header to all the plugins that matches the following criteria
+                    When a request for a host arrives, Connector sends its details, without the body, to the plugins that match all of these conditions:
                   </p>
                 </p>
                 <div class="ts-list is-ordered">
                   <div class="item">
-                    The plugin is assigned to a tag that is currently attached to the given HTTP Proxy that the request is coming through
+                    The plugin is assigned to a tag of the host
                   </div>
                   <div class="item">
                     The plugin is enabled and running
@@ -268,40 +291,103 @@
                 </div>
                 <p>
                   <p class="ts-text">
-                    Then the plugin
-                    <span class="ts-text is-code">
-                      /sniff
-                    </span>
-                    endpoint will receive some basic header information about the request, and response with
-                    <span class="ts-text is-code">
-                      SniffResultAccpet
-                    </span>
-                    or
-                    <span class="ts-text is-code">
-                      SniffResultSkip
-                    </span>
-                    to accept or reject handling such request. The response are defined in
+                    The plugins are asked one after another, until one of them accepts or denies the request. The handler returns one of these values of the
                     <span class="ts-text is-code">
                       zoraxy_plugin
                     </span>
-                    as a public type where you can access with
-                    <span class="ts-text is-code">
-                      zoraxy_plugin.SniffresultAccept
-                    </span>
-                    and
-                    <span class="ts-text is-code">
-                      zoraxy_plugin.SniffResultSkip
-                    </span>
-                    respectively.
+                    library:
                   </p>
                 </p>
+                <table>
+                  <table class="ts-table">
+                    <thead>
+                      <tr>
+                        <th>
+                          Result
+                        </th>
+                        <th>
+                          What happens
+                        </th>
+                        <th>
+                          Response, if you do not use the library
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>
+                          <span class="ts-text is-code">
+                            SniffResultAccept
+                          </span>
+                        </td>
+                        <td>
+                          Connector forwards the request to the ingress endpoint of this plugin
+                        </td>
+                        <td>
+                          Status 200
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="ts-text is-code">
+                            SniffResultSkip
+                          </span>
+                        </td>
+                        <td>
+                          The next plugin is asked. If no plugin accepts it, the host handles the request as usual
+                        </td>
+                        <td>
+                          Status 501
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="ts-text is-code">
+                            SniffResultDeny
+                          </span>
+                        </td>
+                        <td>
+                          Connector rejects the request
+                        </td>
+                        <td>
+                          Status 286, with the headers
+                          <span class="ts-text is-code">
+                            X-Zoraxy-Deny-Status
+                          </span>
+                          and
+                          <span class="ts-text is-code">
+                            X-Zoraxy-Deny-Reason
+                          </span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </table>
                 <p>
                   <p class="ts-text">
-                    Note that this shall only be used if static capture mode cannot satisfy your needs in implementation the feature you want, as
-                    <span class="ts-text is-heavy">
-                      dynamic capture is way slower than static capture mode
+                    To deny a request with a status and a reason, return the result of
+                    <span class="ts-text is-code">
+                      Deny
                     </span>
-                    .
+                    . The status can be 400 to 599, and is 403 otherwise. The reason is written to the request log as
+                    <span class="ts-text is-code">
+                      plugin-deny:&lt;reason&gt;
+                    </span>
+                    , with up to 64 characters.
+                  </p>
+                </p>
+                <pre><code class="language-go">if isBlocked(dsfr.ClientIP) {
+	return dsfr.Deny(http.StatusForbidden, &quot;blocked-address&quot;)
+}
+return plugin.SniffResultSkip
+</code></pre>
+                <p>
+                  <p class="ts-text">
+                    Every request of the host waits for the answer of the plugin, so
+                    <span class="ts-text is-heavy">
+                      dynamic capture is slower than static capture
+                    </span>
+                    . Only use it if fixed paths are not enough.
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
@@ -310,30 +396,33 @@
                 </h2>
                 <p>
                   <p class="ts-text">
-                    It is possible for you to mix both Static and Capture modes if that is what you want. A few thing you need to know about mixing both mode in single plugin
+                    A plugin can use the static and the dynamic mode at the same time. This is how requests are matched then:
                   </p>
                 </p>
                 <div class="ts-list is-ordered">
                   <div class="item">
-                    Static capture mode has higher priority than dynamic capture mode across all plugins. That means if you have a request that matches Plugin A&rsquo;s static capture path and Plugin B&rsquo;s dynamic capture, the request will be first handled by Plugin A
+                    Static capture comes before dynamic capture, across all plugins. If a request matches a static path of plugin A and would be accepted by plugin B, plugin A handles it
                   </div>
                   <div class="item">
-                    The same plugin can register both static and dynamic capture modes. Similar to item (1), if the request has already captured by your static capture path, Connector will not proceed and forward the request header to your dynamic sniffing endpoint.
+                    The same applies within one plugin. A request that matches a static path is not sent to the sniffing endpoint.
                   </div>
                   <div class="item">
-                    In case there is a collision in static capture paths between two plugins, the longest one will have priority. For example, if Plugin A registered
+                    If static paths of two plugins overlap, the longer one is used. For example, with
                     <span class="ts-text is-code">
                       /foo
                     </span>
-                    and Plugin B registered
+                    of plugin A and
                     <span class="ts-text is-code">
                       /foo/bar
                     </span>
-                    , when a request to
+                    of plugin B, a request for
                     <span class="ts-text is-code">
                       /foo/bar/teacat
                     </span>
-                    enter Connector, Plugin B is used for handling such request.
+                    goes to plugin B.
+                  </div>
+                  <div class="item">
+                    If two plugins with the same tag register the same path, only the first one gets it. The conflict is written to the log.
                   </div>
                 </div>
               </div>

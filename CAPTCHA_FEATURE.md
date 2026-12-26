@@ -270,7 +270,7 @@ Potential improvements for future versions:
 
 ## Credits
 
-Implemented following the existing Zoraxy architecture patterns:
+Implemented following the existing Connector architecture patterns:
 - Rate limiting implementation for reference
 - Basic authentication exception rules for exception handling pattern
 - Access control for IP filtering patterns

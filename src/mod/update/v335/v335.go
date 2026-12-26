@@ -1,4 +1,4 @@
-// Package v335 provides migration logic from Zoraxy v.3.3.4 to v3.3.5.
+// Package v335 provides migration logic from Connector v.3.3.4 to v3.3.5.
 //
 // It migrates ACME certificate JSON files:
 //   - Renames recursive_ns to disable_recursive_nss_check (inverted boolean)

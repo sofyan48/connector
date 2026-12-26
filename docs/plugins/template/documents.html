@@ -68,8 +68,11 @@
                 <a href="{{root_url}}index.html" class="item" style="user-select: none;">
                     <img id="sysicon" class="ts-image" style="height: 30px" white_src="{{root_url}}assets/logo.png" dark_src="{{root_url}}assets/logo_white.png" src="{{root_url}}assets/logo.png"></img>
                 </a>
-                <a href="#!" class="is-active item">
-                    Documents
+                <a href="{{root_url}}../../index.html" class="item">
+                    Home
+                </a>
+                <a href="{{root_url}}index.html" class="is-active item">
+                    Plugins
                 </a>
                 <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
                     Examples <span class="ts-icon is-arrow-up-right-from-square-icon"></span>
@@ -83,6 +86,16 @@
             <div class="ts-grid mobile:is-stacked">
                 <div class="column is-4-wide">
                     {{sideMenu}}
+                    <div class="ts-box has-top-spaced">
+                        <div class="ts-menu">
+                            <div class="ts-header item" style="cursor: default;">Other guides</div>
+                            <a class="item" href="{{root_url}}../../api.html"><span class="ts-icon is-plug-icon"></span>API Integration</a>
+                            <a class="item" href="{{root_url}}../../mcp.html"><span class="ts-icon is-robot-icon"></span>MCP for AI Clients</a>
+                            <a class="item" href="{{root_url}}../../alerts.html"><span class="ts-icon is-bell-icon"></span>Webhook Alerts</a>
+                            <a class="item" href="{{root_url}}../../security.html"><span class="ts-icon is-shield-halved-icon"></span>Security</a>
+                            <a class="item" href="{{root_url}}../../zorxauth.html"><span class="ts-icon is-circle-user-icon"></span>Connector Auth</a>
+                        </div>
+                    </div>
                 </div>
                 <div class="column is-12-wide">
                     <div class="ts-box">

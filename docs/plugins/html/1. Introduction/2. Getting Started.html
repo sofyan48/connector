@@ -66,8 +66,11 @@
           <a href="./../index.html" class="item" style="user-select: none;">
             <img id="sysicon" class="ts-image" style="height: 30px" white_src="./../assets/logo.png" dark_src="./../assets/logo_white.png" src="./../assets/logo.png"></img>
           </a>
-          <a href="#!" class="is-active item">
-            Documents
+          <a href="./../../../index.html" class="item">
+            Home
+          </a>
+          <a href="./../index.html" class="is-active item">
+            Plugins
           </a>
           <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
             Examples
@@ -83,6 +86,9 @@
           <div class="column is-4-wide">
             <div class="ts-box">
               <div class="ts-menu is-end-icon">
+                <a class="item" href="../index.html">
+                  Overview
+                </a>
                 <a class="item">
                   Introduction
                   <span class="ts-icon is-caret-down-icon"></span>
@@ -127,6 +133,12 @@
                   <a class="item" href="../2. Architecture/6. Compile a Plugin.html">
                     Compile a Plugin
                   </a>
+                  <a class="item" href="../2. Architecture/7. Plugin API Access.html">
+                    Plugin API Access
+                  </a>
+                  <a class="item" href="../2. Architecture/8. Events.html">
+                    Events
+                  </a>
                 </div>
                 <a class="item">
                   Basic Examples
@@ -146,11 +158,35 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../index.html">
-                  index
-                </a>
                 <a class="item" href="../zoraxy_plugin API.html">
-                  zoraxy_plugin API
+                  Library Reference
+                </a>
+              </div>
+            </div>
+            <div class="ts-box has-top-spaced">
+              <div class="ts-menu">
+                <div class="ts-header item" style="cursor: default;">
+                  Other guides
+                </div>
+                <a class="item" href="./../../../api.html">
+                  <span class="ts-icon is-plug-icon"></span>
+                  API Integration
+                </a>
+                <a class="item" href="./../../../mcp.html">
+                  <span class="ts-icon is-robot-icon"></span>
+                  MCP for AI Clients
+                </a>
+                <a class="item" href="./../../../alerts.html">
+                  <span class="ts-icon is-bell-icon"></span>
+                  Webhook Alerts
+                </a>
+                <a class="item" href="./../../../security.html">
+                  <span class="ts-icon is-shield-halved-icon"></span>
+                  Security
+                </a>
+                <a class="item" href="./../../../zorxauth.html">
+                  <span class="ts-icon is-circle-user-icon"></span>
+                  Connector Auth
                 </a>
               </div>
             </div>
@@ -163,13 +199,13 @@
                 </h1>
                 <p>
                   <p class="ts-text">
-                    Last Update: 25/05/2025
+                    Last Update: 26/12/2026
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <p>
                   <p class="ts-text">
-                    To start developing plugins, you will need the following installed on your computer
+                    To start developing plugins, you will need the following on your computer:
                   </p>
                 </p>
                 <div class="ts-list is-ordered">
@@ -177,10 +213,13 @@
                     The source code of Connector
                   </div>
                   <div class="item">
-                    Go compiler
+                    Go, and Node.js for building the admin panel. The versions are in the
+                    <a href="https://github.com/sofyan48/connector#readme" target="_blank">
+                      README
+                    </a>
                   </div>
                   <div class="item">
-                    VSCode (recommended, or any editor of your choice)
+                    An editor of your choice
                   </div>
                 </div>
                 <div class="ts-divider has-top-spaced-large"></div>
@@ -189,7 +228,7 @@
                 </h2>
                 <p>
                   <p class="ts-text">
-                    If you have just cloned Connector from the Github repo, use the following to build and run it once.
+                    If you have just cloned Connector from GitHub, use the following to build and run it once.
                   </p>
                 </p>
                 <pre><code class="language-bash">cd src/
@@ -199,23 +238,23 @@ sudo ./connector
 </code></pre>
                 <p>
                   <p class="ts-text">
-                    This would allow Connector to generate all the required folder structure on startup.
+                    Connector creates all the folders that it needs on startup.
                   </p>
                 </p>
                 <p>
-                  After the startup process completes, you would see a folder named &ldquo;plugins&rdquo; in the working directory of Connector.
+                  After the startup process completes, you see a folder named &ldquo;plugins&rdquo; in the working directory of Connector.
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="steps-2-prepare-the-development-environment-for-connector-plugin">
-                  Steps 2: Prepare the development environment for Connector Plugin
+                <h2 id="step-2-prepare-the-development-environment-for-connector-plugin">
+                  Step 2: Prepare the development environment for Connector Plugin
                 </h2>
                 <p>
-                  Next, you will need to think of a name for your plugin. Lets name our new plugin &ldquo;Lapwing&rdquo;.
+                  Next, think of a name for your plugin. The new plugin in this example is named &ldquo;Lapwing&rdquo;.
                 </p>
                 <p>
                   <p class="ts-text">
                     <span class="ts-text is-heavy">
-                      Notes: Plugin name described in Introspect (will discuss this in later sessions) can contains space, but the folder and compiled binary filename must not contains space and special characters for platform compatibilities reasons.
+                      Note: The plugin name in the introspect data, which is explained later, can contain spaces. The names of the folder and of the compiled binary must not contain spaces or special characters, so that they work on all platforms.
                     </span>
                   </p>
                 </p>
@@ -257,19 +296,21 @@ sudo ./connector
                   </p>
                 </p>
                 <p>
-                  Copy the
-                  <span class="ts-text is-code">
-                    zoraxy_plugin
-                  </span>
-                  folder from the Connector source code mod folder into the your plugin&rsquo;s mod folder. Let assume you use the same mod folder name as Connector as
-                  <span class="ts-text is-code">
-                    mod
-                  </span>
-                  , then your copied library path should be
-                  <span class="ts-text is-code">
-                    plugins/Lapwing/mod/zoraxy_plugin
-                  </span>
-                  .
+                  <p class="ts-text">
+                    Copy the
+                    <span class="ts-text is-code">
+                      zoraxy_plugin
+                    </span>
+                    folder from the Connector source code mod folder into the
+                    <span class="ts-text is-code">
+                      mod
+                    </span>
+                    folder of your plugin. The path of the copy is then
+                    <span class="ts-text is-code">
+                      plugins/Lapwing/mod/zoraxy_plugin
+                    </span>
+                    .
+                  </p>
                 </p>
                 <h3 id="2-3-prepare-go-project-structure">
                   2.3 Prepare Go Project structure
@@ -293,11 +334,11 @@ sudo ./connector
                     <span class="ts-text is-code">
                       go mod init yourdomain.com/foo/plugin_name
                     </span>
-                    to initiate your plugin. By default the
+                    to create the
                     <span class="ts-text is-code">
                       go.mod
                     </span>
-                    file will be automatically generated by the go compiler. Assuming you are developing Lapwing with its source located on Github, this command would be
+                    file of your plugin. If the source of Lapwing is on GitHub, this command would be
                     <span class="ts-text is-code">
                       go mod init github.com/your_user_name/Lapwing
                     </span>
@@ -305,17 +346,16 @@ sudo ./connector
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="steps-3-open-plugin-folder-in-ide">
-                  Steps 3: Open plugin folder in IDE
+                <h2 id="step-3-open-the-plugin-folder-in-your-editor">
+                  Step 3: Open the plugin folder in your editor
                 </h2>
                 <p>
                   <p class="ts-text">
-                    Now open your preferred IDE or text editor and use your plugin folder as the project folder
-                  </p>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    Now, you are ready to start developing Connector plugin!
+                    Open your plugin folder as the project folder in your editor. You are now ready to write the plugin. Continue with
+                    <a href="../3.%20Basic%20Examples/1.%20Hello%20World.html">
+                      Hello World
+                    </a>
+                    .
                   </p>
                 </p>
               </div>

@@ -66,8 +66,11 @@
           <a href="./../index.html" class="item" style="user-select: none;">
             <img id="sysicon" class="ts-image" style="height: 30px" white_src="./../assets/logo.png" dark_src="./../assets/logo_white.png" src="./../assets/logo.png"></img>
           </a>
-          <a href="#!" class="is-active item">
-            Documents
+          <a href="./../../../index.html" class="item">
+            Home
+          </a>
+          <a href="./../index.html" class="is-active item">
+            Plugins
           </a>
           <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
             Examples
@@ -83,6 +86,9 @@
           <div class="column is-4-wide">
             <div class="ts-box">
               <div class="ts-menu is-end-icon">
+                <a class="item" href="../index.html">
+                  Overview
+                </a>
                 <a class="item">
                   Introduction
                   <span class="ts-icon is-caret-down-icon"></span>
@@ -127,6 +133,12 @@
                   <a class="item" href="../2. Architecture/6. Compile a Plugin.html">
                     Compile a Plugin
                   </a>
+                  <a class="item" href="../2. Architecture/7. Plugin API Access.html">
+                    Plugin API Access
+                  </a>
+                  <a class="item" href="../2. Architecture/8. Events.html">
+                    Events
+                  </a>
                 </div>
                 <a class="item">
                   Basic Examples
@@ -146,11 +158,35 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../index.html">
-                  index
-                </a>
                 <a class="item" href="../zoraxy_plugin API.html">
-                  zoraxy_plugin API
+                  Library Reference
+                </a>
+              </div>
+            </div>
+            <div class="ts-box has-top-spaced">
+              <div class="ts-menu">
+                <div class="ts-header item" style="cursor: default;">
+                  Other guides
+                </div>
+                <a class="item" href="./../../../api.html">
+                  <span class="ts-icon is-plug-icon"></span>
+                  API Integration
+                </a>
+                <a class="item" href="./../../../mcp.html">
+                  <span class="ts-icon is-robot-icon"></span>
+                  MCP for AI Clients
+                </a>
+                <a class="item" href="./../../../alerts.html">
+                  <span class="ts-icon is-bell-icon"></span>
+                  Webhook Alerts
+                </a>
+                <a class="item" href="./../../../security.html">
+                  <span class="ts-icon is-shield-halved-icon"></span>
+                  Security
+                </a>
+                <a class="item" href="./../../../zorxauth.html">
+                  <span class="ts-icon is-circle-user-icon"></span>
+                  Connector Auth
                 </a>
               </div>
             </div>
@@ -163,34 +199,34 @@
                 </h1>
                 <p>
                   <p class="ts-text">
-                    Last Update: 25/05/2025
+                    Last Update: 26/12/2026
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <p>
                   <p class="ts-text">
-                    Introspect, similar to the one in dbus design, is used to get the information from plugin when Connector starts (or manually triggered in development mode or force reload plugin list).
+                    Connector uses introspect to get the details of a plugin. This happens when Connector starts, and when the plugin list is reloaded.
                   </p>
                 </p>
                 <p>
                   <p class="ts-text">
                     <span class="ts-text is-heavy">
-                      This is a pre-defined structure where the plugin must provide to Connector
+                      The plugin must print this structure as JSON and exit
                     </span>
-                    when the plugin is being started with the
+                    when it is started with the
                     <span class="ts-text is-code">
                       -introspect
                     </span>
-                    flag.
+                    flag. It has 10 seconds to do so.
                   </p>
                 </p>
                 <p>
                   <p class="ts-text">
-                    The introspect structure is defined under the
+                    The structure is defined in the
                     <span class="ts-text is-code">
                       zoraxy_plugin
                     </span>
-                    library, where both Connector and plugin should use. As of writing, the structure of introspect is like this.
+                    library:
                   </p>
                 </p>
                 <pre><code class="language-go">type IntroSpect struct {
@@ -225,7 +261,7 @@
 		Dynamic Capture Settings
 
 		Once plugin is enabled, these rules will be captured and forward to plugin sniff
-		if the plugin sniff returns 280, the traffic will be captured
+		if the plugin sniff returns 200 (SniffResultAccept), the traffic will be captured
 		otherwise, the traffic will be forwarded to the next plugin
 		This is slower than static capture, but more flexible
 	*/
@@ -237,23 +273,70 @@
 
 	/* Subscriptions Settings */
 	SubscriptionPath    string            `json:&quot;subscription_path&quot;`    //Subscription event path of your plugin (e.g. /notifyme), a POST request with SubscriptionEvent as body will be sent to this path when the event is triggered
-	SubscriptionsEvents map[string]string `json:&quot;subscriptions_events&quot;` //Subscriptions events of your plugin, see Connector documentation for more details
+	SubscriptionsEvents map[string]string `json:&quot;subscriptions_events&quot;` //Subscriptions events of your plugin, paired with comments describing how the event is used, see Connector documentation for more details
+
+	/* API Access Control */
+	PermittedAPIEndpoints []PermittedAPIEndpoint `json:&quot;permitted_api_endpoints&quot;` //List of API endpoints this plugin can access, and a description of why the plugin needs to access this endpoint
 }
 </code></pre>
                 <p>
-                  The introspect provide Connector the required information to start the plugin and how to interact with it.  For more details on what those capture settings are for, see &ldquo;Capture Mode&rdquo; section.
+                  <p class="ts-text">
+                    <span class="ts-text is-code">
+                      id
+                    </span>
+                    ,
+                    <span class="ts-text is-code">
+                      name
+                    </span>
+                    ,
+                    <span class="ts-text is-code">
+                      author
+                    </span>
+                    ,
+                    <span class="ts-text is-code">
+                      description
+                    </span>
+                    and
+                    <span class="ts-text is-code">
+                      ui_path
+                    </span>
+                    are required. A plugin without one of them is not loaded.
+                  </p>
                 </p>
+                <div class="ts-list is-unordered">
+                  <div class="item">
+                    The capture settings are explained in
+                    <a href="4.%20Capture%20Modes.html" target="_blank">
+                      Capture Modes
+                    </a>
+                    .
+                  </div>
+                  <div class="item">
+                    The subscription settings are explained in
+                    <a href="8.%20Events.html" target="_blank">
+                      Events
+                    </a>
+                    .
+                  </div>
+                  <div class="item">
+                    The API settings are explained in
+                    <a href="7.%20Plugin%20API%20Access.html" target="_blank">
+                      Plugin API Access
+                    </a>
+                    .
+                  </div>
+                </div>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <h2 id="introspect-manual-triggering">
                   Introspect Manual Triggering
                 </h2>
                 <p>
                   <p class="ts-text">
-                    To manually test if the introspect return is correct, you can try using the
+                    To check the output, run any plugin with the
                     <span class="ts-text is-code">
                       -introspect
                     </span>
-                    flag on any Connector plugin. You should be able to see an output like so.
+                    flag:
                   </p>
                 </p>
                 <pre><code class="language-json">$ ./debugger -introspect
@@ -281,7 +364,8 @@
  &quot;dynamic_capture_ingress&quot;: &quot;/d_capture&quot;,
  &quot;ui_path&quot;: &quot;/debug&quot;,
  &quot;subscription_path&quot;: &quot;&quot;,
- &quot;subscriptions_events&quot;: null
+ &quot;subscriptions_events&quot;: null,
+ &quot;permitted_api_endpoints&quot;: null
 }
 </code></pre>
               </div>

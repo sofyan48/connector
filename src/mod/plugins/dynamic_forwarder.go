@@ -40,7 +40,7 @@ func (p *Plugin) AcceptDynamicRoute() bool {
 	return p.Spec.DynamicCaptureSniff != "" && p.Spec.DynamicCaptureIngress != ""
 }
 
-// Denial is a request a dynamic capture sniffer rejected (286). Zoraxy has
+// Denial is a request a dynamic capture sniffer rejected (286). Connector has
 // already answered the client; the router only records it in the log.
 type Denial struct {
 	Status int
@@ -132,7 +132,7 @@ func (p *Plugin) HandleDynamicRoute(w http.ResponseWriter, r *http.Request, clie
 	defer resp.Body.Close()
 
 	if resp.StatusCode == int(zoraxy_plugin.ControlStatusCode_DENY) {
-		// Plugin asked Zoraxy to reject this request. Answer the client directly
+		// Plugin asked Connector to reject this request. Answer the client directly
 		// and do not forward the request anywhere.
 		status := http.StatusForbidden
 		if v, err := strconv.Atoi(resp.Header.Get("X-Zoraxy-Deny-Status")); err == nil && v >= 400 && v <= 599 {

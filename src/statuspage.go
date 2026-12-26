@@ -302,7 +302,7 @@ func HandleDashboardOverview(w http.ResponseWriter, r *http.Request) {
 		UniqueVisitors int
 	}
 	type Overview struct {
-		SystemUptime        int64 //Seconds since Zoraxy started
+		SystemUptime        int64 //Seconds since Connector started
 		ProxyRunning        bool
 		TotalRequestToday   int64
 		ErrorRequestToday   int64
@@ -393,7 +393,7 @@ func HandleSystemResourceUsage(w http.ResponseWriter, r *http.Request) {
 		result.HostName = hostname
 	}
 
-	//Disk usage of the volume Zoraxy is running (and storing config) on
+	//Disk usage of the volume Connector is running (and storing config) on
 	if wd, err := os.Getwd(); err == nil {
 		if du, err := disk.Usage(wd); err == nil {
 			result.DiskUsed = du.Used

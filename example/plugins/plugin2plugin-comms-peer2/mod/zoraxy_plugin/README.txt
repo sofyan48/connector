@@ -1,7 +1,7 @@
-# Zoraxy Plugin
+# Connector Plugin
 
 ## Overview
-This module serves as a template for building your own plugins for the Zoraxy Reverse Proxy. By copying this module to your plugin mod folder, you can create a new plugin with the necessary structure and components.
+This module serves as a template for building your own plugins for the Connector Reverse Proxy. By copying this module to your plugin mod folder, you can create a new plugin with the necessary structure and components.
 
 ## Instructions
 

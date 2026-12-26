@@ -3,7 +3,7 @@ package zorxauth
 /*
 	identityHeaders.go
 
-	Identity headers forwarded to the upstream after a successful Zoraxy Auth login.
+	Identity headers forwarded to the upstream after a successful Connector Auth login.
 
 	Fixed names (Authelia compatible):
 	  X-Auth-Method      zoraxy_sso
@@ -18,7 +18,7 @@ package zorxauth
 	  Remote-Group-Name  assigned group policy name, only when a valid group is assigned
 
 	Every one of them is removed from the incoming request first, so the upstream
-	only ever sees values derived from the authenticated Zoraxy Auth user.
+	only ever sees values derived from the authenticated Connector Auth user.
 */
 
 import (
@@ -35,7 +35,7 @@ const (
 	DefaultGroupNameHeader = "Remote-Group-Name"
 )
 
-// fixedIdentityHeaders are always controlled by Zoraxy Auth
+// fixedIdentityHeaders are always controlled by Connector Auth
 var fixedIdentityHeaders = []string{"X-Auth-Method", "Remote-User", "Remote-Name", "Remote-Email", "Remote-Groups"}
 
 // reservedHeaderNames cannot be used as an identity header because overwriting
@@ -135,7 +135,7 @@ func headerMatchKey(name string) string {
 	return strings.ToLower(strings.ReplaceAll(name, "_", "-"))
 }
 
-// identityHeaderKeys returns the match keys of every header Zoraxy Auth controls.
+// identityHeaderKeys returns the match keys of every header Connector Auth controls.
 // The default names are included even when custom names are configured, so an
 // upstream still reading a default name never sees a client supplied value.
 func (ar *AuthRouter) identityHeaderKeys() map[string]bool {
@@ -152,9 +152,9 @@ func (ar *AuthRouter) identityHeaderKeys() map[string]bool {
 	return keys
 }
 
-// StripIdentityHeaders removes every Zoraxy Auth identity header from the request,
+// StripIdentityHeaders removes every Connector Auth identity header from the request,
 // including repeated values and '_' spellings. Use it wherever a request
-// reaches the upstream without passing Zoraxy Auth (e.g. auth-exempt routes).
+// reaches the upstream without passing Connector Auth (e.g. auth-exempt routes).
 func (ar *AuthRouter) StripIdentityHeaders(r *http.Request) {
 	keys := ar.identityHeaderKeys()
 	for name := range r.Header {

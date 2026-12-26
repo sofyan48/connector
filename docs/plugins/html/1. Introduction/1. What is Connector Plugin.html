@@ -66,8 +66,11 @@
           <a href="./../index.html" class="item" style="user-select: none;">
             <img id="sysicon" class="ts-image" style="height: 30px" white_src="./../assets/logo.png" dark_src="./../assets/logo_white.png" src="./../assets/logo.png"></img>
           </a>
-          <a href="#!" class="is-active item">
-            Documents
+          <a href="./../../../index.html" class="item">
+            Home
+          </a>
+          <a href="./../index.html" class="is-active item">
+            Plugins
           </a>
           <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
             Examples
@@ -83,6 +86,9 @@
           <div class="column is-4-wide">
             <div class="ts-box">
               <div class="ts-menu is-end-icon">
+                <a class="item" href="../index.html">
+                  Overview
+                </a>
                 <a class="item">
                   Introduction
                   <span class="ts-icon is-caret-down-icon"></span>
@@ -127,6 +133,12 @@
                   <a class="item" href="../2. Architecture/6. Compile a Plugin.html">
                     Compile a Plugin
                   </a>
+                  <a class="item" href="../2. Architecture/7. Plugin API Access.html">
+                    Plugin API Access
+                  </a>
+                  <a class="item" href="../2. Architecture/8. Events.html">
+                    Events
+                  </a>
                 </div>
                 <a class="item">
                   Basic Examples
@@ -146,11 +158,35 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../index.html">
-                  index
-                </a>
                 <a class="item" href="../zoraxy_plugin API.html">
-                  zoraxy_plugin API
+                  Library Reference
+                </a>
+              </div>
+            </div>
+            <div class="ts-box has-top-spaced">
+              <div class="ts-menu">
+                <div class="ts-header item" style="cursor: default;">
+                  Other guides
+                </div>
+                <a class="item" href="./../../../api.html">
+                  <span class="ts-icon is-plug-icon"></span>
+                  API Integration
+                </a>
+                <a class="item" href="./../../../mcp.html">
+                  <span class="ts-icon is-robot-icon"></span>
+                  MCP for AI Clients
+                </a>
+                <a class="item" href="./../../../alerts.html">
+                  <span class="ts-icon is-bell-icon"></span>
+                  Webhook Alerts
+                </a>
+                <a class="item" href="./../../../security.html">
+                  <span class="ts-icon is-shield-halved-icon"></span>
+                  Security
+                </a>
+                <a class="item" href="./../../../zorxauth.html">
+                  <span class="ts-icon is-circle-user-icon"></span>
+                  Connector Auth
                 </a>
               </div>
             </div>
@@ -163,13 +199,13 @@
                 </h1>
                 <p>
                   <p class="ts-text">
-                    Last Update: 25/05/2025
+                    Last Update: 26/12/2026
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <p>
                   <p class="ts-text">
-                    Connector Plugin is a powerful extension feature designed to enhance the functionality of the Connector system. It provides additional features and capabilities that are not part of the core system, allowing users to customize their experience and optimize performance. The plugin is built to be modular and flexible, enabling users to tailor their Connector environment to meet specific needs.
+                    A plugin is a separate program that adds a feature to Connector. Connector starts it, shows its settings page in the admin panel, and can forward requests of your hosts to it.
                   </p>
                 </p>
                 <p>
@@ -227,9 +263,9 @@
                   <p class="ts-text">
                     To manually install a plugin for testing, place the binary file into the
                     <span class="ts-text is-code">
-                      /plugins/{plugin_name}/
+                      plugins/{plugin_name}/
                     </span>
-                    folder within your Connector installation directory.
+                    folder in the working directory of Connector.
                   </p>
                 </p>
                 <div class="ts-quote">
@@ -248,7 +284,7 @@
                       </span>
                       on Windows) if placed in the
                       <span class="ts-text is-code">
-                        /plugins/foobar/
+                        plugins/foobar/
                       </span>
                       folder. Avoid using names like
                       <span class="ts-text is-code">
@@ -260,7 +296,15 @@
                 </div>
                 <p>
                   <p class="ts-text">
-                    For distribution, a plugin store system is used. The plugin store architecture is similar to the one built into the Arduino IDE, with a manager URL (a JSON file) listing all the plugins supported by that store. See the documentation section for more details on how to implement your own plugin store.
+                    Most users install plugins from
+                    <span class="ts-text is-heavy">
+                      Extensions &gt; App Store
+                    </span>
+                    . It reads one or more sources, and each source is a JSON file with a list of plugins. See
+                    <a href="3.%20Installing%20Plugin.html" target="_blank">
+                      Installing Plugin
+                    </a>
+                    for the format of this file, if you want to offer your own plugins.
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>

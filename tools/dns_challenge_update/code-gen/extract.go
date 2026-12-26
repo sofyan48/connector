@@ -71,7 +71,7 @@ func fileExists(filePath string) bool {
 	return false
 }
 
-// This function define the DNS not supported by zoraxy
+// This function define the DNS not supported by Connector
 func getExcludedDNSProviders() []string {
 	return []string{
 		"edgedns",      // Too complex data structure
@@ -83,7 +83,7 @@ func getExcludedDNSProviders() []string {
 		"myaddr",       // Multi-credentials arch
 		"oraclecloud",  // Evil company
 		"selectelv2",   // Not sure why not working with our code generator
-		"designate",    // OpenStack, if you are using this you shd not be using zoraxy
+		"designate",    // OpenStack, if you are using this you shd not be using Connector
 		"mythicbeasts", // Module require url.URL, which cannot be automatically parsed
 	}
 }

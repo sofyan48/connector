@@ -3,7 +3,7 @@ package mtls
 /*
 	mTLS (mutual TLS) client CA manager
 
-	Stores the CA certificates that Zoraxy trusts when a client presents a
+	Stores the CA certificates that Connector trusts when a client presents a
 	certificate on a host that has mTLS enabled, and provides helpers to
 	verify a client certificate against a selected set of those CAs.
 */

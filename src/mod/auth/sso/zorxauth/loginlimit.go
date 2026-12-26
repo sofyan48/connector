@@ -4,7 +4,7 @@ package zorxauth
 	loginlimit.go
 
 	Limits login attempts per client. Usually the gateway is behind a proxy host of
-	this Zoraxy, so all connections come from this machine.
+	this Connector, so all connections come from this machine.
 */
 
 import (

@@ -23,7 +23,7 @@ import (
 /*
 	SSH Proxy
 
-	This is a tool to bind gotty into Zoraxy
+	This is a tool to bind gotty into Connector
 	so that you can do something similar to
 	online ssh terminal.
 

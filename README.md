@@ -53,6 +53,17 @@ A general purpose HTTP reverse proxy and forwarding tool. Now written in Go!
 >
 > The features under "Security", the alerts, the Domain API and the MCP endpoint are additions of Connector.
 
+### Guides
+
+The documentation is at [sofyan48.github.io/connector](https://sofyan48.github.io/connector/).
+
+- [API Integration](https://sofyan48.github.io/connector/api.html): add the domains of your customers from your application
+- [MCP for AI Clients](https://sofyan48.github.io/connector/mcp.html): let Claude and other AI clients read the state of your node
+- [Webhook Alerts](https://sofyan48.github.io/connector/alerts.html): receive alerts on your own server
+- [Security](https://sofyan48.github.io/connector/security.html): WAF rules, Scan Protection and Security Events
+- [Connector Auth](https://sofyan48.github.io/connector/zorxauth.html): a login page for your hosts
+- [Plugins](https://sofyan48.github.io/connector/plugins/html/): install plugins or write your own
+
 ## Installation
 
 Use the [Docker image](docker/README.md) or build it from source.

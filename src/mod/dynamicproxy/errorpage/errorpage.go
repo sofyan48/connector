@@ -19,7 +19,7 @@ import (
 
 	This module manages the error page templates stored in the
 	templates folder of the web directory (e.g. ./www/templates)
-	and decides which template to serve when Zoraxy generates
+	and decides which template to serve when Connector generates
 	an error response by itself.
 
 	Template lookup order of an action

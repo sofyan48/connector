@@ -412,7 +412,7 @@ func HandleWakeOnLan(w http.ResponseWriter, r *http.Request) {
 }
 
 /*
-	Zoraxy Host Info
+	Connector Host Info
 */
 
 func HandleZoraxyInfo(w http.ResponseWriter, r *http.Request) {

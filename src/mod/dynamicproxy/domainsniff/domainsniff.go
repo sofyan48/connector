@@ -3,8 +3,8 @@ package domainsniff
 /*
 	Domainsniff
 
-	This package contain codes that perform project / domain specific behavior in Zoraxy
-	If you want Zoraxy to handle a particular domain or open source project in a special way,
+	This package contain codes that perform project / domain specific behavior in Connector
+	If you want Connector to handle a particular domain or open source project in a special way,
 	you can add the checking logic here.
 
 */

@@ -20,7 +20,7 @@ type SniffResult int
 const (
 	SniffResultAccept SniffResult = iota // Forward the request to this plugin dynamic capture ingress
 	SniffResultSkip                      // Skip this plugin and let the next plugin handle the request
-	SniffResultDeny                      // Ask Zoraxy to reject the request; see DynamicSniffForwardRequest.Deny for status and reason
+	SniffResultDeny                      // Ask Connector to reject the request; see DynamicSniffForwardRequest.Deny for status and reason
 )
 
 type SniffHandler func(*DynamicSniffForwardRequest) SniffResult
@@ -181,8 +181,8 @@ func (dsfr *DynamicSniffForwardRequest) GetRequestUUID() string {
 	return dsfr.requestUUID
 }
 
-// Deny tells Zoraxy to answer the client with the given status (400-599, default 403)
-// instead of forwarding the request. Zoraxy logs the request as plugin-deny:<reason>;
+// Deny tells Connector to answer the client with the given status (400-599, default 403)
+// instead of forwarding the request. Connector logs the request as plugin-deny:<reason>;
 // in the reason, anything except letters, digits, '.', '_' and '-' becomes '-',
 // and it is cut to 64 characters. Statistics count all denials as plugin-deny.
 // Return SniffResultDeny from the sniff handler after calling this.

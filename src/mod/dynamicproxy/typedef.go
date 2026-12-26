@@ -73,8 +73,8 @@ func (p TlsCipherProfile) IsValid() bool {
 /* Router Object Options */
 type RouterOption struct {
 	/* Basic Settings */
-	HostUUID           string //The UUID of Zoraxy, use for heading mod
-	HostVersion        string //The version of Zoraxy, use for heading mod
+	HostUUID           string //The UUID of Connector, use for heading mod
+	HostVersion        string //The version of Connector, use for heading mod
 	Port               int    //Incoming port
 	UseTls             bool   //Use TLS to serve incoming requsts
 	MinTLSVersion      uint16 //Minimum TLS version
@@ -326,10 +326,10 @@ type ProxyEndpoint struct {
 	UptimeMonitorMaxRecords    int    //Max number of uptime records kept. 0 = use the system default
 	DisableAutoFallback        bool   //Disable automatic fallback when uptime monitor detects an upstream is down (continue monitoring but don't auto-disable upstream)
 	DisableLogging             bool   //Disable logging of reverse proxy requests
-	DisableErrorRequestLogging bool   //Disable logging of requests rejected or failed by Zoraxy (e.g. blocked by access rules), no effect if DisableLogging is set
+	DisableErrorRequestLogging bool   //Disable logging of requests rejected or failed by Connector (e.g. blocked by access rules), no effect if DisableLogging is set
 	DisableSuccRequestLogging  bool   //Disable logging of requests served by the upstream, no effect if DisableLogging is set
 	DisableStatisticCollection bool   //Disable statistic collection for this endpoint
-	DisableErrorStatistic      bool   //Exclude requests rejected or failed by Zoraxy from statistic, no effect if DisableStatisticCollection is set
+	DisableErrorStatistic      bool   //Exclude requests rejected or failed by Connector from statistic, no effect if DisableStatisticCollection is set
 	DisableSuccStatistic       bool   //Exclude requests served by the upstream from statistic, no effect if DisableStatisticCollection is set
 
 	//Exploit Detection

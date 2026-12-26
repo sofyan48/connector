@@ -21,7 +21,7 @@ import (
 	native terminal commands
 
 	Note: Unlike the arozos version, the Windows implementation uses
-	gopsutil (already a Zoraxy dependency) instead of the external
+	gopsutil (already a Connector dependency) instead of the external
 	helper executables shipped with arozos.
 */
 

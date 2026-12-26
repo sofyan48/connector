@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="./../favicon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>
-      index | Connector Documentation
+      Overview | Connector Documentation
     </title>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/showdown/2.1.0/showdown.min.js" integrity="sha512-LhccdVNGe2QMEfI3x4DVV3ckMRe36TfydKss6mJpdHjNFiV07dFpS2xzeZedptKZrwxfICJpez09iNioiSZ3hA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -66,8 +66,11 @@
           <a href="./index.html" class="item" style="user-select: none;">
             <img id="sysicon" class="ts-image" style="height: 30px" white_src="./assets/logo.png" dark_src="./assets/logo_white.png" src="./assets/logo.png"></img>
           </a>
-          <a href="#!" class="is-active item">
-            Documents
+          <a href="./../../index.html" class="item">
+            Home
+          </a>
+          <a href="./index.html" class="is-active item">
+            Plugins
           </a>
           <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
             Examples
@@ -83,6 +86,9 @@
           <div class="column is-4-wide">
             <div class="ts-box">
               <div class="ts-menu is-end-icon">
+                <a class="item is-active" href="index.html">
+                  Overview
+                </a>
                 <a class="item">
                   Introduction
                   <span class="ts-icon is-caret-down-icon"></span>
@@ -127,6 +133,12 @@
                   <a class="item" href="2. Architecture/6. Compile a Plugin.html">
                     Compile a Plugin
                   </a>
+                  <a class="item" href="2. Architecture/7. Plugin API Access.html">
+                    Plugin API Access
+                  </a>
+                  <a class="item" href="2. Architecture/8. Events.html">
+                    Events
+                  </a>
                 </div>
                 <a class="item">
                   Basic Examples
@@ -146,11 +158,35 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item is-active" href="index.html">
-                  index
-                </a>
                 <a class="item" href="zoraxy_plugin API.html">
-                  zoraxy_plugin API
+                  Library Reference
+                </a>
+              </div>
+            </div>
+            <div class="ts-box has-top-spaced">
+              <div class="ts-menu">
+                <div class="ts-header item" style="cursor: default;">
+                  Other guides
+                </div>
+                <a class="item" href="./../../api.html">
+                  <span class="ts-icon is-plug-icon"></span>
+                  API Integration
+                </a>
+                <a class="item" href="./../../mcp.html">
+                  <span class="ts-icon is-robot-icon"></span>
+                  MCP for AI Clients
+                </a>
+                <a class="item" href="./../../alerts.html">
+                  <span class="ts-icon is-bell-icon"></span>
+                  Webhook Alerts
+                </a>
+                <a class="item" href="./../../security.html">
+                  <span class="ts-icon is-shield-halved-icon"></span>
+                  Security
+                </a>
+                <a class="item" href="./../../zorxauth.html">
+                  <span class="ts-icon is-circle-user-icon"></span>
+                  Connector Auth
                 </a>
               </div>
             </div>
@@ -161,13 +197,80 @@
                 <div class="ts-image is-rounded">
                   <img src="../assets/banner.png" alt="Connector Plugin Banner" style="width: 100%; height: auto; border-radius: 0.5rem;">
                 </div>
-                <h1 id="index">
-                  Index
+                <h1 id="connector-plugins">
+                  Connector Plugins
                 </h1>
                 <p>
-                  Welcome to the Connector Plugin Documentation!
-                  <br>
-                  Click on a topic in the side menu to begin navigating through the available resources and guides for developing and managing plugins.
+                  <p class="ts-text">
+                    A plugin adds a feature to Connector without changing Connector itself. These pages explain how to install plugins, and how to write your own.
+                  </p>
+                </p>
+                <div class="ts-list is-unordered">
+                  <div class="item">
+                    <span class="ts-text is-heavy">
+                      Use plugins:
+                    </span>
+                    <a href="1.%20Introduction/3.%20Installing%20Plugin.html" target="_blank">
+                      install a plugin
+                    </a>
+                    from the App Store, then
+                    <a href="1.%20Introduction/4.%20Enable%20Plugins.html" target="_blank">
+                      assign it to your hosts
+                    </a>
+                    .
+                  </div>
+                  <div class="item">
+                    <span class="ts-text is-heavy">
+                      Write a plugin:
+                    </span>
+                    read
+                    <a href="1.%20Introduction/2.%20Getting%20Started.html" target="_blank">
+                      Getting Started
+                    </a>
+                    , then follow the
+                    <a href="3.%20Basic%20Examples/1.%20Hello%20World.html" target="_blank">
+                      Hello World
+                    </a>
+                    example.
+                  </div>
+                  <div class="item">
+                    <span class="ts-text is-heavy">
+                      Work with Connector from a plugin:
+                    </span>
+                    <a href="2.%20Architecture/7.%20Plugin%20API%20Access.html" target="_blank">
+                      call its API
+                    </a>
+                    , or
+                    <a href="2.%20Architecture/8.%20Events.html" target="_blank">
+                      receive events
+                    </a>
+                    .
+                  </div>
+                </div>
+                <p>
+                  <p class="ts-text">
+                    To add domains from your own application, you do not need a plugin. Use the
+                    <a href="../../api.html">
+                      Domain API
+                    </a>
+                    instead. The other guides cover
+                    <a href="../../mcp.html">
+                      MCP for AI clients
+                    </a>
+                    ,
+                    <a href="../../alerts.html">
+                      webhook alerts
+                    </a>
+                    ,
+                    <a href="../../security.html">
+                      security
+                    </a>
+                    and
+                    <a href="../../zorxauth.html">
+                      Connector Auth
+                    </a>
+                    .
+                  </p>
                 </p>
                 <h2 id="faq">
                   FAQ
@@ -185,7 +288,7 @@
                 </h3>
                 <p>
                   <p class="ts-text">
-                    No. Plugins operate in a separate process from Connector. If a plugin crashes, Connector will terminate and disable that plugin without affecting the core operations. This is by design to ensure stability.
+                    No. Plugins operate in a separate process from Connector. If a plugin crashes, Connector marks it as stopped and disables it without affecting the core operations. This is by design to ensure stability.
                   </p>
                 </p>
                 <h3 id="can-i-sell-my-plugin">
@@ -196,12 +299,20 @@
                     Yes, the plugin library and interface design are open source under the LGPL license. You are not required to disclose the source code of your plugin as long as you do not modify the plugin library and use it as-is. For more details on how to comply with the license, refer to the licensing documentation.
                   </p>
                 </p>
-                <h3 id="how-can-i-add-my-plugin-to-the-official-plugin-store">
-                  How can I add my plugin to the official plugin store?
+                <h3 id="how-can-i-offer-my-plugin-in-the-app-store">
+                  How can I offer my plugin in the App Store?
                 </h3>
                 <p>
                   <p class="ts-text">
-                    To add your plugin to the official plugin store, open a pull request (PR) in the plugin repository.
+                    Publish a plugin list of your own, see
+                    <a href="1.%20Introduction/3.%20Installing%20Plugin.html#create-a-source" target="_blank">
+                      Installing Plugin
+                    </a>
+                    . To add your plugin to the official list, open a pull request in its
+                    <a href="https://github.com/aroz-online/zoraxy-official-plugins" target="_blank">
+                      repository
+                    </a>
+                    .
                   </p>
                 </p>
                 <h2 id="origin">

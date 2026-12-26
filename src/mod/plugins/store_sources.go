@@ -13,7 +13,7 @@ import (
 /*
 	Plugin Store Sources
 
-	Zoraxy ships with a built-in list of official plugin store index URLs
+	Connector ships with a built-in list of official plugin store index URLs
 	(set in ManagerOptions.PluginStoreURLs on startup). Users can register
 	additional community plugin store index URLs, which are persisted
 	in the database and merged with the official ones on sync.

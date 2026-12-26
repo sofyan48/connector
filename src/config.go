@@ -167,7 +167,7 @@ func GetDefaultRootConfig() (*dynamicproxy.ProxyEndpoint, error) {
 }
 
 /*
-	Importer and Exporter of Zoraxy proxy config
+	Importer and Exporter of Connector proxy config
 */
 
 func ExportConfigAsZip(w http.ResponseWriter, r *http.Request) {

@@ -66,8 +66,11 @@
           <a href="./../index.html" class="item" style="user-select: none;">
             <img id="sysicon" class="ts-image" style="height: 30px" white_src="./../assets/logo.png" dark_src="./../assets/logo_white.png" src="./../assets/logo.png"></img>
           </a>
-          <a href="#!" class="is-active item">
-            Documents
+          <a href="./../../../index.html" class="item">
+            Home
+          </a>
+          <a href="./../index.html" class="is-active item">
+            Plugins
           </a>
           <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
             Examples
@@ -83,6 +86,9 @@
           <div class="column is-4-wide">
             <div class="ts-box">
               <div class="ts-menu is-end-icon">
+                <a class="item" href="../index.html">
+                  Overview
+                </a>
                 <a class="item">
                   Introduction
                   <span class="ts-icon is-caret-down-icon"></span>
@@ -127,6 +133,12 @@
                   <a class="item" href="../2. Architecture/6. Compile a Plugin.html">
                     Compile a Plugin
                   </a>
+                  <a class="item" href="../2. Architecture/7. Plugin API Access.html">
+                    Plugin API Access
+                  </a>
+                  <a class="item" href="../2. Architecture/8. Events.html">
+                    Events
+                  </a>
                 </div>
                 <a class="item">
                   Basic Examples
@@ -146,11 +158,35 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../index.html">
-                  index
-                </a>
                 <a class="item" href="../zoraxy_plugin API.html">
-                  zoraxy_plugin API
+                  Library Reference
+                </a>
+              </div>
+            </div>
+            <div class="ts-box has-top-spaced">
+              <div class="ts-menu">
+                <div class="ts-header item" style="cursor: default;">
+                  Other guides
+                </div>
+                <a class="item" href="./../../../api.html">
+                  <span class="ts-icon is-plug-icon"></span>
+                  API Integration
+                </a>
+                <a class="item" href="./../../../mcp.html">
+                  <span class="ts-icon is-robot-icon"></span>
+                  MCP for AI Clients
+                </a>
+                <a class="item" href="./../../../alerts.html">
+                  <span class="ts-icon is-bell-icon"></span>
+                  Webhook Alerts
+                </a>
+                <a class="item" href="./../../../security.html">
+                  <span class="ts-icon is-shield-halved-icon"></span>
+                  Security
+                </a>
+                <a class="item" href="./../../../zorxauth.html">
+                  <span class="ts-icon is-circle-user-icon"></span>
+                  Connector Auth
                 </a>
               </div>
             </div>
@@ -163,50 +199,200 @@
                 </h1>
                 <p>
                   <p class="ts-text">
-                    Last Update: 25/05/2025
+                    Last Update: 26/12/2026
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
-                <h3 id="install-via-plugin-store">
-                  Install via Plugin Store
-                </h3>
+                <div class="ts-quote">
+                  <p>
+                    <p class="ts-text">
+                      <span class="ts-text is-heavy">
+                        Warning:
+                      </span>
+                      A plugin is a program that runs on your server with the permissions of Connector. Only install plugins from authors you trust.
+                    </p>
+                  </p>
+                </div>
+                <h2 id="install-from-the-app-store">
+                  Install from the App Store
+                </h2>
+                <div class="ts-list is-ordered">
+                  <div class="item">
+                    Open
+                    <span class="ts-text is-heavy">
+                      Extensions &gt; App Store
+                    </span>
+                    . If the list is empty, select
+                    <span class="ts-text is-heavy">
+                      Update app list
+                    </span>
+                    .
+                  </div>
+                  <div class="item">
+                    Search for a plugin, or filter the list by category, source, platform and status.
+                  </div>
+                  <div class="item">
+                    Select
+                    <span class="ts-text is-heavy">
+                      Details
+                    </span>
+                    to read more about it, then
+                    <span class="ts-text is-heavy">
+                      Install
+                    </span>
+                    and confirm.
+                  </div>
+                  <div class="item">
+                    Open
+                    <span class="ts-text is-heavy">
+                      Extensions &gt; Plugins
+                    </span>
+                    to start the plugin. See
+                    <a href="4.%20Enable%20Plugins.html" target="_blank">
+                      Enable Plugins
+                    </a>
+                    for the next steps.
+                  </div>
+                </div>
                 <p>
                   <p class="ts-text">
-                    (Work in progress)
+                    If a new version is available, the App Store shows
+                    <span class="ts-text is-heavy">
+                      Update
+                    </span>
+                    next to the plugin.
                   </p>
                 </p>
-                <h3 id="manual-install">
-                  Manual Install
-                </h3>
-                <p>
-                  <p class="ts-text">
-                    The plugin shall be placed inside the
+                <h2 id="install-manually">
+                  Install manually
+                </h2>
+                <div class="ts-list is-ordered">
+                  <div class="item">
+                    Create the folder
                     <span class="ts-text is-code">
                       plugins/{{plugin_name}}/
                     </span>
-                    directory where the binary executable name must be matching with the plugin name.
-                  </p>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    If you are on Linux, also make sure Connector have the execution permission of the plugin. You can use the following command to enable execution of the plugin binary on Linux with the current user (Assume Connector is run by the current user)
-                  </p>
-                </p>
-                <pre><code class="language-bash">cd ./plugins/{{plugin_name}}/
-chmod +x ./{{plugin_name}}
+                    in the working directory of Connector. A different folder for all plugins can be set with the
+                    <span class="ts-text is-code">
+                      -plugin
+                    </span>
+                    startup flag.
+                  </div>
+                  <div class="item">
+                    Copy the binary into it. It must have the same name as the folder, with
+                    <span class="ts-text is-code">
+                      .exe
+                    </span>
+                    at the end on Windows. If the plugin comes with other files, copy them into the same folder.
+                  </div>
+                  <div class="item">
+                    On Linux and macOS, make the binary executable:
+                  </div>
+                </div>
+                <pre><code class="language-bash">chmod +x ./plugins/{{plugin_name}}/{{plugin_name}}
 </code></pre>
-                <p>
-                  Sometime plugins might come with additional assets other than the binary file. If that is the case, extract all of the plugins content into the folder with the plugin&rsquo;s name.
-                </p>
-                <p>
-                  <p class="ts-text">
-                    After the folder structure is ready, restart Connector. If you are using systemd for Connector, use
+                <div class="ts-list is-ordered">
+                  <div class="item">
+                    Restart Connector. With systemd, use
                     <span class="ts-text is-code">
                       sudo systemctl restart connector
                     </span>
-                    to restart Connector via systemd service.
+                    .
+                  </div>
+                </div>
+                <p>
+                  <p class="ts-text">
+                    If there is no binary with the name of the folder, Connector starts
+                    <span class="ts-text is-code">
+                      start.sh
+                    </span>
+                    , or
+                    <span class="ts-text is-code">
+                      start.bat
+                    </span>
+                    if there is no
+                    <span class="ts-text is-code">
+                      start.sh
+                    </span>
+                    . This way a plugin can also be written in a scripting language.
                   </p>
                 </p>
+                <h2 id="add-a-source">
+                  Add a source
+                </h2>
+                <p>
+                  <p class="ts-text">
+                    The App Store reads plugin lists from its sources. To add one, enter its address under
+                    <span class="ts-text is-heavy">
+                      Sources
+                    </span>
+                    at the end of the App Store page, and select
+                    <span class="ts-text is-heavy">
+                      Add source
+                    </span>
+                    . Then select
+                    <span class="ts-text is-heavy">
+                      Update app list
+                    </span>
+                    .
+                  </p>
+                </p>
+                <h2 id="create-a-source">
+                  Create a source
+                </h2>
+                <p>
+                  <p class="ts-text">
+                    A source is a JSON file on any web server. It contains an array with one entry for each plugin:
+                  </p>
+                </p>
+                <pre><code class="language-json">[
+  {
+    &quot;IconPath&quot;: &quot;https://example.com/plugins/helloworld/icon.png&quot;,
+    &quot;PluginIntroSpect&quot;: {
+      &quot;id&quot;: &quot;com.example.helloworld&quot;,
+      &quot;name&quot;: &quot;Hello World Plugin&quot;,
+      &quot;author&quot;: &quot;foobar&quot;,
+      &quot;author_contact&quot;: &quot;admin@example.com&quot;,
+      &quot;description&quot;: &quot;A simple hello world plugin&quot;,
+      &quot;url&quot;: &quot;https://example.com&quot;,
+      &quot;type&quot;: 1,
+      &quot;version_major&quot;: 1,
+      &quot;version_minor&quot;: 0,
+      &quot;version_patch&quot;: 0,
+      &quot;ui_path&quot;: &quot;/&quot;
+    },
+    &quot;DownloadURLs&quot;: {
+      &quot;linux_amd64&quot;: &quot;https://example.com/plugins/helloworld/linux_amd64_helloworld&quot;,
+      &quot;linux_arm64&quot;: &quot;https://example.com/plugins/helloworld/linux_arm64_helloworld&quot;,
+      &quot;windows_amd64&quot;: &quot;https://example.com/plugins/helloworld/windows_amd64_helloworld.exe&quot;
+    }
+  }
+]
+</code></pre>
+                <div class="ts-list is-unordered">
+                  <div class="item">
+                    <span class="ts-text is-code">
+                      PluginIntroSpect
+                    </span>
+                    is the output of your plugin with the
+                    <span class="ts-text is-code">
+                      -introspect
+                    </span>
+                    flag.
+                  </div>
+                  <div class="item">
+                    <span class="ts-text is-code">
+                      DownloadURLs
+                    </span>
+                    has one binary for each platform, with the operating system and the CPU architecture as key.
+                  </div>
+                  <div class="item">
+                    <span class="ts-text is-code">
+                      IconPath
+                    </span>
+                    can be empty. The plugin then gets a default icon.
+                  </div>
+                </div>
               </div>
               <br>
               <br>

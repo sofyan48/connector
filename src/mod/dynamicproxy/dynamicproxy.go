@@ -28,7 +28,7 @@ import (
 )
 
 /*
-	Zoraxy Dynamic Proxy
+	Connector Dynamic Proxy
 */
 
 // configureHTTP2 applies the HTTP/2 options to the TLS listener.

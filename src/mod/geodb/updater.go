@@ -199,7 +199,7 @@ func (u *Updater) UpdateNow() error {
 		return err
 	}
 
-	//Apply the newly downloaded dataset without restarting Zoraxy
+	//Apply the newly downloaded dataset without restarting Connector
 	if err = u.store.ReloadGeoDB(); err != nil {
 		u.lastUpdateError.Store(err.Error())
 		return err

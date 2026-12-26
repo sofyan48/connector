@@ -66,8 +66,11 @@
           <a href="./../index.html" class="item" style="user-select: none;">
             <img id="sysicon" class="ts-image" style="height: 30px" white_src="./../assets/logo.png" dark_src="./../assets/logo_white.png" src="./../assets/logo.png"></img>
           </a>
-          <a href="#!" class="is-active item">
-            Documents
+          <a href="./../../../index.html" class="item">
+            Home
+          </a>
+          <a href="./../index.html" class="is-active item">
+            Plugins
           </a>
           <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
             Examples
@@ -83,6 +86,9 @@
           <div class="column is-4-wide">
             <div class="ts-box">
               <div class="ts-menu is-end-icon">
+                <a class="item" href="../index.html">
+                  Overview
+                </a>
                 <a class="item">
                   Introduction
                   <span class="ts-icon is-caret-down-icon"></span>
@@ -127,6 +133,12 @@
                   <a class="item" href="../2. Architecture/6. Compile a Plugin.html">
                     Compile a Plugin
                   </a>
+                  <a class="item" href="../2. Architecture/7. Plugin API Access.html">
+                    Plugin API Access
+                  </a>
+                  <a class="item" href="../2. Architecture/8. Events.html">
+                    Events
+                  </a>
                 </div>
                 <a class="item">
                   Basic Examples
@@ -146,11 +158,35 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../index.html">
-                  index
-                </a>
                 <a class="item" href="../zoraxy_plugin API.html">
-                  zoraxy_plugin API
+                  Library Reference
+                </a>
+              </div>
+            </div>
+            <div class="ts-box has-top-spaced">
+              <div class="ts-menu">
+                <div class="ts-header item" style="cursor: default;">
+                  Other guides
+                </div>
+                <a class="item" href="./../../../api.html">
+                  <span class="ts-icon is-plug-icon"></span>
+                  API Integration
+                </a>
+                <a class="item" href="./../../../mcp.html">
+                  <span class="ts-icon is-robot-icon"></span>
+                  MCP for AI Clients
+                </a>
+                <a class="item" href="./../../../alerts.html">
+                  <span class="ts-icon is-bell-icon"></span>
+                  Webhook Alerts
+                </a>
+                <a class="item" href="./../../../security.html">
+                  <span class="ts-icon is-shield-halved-icon"></span>
+                  Security
+                </a>
+                <a class="item" href="./../../../zorxauth.html">
+                  <span class="ts-icon is-circle-user-icon"></span>
+                  Connector Auth
                 </a>
               </div>
             </div>
@@ -163,55 +199,79 @@
                 </h1>
                 <p>
                   <p class="ts-text">
-                    Configure or Configure Spec is the
+                    Last Update: 26/12/2026
+                  </p>
+                </p>
+                <div class="ts-divider has-top-spaced-large"></div>
+                <p>
+                  <p class="ts-text">
+                    To start a plugin, Connector runs it with
                     <span class="ts-text is-code">
-                      exec
+                      -configure=
                     </span>
-                    call where Connector start the plugin. The configure spec JSON structure is defined in
+                    and a JSON value. The structure of this value is defined in the
                     <span class="ts-text is-code">
                       zoraxy_plugin
                     </span>
-                    library.
-                  </p>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    As the time of writing, the
-                    <span class="ts-text is-code">
-                      ConfigureSpec
-                    </span>
-                    only contains information on some basic info.
+                    library:
                   </p>
                 </p>
                 <pre><code class="language-go">type ConfigureSpec struct {
-	Port         int                  `json:&quot;port&quot;`          //Port to listen
-	RuntimeConst RuntimeConstantValue `json:&quot;runtime_const&quot;` //Runtime constant values
+	Port         int                  `json:&quot;port&quot;`                  //Port to listen
+	RuntimeConst RuntimeConstantValue `json:&quot;runtime_const&quot;`         //Runtime constant values
+	APIKey       string               `json:&quot;api_key,omitempty&quot;`     //API key for accessing Connector APIs, if the plugin has permitted endpoints
+	ZoraxyPort   int                  `json:&quot;zoraxy_port,omitempty&quot;` //The port that Connector is running on, used for making API calls to Connector
 	//To be expanded
 }
 
+type RuntimeConstantValue struct {
+	ZoraxyVersion    string `json:&quot;zoraxy_version&quot;`
+	ZoraxyUUID       string `json:&quot;zoraxy_uuid&quot;`
+	DevelopmentBuild bool   `json:&quot;development_build&quot;` //Whether the Connector is a development build or not
+}
 </code></pre>
-                <p>
-                  <p class="ts-text">
-                    The
+                <div class="ts-list is-unordered">
+                  <div class="item">
+                    The plugin has to listen on
                     <span class="ts-text is-code">
-                      ConfigureSpec
+                      127.0.0.1
                     </span>
-                    struct will be parsed to JSON and pass to your plugin via the
+                    with the given port. Connector selects a free port on each start.
+                  </div>
+                  <div class="item">
                     <span class="ts-text is-code">
-                      -configure=(json payload here)
+                      api_key
                     </span>
+                    and
+                    <span class="ts-text is-code">
+                      zoraxy_port
+                    </span>
+                    are for calls to the API of Connector. See
+                    <a href="7.%20Plugin%20API%20Access.html" target="_blank">
+                      Plugin API Access
+                    </a>
                     .
-                  </p>
-                </p>
+                  </div>
+                </div>
                 <p>
                   <p class="ts-text">
-                    In your plugin, you can use the
+                    In Go,
                     <span class="ts-text is-code">
-                      zoraxy_plugin
+                      ServeAndRecvSpec
                     </span>
-                    library to parse it or parse it manually (if you are developing a plugin with other languages).
+                    of the library handles both
+                    <span class="ts-text is-code">
+                      -introspect
+                    </span>
+                    and
+                    <span class="ts-text is-code">
+                      -configure
+                    </span>
+                    . In other languages, parse the JSON value yourself. To test a plugin without Connector, start it like this:
                   </p>
                 </p>
+                <pre><code class="language-bash">./helloworld -configure='{&quot;port&quot;:8081,&quot;runtime_const&quot;:{&quot;zoraxy_version&quot;:&quot;&quot;,&quot;zoraxy_uuid&quot;:&quot;&quot;,&quot;development_build&quot;:true}}'
+</code></pre>
               </div>
               <br>
               <br>

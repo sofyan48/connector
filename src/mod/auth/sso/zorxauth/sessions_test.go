@@ -26,7 +26,7 @@ func newTestAuthRouter(t *testing.T) *AuthRouter {
 	return &AuthRouter{Database: db, Options: getDefaultOptions()}
 }
 
-// restartAuthRouter simulates a Zoraxy restart: a new AuthRouter on the same
+// restartAuthRouter simulates a Connector restart: a new AuthRouter on the same
 // database that loads the persisted sessions, as NewAuthRouter does
 func restartAuthRouter(old *AuthRouter) *AuthRouter {
 	ar := &AuthRouter{Database: old.Database, Options: getDefaultOptions()}
@@ -79,7 +79,7 @@ func TestLoggedOutSessionDoesNotReviveAfterGracefulRestart(t *testing.T) {
 	}
 }
 
-// Zoraxy can be killed before Close() runs (e.g. a stop timeout while mDNS shuts down)
+// Connector can be killed before Close() runs (e.g. a stop timeout while mDNS shuts down)
 func TestSessionsAreWrittenThroughWithoutClose(t *testing.T) {
 	run1 := newTestAuthRouter(t)
 	alice := mustCreateUser(t, run1, "alice")

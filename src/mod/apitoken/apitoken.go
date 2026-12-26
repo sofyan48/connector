@@ -3,7 +3,7 @@ package apitoken
 /*
 	apitoken.go
 
-	Bearer tokens for the machine interfaces of Zoraxy. Only their hashes are stored
+	Bearer tokens for the machine interfaces of Connector. Only their hashes are stored
 */
 
 import (

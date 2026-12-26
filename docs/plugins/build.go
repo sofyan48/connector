@@ -160,7 +160,7 @@ func build() {
 
 				templateBody := string(templateBytes)
 				// Replace placeholders in the template
-				htmlContent := strings.ReplaceAll(templateBody, "{{title}}", n.Title+" | Connector Documentation")
+				htmlContent := strings.ReplaceAll(templateBody, "{{title}}", menuTitle(n.Title)+" | Connector Documentation")
 				htmlContent = strings.ReplaceAll(htmlContent, "{{content}}", string(docContent))
 				htmlContent = strings.ReplaceAll(htmlContent, "{{sideMenu}}", sideMenuHTML)
 				htmlContent = strings.ReplaceAll(htmlContent, "{{root_url}}", rootURL)

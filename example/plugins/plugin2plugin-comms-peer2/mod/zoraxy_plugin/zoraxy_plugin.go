@@ -10,7 +10,7 @@ import (
 /*
 	Plugins Includes.go
 
-	This file is copied from Zoraxy source code
+	This file is copied from Connector source code
 	You can always find the latest version under mod/plugins/includes.go
 	Usually this file are backward compatible
 */
@@ -30,10 +30,10 @@ type StaticCaptureRule struct {
 type ControlStatusCode int
 
 const (
-	ControlStatusCode_CAPTURED  ControlStatusCode = 280 //Traffic captured by plugin, ask Zoraxy not to process the traffic
-	ControlStatusCode_UNHANDLED ControlStatusCode = 284 //Traffic not handled by plugin, ask Zoraxy to process the traffic
-	ControlStatusCode_ERROR     ControlStatusCode = 580 //Error occurred while processing the traffic, ask Zoraxy to process the traffic and log the error
-	ControlStatusCode_DENY      ControlStatusCode = 286 //Dynamic capture sniff only: ask Zoraxy to reject the request with the status in X-Zoraxy-Deny-Status (default 403) and not forward it
+	ControlStatusCode_CAPTURED  ControlStatusCode = 280 //Traffic captured by plugin, ask Connector not to process the traffic
+	ControlStatusCode_UNHANDLED ControlStatusCode = 284 //Traffic not handled by plugin, ask Connector to process the traffic
+	ControlStatusCode_ERROR     ControlStatusCode = 580 //Error occurred while processing the traffic, ask Connector to process the traffic and log the error
+	ControlStatusCode_DENY      ControlStatusCode = 286 //Dynamic capture sniff only: ask Connector to reject the request with the status in X-Zoraxy-Deny-Status (default 403) and not forward it
 )
 
 type SubscriptionEvent struct {
@@ -45,7 +45,7 @@ type SubscriptionEvent struct {
 type RuntimeConstantValue struct {
 	ZoraxyVersion    string `json:"zoraxy_version"`
 	ZoraxyUUID       string `json:"zoraxy_uuid"`
-	DevelopmentBuild bool   `json:"development_build"` //Whether the Zoraxy is a development build or not
+	DevelopmentBuild bool   `json:"development_build"` //Whether the Connector is a development build or not
 }
 
 type PermittedAPIEndpoint struct {
@@ -85,14 +85,14 @@ type IntroSpect struct {
 		Once plugin is enabled these rules always applies to the enabled HTTP Proxy rule
 		This is faster than dynamic capture, but less flexible
 	*/
-	StaticCapturePaths   []StaticCaptureRule `json:"static_capture_paths"`   //Static capture paths of your plugin, see Zoraxy documentation for more details
+	StaticCapturePaths   []StaticCaptureRule `json:"static_capture_paths"`   //Static capture paths of your plugin, see Connector documentation for more details
 	StaticCaptureIngress string              `json:"static_capture_ingress"` //Static capture ingress path of your plugin (e.g. /s_handler)
 
 	/*
 		Dynamic Capture Settings
 
 		Once plugin is enabled, these rules will be captured and forward to plugin sniff
-		if the plugin sniff returns 280, the traffic will be captured
+		if the plugin sniff returns 200 (SniffResultAccept), the traffic will be captured
 		otherwise, the traffic will be forwarded to the next plugin
 		This is slower than static capture, but more flexible
 	*/
@@ -100,11 +100,11 @@ type IntroSpect struct {
 	DynamicCaptureIngress string `json:"dynamic_capture_ingress"` //Dynamic capture ingress path of your plugin (e.g. /d_handler)
 
 	/* UI Path for your plugin */
-	UIPath string `json:"ui_path"` //UI path of your plugin (e.g. /ui), will proxy the whole subpath tree to Zoraxy Web UI as plugin UI
+	UIPath string `json:"ui_path"` //UI path of your plugin (e.g. /ui), will proxy the whole subpath tree to Connector Web UI as plugin UI
 
 	/* Subscriptions Settings */
 	SubscriptionPath    string            `json:"subscription_path"`    //Subscription event path of your plugin (e.g. /notifyme), a POST request with SubscriptionEvent as body will be sent to this path when the event is triggered
-	SubscriptionsEvents map[string]string `json:"subscriptions_events"` //Subscriptions events of your plugin, paired with comments describing how the event is used, see Zoraxy documentation for more details
+	SubscriptionsEvents map[string]string `json:"subscriptions_events"` //Subscriptions events of your plugin, paired with comments describing how the event is used, see Connector documentation for more details
 
 	/* API Access Control */
 	PermittedAPIEndpoints []PermittedAPIEndpoint `json:"permitted_api_endpoints"` //List of API endpoints this plugin can access, and a description of why the plugin needs to access this endpoint
@@ -130,7 +130,7 @@ func ServeIntroSpect(pluginSpect *IntroSpect) {
 /*
 ConfigureSpec Payload
 
-Zoraxy will start your plugin with -configure flag,
+Connector will start your plugin with -configure flag,
 the plugin shell read this payload as JSON and configure itself
 by the supplied values like starting a web server at given port
 that listens to 127.0.0.1:port
@@ -138,15 +138,15 @@ that listens to 127.0.0.1:port
 type ConfigureSpec struct {
 	Port         int                  `json:"port"`                  //Port to listen
 	RuntimeConst RuntimeConstantValue `json:"runtime_const"`         //Runtime constant values
-	APIKey       string               `json:"api_key,omitempty"`     //API key for accessing Zoraxy APIs, if the plugin has permitted endpoints
-	ZoraxyPort   int                  `json:"zoraxy_port,omitempty"` //The port that Zoraxy is running on, used for making API calls to Zoraxy
+	APIKey       string               `json:"api_key,omitempty"`     //API key for accessing Connector APIs, if the plugin has permitted endpoints
+	ZoraxyPort   int                  `json:"zoraxy_port,omitempty"` //The port that Connector is running on, used for making API calls to Connector
 	//To be expanded
 }
 
 /*
 RecvExecuteConfigureSpec Function
 
-This function will read the configure spec from Zoraxy
+This function will read the configure spec from Connector
 and return the ConfigureSpec object
 
 Place this function after ServeIntroSpect function in your plugin main function

@@ -21,7 +21,7 @@ func checkSupportHotRebuild(dir string) bool {
 
 /*
 LoadPluginSpec loads a plugin specification from the plugin directory
-Zoraxy will start the plugin binary or the entry point script
+Connector will start the plugin binary or the entry point script
 with -introspect flag to get the plugin specification
 */
 func (m *Manager) LoadPluginSpec(pluginPath string) (*Plugin, error) {

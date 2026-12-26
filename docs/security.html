@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta content="width=device-width, initial-scale=1.0" name="viewport">
+		<meta content="Connector, WAF, OWASP, Scan Protection, Rate limit, CAPTCHA, Security" name="keywords">
+		<meta content="How to protect your hosts with WAF rules, scan protection and the other security features of Connector" name="description">
+		<meta name="author" content="sofyan48">
+
+		<title>Security | Connector</title>
+		<meta name="description" content="How to protect your hosts with WAF rules, scan protection and the other security features of Connector">
+
+		<meta property="og:url" content="https://sofyan48.github.io/connector/security.html">
+		<meta property="og:type" content="website">
+		<meta property="og:title" content="Connector Security">
+		<meta property="og:description" content="How to protect your hosts with WAF rules, scan protection and the other security features of Connector">
+		<meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
+
+		<meta name="twitter:card" content="summary_large_image">
+		<meta property="twitter:domain" content="sofyan48.github.io">
+		<meta property="twitter:url" content="https://sofyan48.github.io/connector/security.html">
+		<meta name="twitter:title" content="Connector Security">
+		<meta name="twitter:description" content="How to protect your hosts with WAF rules, scan protection and the other security features of Connector">
+		<meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
+
+		<!-- JavaScript Libs & styles (copied from index.html for visual parity) -->
+		<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+		
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.js" integrity="sha512-gnoBksrDbaMnlE0rhhkcx3iwzvgBGz6mOEj4/Y5ZY09n55dYddx6+WYc72A55qEesV8VX2iMomteIwobeGK1BQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.css" integrity="sha512-3quBdRGJyLy79hzhDDcBzANW+mVqPctrGCfIPosHQtMKb3rKsCxfyslzwlz2wj1dT8A7UX+sEvDjaUv+WExQrA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+		<link href="favicon.png" rel="icon">
+		<link href="img/icon.png" rel="apple-touch-icon">
+
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+        <link href="main.css" rel="stylesheet">
+
+		<!-- AOS.js -->
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js" integrity="sha512-A7AYk1fGKX6S2SsHywmPkrnzTZHrgiVT7GcQkLGDe2ev0aWb8zejytzS8wjo7PGEXKqJOrjQ4oORtnimIRZBtw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" integrity="sha512-1cK78a1o+ht2JcaW6g8OXYwqpev9+6GqOkz9xmBN9iUUhIndKtxwILGWYOSibOKjLsEdjyjZvYDq/cZwNeak0w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+        <style>
+			body{ background: #F8F9F7; }
+			#doc{ padding: 3rem 0 5rem; }
+			#doc h1{ font-weight: 700; }
+			#doc h2{ margin-top: 2.6em; scroll-margin-top: 1em; }
+			#doc li{ margin-bottom: 0.4em; }
+			#doc pre{ background: #1b1c1d; color: #f3f3f3; padding: 1em 1.2em; border-radius: 0.5em; overflow-x: auto; line-height: 1.5; }
+			#doc pre code{ background: none; color: inherit; padding: 0; }
+			#doc code{ background: rgba(0,0,0,0.06); padding: 0.1em 0.35em; border-radius: 0.25em; overflow-wrap: anywhere; }
+			#doc pre code{ overflow-wrap: normal; }
+			#doc pre, #doc code{ font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 0.92em; }
+			#doc pre code{ font-size: 1em; }
+			@media (min-width: 768px){ #doc td code{ white-space: nowrap; } }
+			#doc .toc{ columns: 2; }
+			@media (max-width: 600px){ #doc .toc{ columns: 1; } }
+		</style>
+	</head>
+	<body>
+		<div id="backToTopBtn" class="ui big icon button" onclick="backToTop();">
+			 <i class="ui arrow up icon"></i>
+		</div>
+		<button id="rwdmenubtn" class="ui black big icon button"><i class="ui bars icon"></i></button>
+			<div id="mainmenu" class="ui segment">
+        <div class="ui container">
+            <div class="ui small stackable secondary menu">
+                <div class="item">
+                    <img class="ui tiny image" src="img/logo.png" alt="Connector">
+                </div>
+                <a class="item" href="index.html">Home</a>
+                <a class="item" href="index.html#features">Features</a>
+                <a class="item" href="index.html#download">Install</a>
+                <a class="item" href="api.html">API</a>
+                <a class="item" href="mcp.html">MCP</a>
+                <a class="item" href="alerts.html">Alerts</a>
+                <a class="active item" href="security.html">Security</a>
+                <a class="item" href="zorxauth.html">Connector Auth</a>
+                <a class="item" href="plugins/html/">Plugins</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content -->
+<div id="doc" class="ui text container">
+<h1>Security</h1>
+<p>How to protect your hosts with WAF rules, scan protection and the other security features of Connector.</p>
+<ul class="toc">
+<li><a href="#overview">Overview</a></li>
+<li><a href="#waf">WAF rules</a></li>
+<li><a href="#scan">Scan Protection</a></li>
+<li><a href="#events">Security Events</a></li>
+<li><a href="#start">Recommended setup</a></li>
+</ul>
+<h2 id="overview">Overview</h2>
+<p>Most protections are set for each host, under <b>Proxy &gt; Hosts</b>, in the <b>Security</b> tab of the host. Scan Protection applies to all hosts at once.</p>
+<table class="ui celled table"><thead><tr><th>Protection</th><th>What it does</th><th>Where</th></tr></thead><tbody>
+<tr><td>WAF rules</td><td>Your own rules for requests, with OWASP signatures for SQL injection and XSS</td><td>Security tab of a host</td></tr>
+<tr><td>Block common exploits</td><td>Built-in patterns for SQL injection, XSS, path traversal and similar requests</td><td>Security tab of a host</td></tr>
+<tr><td>Block AI and other crawlers</td><td>Blocks known crawlers and automated agents. Experimental</td><td>Security tab of a host</td></tr>
+<tr><td>Scan Protection</td><td>Bans clients that search your sites for weak points</td><td><b>Security &gt; Scan Protection</b></td></tr>
+<tr><td>Access rules</td><td>Blacklist and whitelist by country and IP address</td><td><b>Security &gt; Access Control</b>, then select the rule in the host</td></tr>
+<tr><td>Rate limit</td><td>Requests per second for each IP address. More get error 429</td><td>Security tab of a host</td></tr>
+<tr><td>Allowed HTTP methods</td><td>Other methods get error 405</td><td>Security tab of a host</td></tr>
+<tr><td>CAPTCHA</td><td>Cloudflare Turnstile or Google reCAPTCHA before visitors can open the host</td><td>Security tab of a host</td></tr>
+<tr><td>Login</td><td>Basic auth, <a href="zorxauth.html">Connector Auth</a>, Forward Auth or OAuth2</td><td>Security tab of a host</td></tr>
+<tr><td>mTLS</td><td>Only lets in visitors with a client certificate from a CA you trust</td><td><b>Certificates &gt; mTLS</b></td></tr>
+</tbody></table>
+<h2 id="waf">WAF rules</h2>
+<p>A WAF rule compares each request with a condition and then allows or denies it. The rules follow the format of <a href="https://docs.cloud.google.com/armor/docs/create-security-policy-rules" target="_blank" rel="noopener noreferrer">Google Cloud Armor</a>.</p>
+<ol>
+<li>Open the <b>Security</b> tab of a host, and select <b>Add WAF rule</b> under <b>Exploit prevention</b>.</li>
+<li>Set a priority. The matching rule with the lowest number decides. Leave gaps, such as 1000 and 1010, so you can add rules in between.</li>
+<li>Enter an expression, or use the basic mode for a list of source addresses.</li>
+<li>Select the action: allow, or deny with status 403, 404 or 502.</li>
+<li>Turn on <b>Preview only</b>, so matches are only logged. Check <b>Security &gt; Security Events</b> for a while, then turn it off to enforce the rule.</li>
+</ol>
+<p>Requests that match no rule are allowed. The action allow only skips the remaining WAF rules, all other protections still apply.</p>
+<h3>Examples</h3>
+<p>Block the admin area, except for your own network:</p>
+<pre><code>request.path.urlDecode().lower().startsWith('/admin') &amp;&amp; !inIpRange(origin.user_ip, '198.51.100.0/24')</code></pre>
+<p>Block requests without an API key:</p>
+<pre><code>request.path.startsWith('/api/') &amp;&amp; !has(request.headers['x-api-key'])</code></pre>
+<p>Deny visitors from outside one country:</p>
+<pre><code>origin.region_code != 'ID'</code></pre>
+<p>Find SQL injection with the signatures of the OWASP Core Rule Set:</p>
+<pre><code>evaluatePreconfiguredWaf('sqli-v422-stable', {'sensitivity': 1})</code></pre>
+<h3>Attributes</h3>
+<table class="ui celled table"><thead><tr><th>Attribute</th><th>Value</th></tr></thead><tbody>
+<tr><td><code>origin.ip</code></td><td>Address the connection comes from</td></tr>
+<tr><td><code>origin.user_ip</code></td><td>Address of the visitor. Use this one behind another proxy or a CDN. It follows the trusted proxy settings</td></tr>
+<tr><td><code>origin.region_code</code></td><td>Country of the visitor, e.g. <code>ID</code></td></tr>
+<tr><td><code>request.method</code></td><td>e.g. <code>GET</code></td></tr>
+<tr><td><code>request.path</code>, <code>request.query</code></td><td>Path and query, not decoded</td></tr>
+<tr><td><code>request.scheme</code></td><td><code>http</code> or <code>https</code></td></tr>
+<tr><td><code>request.headers['name']</code></td><td>A header, with its name in lowercase</td></tr>
+</tbody></table>
+<h3>Functions</h3>
+<p><code>contains</code>, <code>startsWith</code>, <code>endsWith</code>, <code>matches</code>, <code>lower</code>, <code>upper</code>, <code>urlDecode</code>, <code>urlDecodeUni</code>, <code>base64Decode</code>, <code>utf8ToUnicode</code>, <code>inIpRange</code>, <code>has</code>, <code>size</code>, <code>int</code></p>
+<ul>
+<li>Use <code>urlDecode()</code> before <code>lower()</code>, because <code>%41</code> only becomes a letter once it is decoded.</li>
+<li>Write regular expressions as raw strings, e.g. <code>request.query.urlDecode().matches(r'(?i)union\s+select')</code>.</li>
+</ul>
+<h3>OWASP signatures</h3>
+<ul>
+<li>There are two sets: <code>sqli-v422-stable</code> for SQL injection and <code>xss-v422-stable</code> for XSS.</li>
+<li>The sensitivity goes from 1 to 4, and is 4 if you leave it out. Higher levels find more attacks, but also block more normal requests. Start with 1 and <b>Preview only</b>.</li>
+<li>If a signature blocks normal requests, copy its ID from the system log and exclude it: <code>{'sensitivity': 1, 'opt_out_rule_ids': ['owasp-crs-v042200-id942100-sqli']}</code>.</li>
+<li>The first 8 KB of the path, query, each header and the body are checked. The body can be a form, JSON or XML.</li>
+<li>Checking the body waits up to 15 seconds for these 8 KB, then answers with status 408, also in preview. Exclude paths that stream JSON: <code>!request.path.startsWith('/stream') &amp;&amp; evaluatePreconfiguredWaf(...)</code>.</li>
+</ul>
+<h3>Limits</h3>
+<p>Up to 100 rules for each host, 2048 bytes for an expression, and 10 address ranges for a rule in basic mode.</p>
+<h2 id="scan">Scan Protection</h2>
+<p>Bans automated scanners for a limited time, on all hosts and the default site. It is off by default. A client is banned if it</p>
+<ul>
+<li>sends the User-Agent of a known scanner,</li>
+<li>requests trap paths that no page links to, such as <code>/.env</code> or <code>/.git/config</code>,</li>
+<li>or requests many different paths that fail with a 4xx status.</li>
+</ul>
+<ol>
+<li>If Connector is behind a CDN or another proxy, first set up <b>Security &gt; Trusted Proxy</b> and trust proxy headers in the access rules of your hosts. Otherwise the address of the CDN is banned instead of the scanner.</li>
+<li>Open <b>Security &gt; Scan Protection</b>, and turn on <b>Enable scan protection</b> and <b>Preview only</b>.</li>
+<li>Save, and check after some days which clients would have been banned.</li>
+<li>Add addresses that must never be checked, then turn off the preview.</li>
+</ol>
+<table class="ui celled table"><thead><tr><th>Setting</th><th>Default</th><th>Range</th></tr></thead><tbody>
+<tr><td>Different failed paths</td><td>20</td><td>5 to 1000</td></tr>
+<tr><td>Within (seconds)</td><td>600</td><td>1 to 3600</td></tr>
+<tr><td>Ban for (minutes)</td><td>60</td><td>1 to 43200</td></tr>
+<tr><td>Ban after this many different trap paths</td><td>2</td><td>1 to 100</td></tr>
+</tbody></table>
+<ul>
+<li>You can add up to 200 trap paths of your own. Only failed requests count, so a path that exists on a host is not a trap there.</li>
+<li>Private addresses are never banned. An IPv6 client is banned with its whole /64 network.</li>
+<li>Bans are listed on the same page and can be removed there. All bans are cleared when Connector restarts.</li>
+<li>Scans that use a new address for every request cannot be found this way.</li>
+</ul>
+<h2 id="events">Security Events</h2>
+<p><b>Security &gt; Security Events</b> lists what the WAF rules, exploit checks, Scan Protection and rate limits detected, with the client, its country and the last request. You can search the list, filter it by type, severity and action, and ban a client from it.</p>
+<ul>
+<li>Repeated detections of a client are counted in one row.</li>
+<li>Up to 2,000 events are kept, the oldest are removed first.</li>
+<li>Queries, request bodies and cookies are never recorded.</li>
+</ul>
+<p>Get a message when Scan Protection bans a client with <a href="alerts.html">alerts</a>, or let an AI client read the events with <a href="mcp.html">MCP</a>.</p>
+<h2 id="start">Recommended setup</h2>
+<ol>
+<li>Under <b>Gateway &gt; Ingress</b>, use TLS and redirect HTTP to HTTPS. Turn off TLS 1.0 and 1.1.</li>
+<li>Do not open the management port, 8000 by default, to the internet.</li>
+<li>Turn on <b>Block common exploits</b> for public hosts, and a login for hosts that are only for you.</li>
+<li>Turn on Scan Protection with the preview, and enforce it after some days.</li>
+<li>Set up <a href="alerts.html">alerts</a> for failed logins and for logins from a new address.</li>
+</ol>
+</div>
+
+        <!-- Footer -->
+        <div id="footer">
+            <div class="ui container">
+                <br><br>
+                <div class="ui stackable grid" style="height: 100%;">
+                    <div class="six wide column" style="height: 100%;">
+                        <a href="./index.html"><img src="img/logo_white.png" class="ui small image"></a>
+                        <p><span style="font-weight: 300;">Connector</span><br>
+                            A modified version of <a style="color: white;" href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a> © Toby Chui and contributors</p>
+                        
+                        <div class="bottom-attach">
+                        <br><br>
+                            <div class="ui breadcrumb" style="margin-top: 0.4em;">
+                                <div class="section"><a style="color: white;" href="https://sofyan48.github.io/connector" target="_blank">sofyan48.github.io/connector</a></div>
+                                <div class="divider"> / </div>
+                                <div class="section"><span class="year">now</span></div>
+                            </div>
+                        </div>
+                    </div>
+                <div class="three wide column">
+                    <div class="ui list">
+                        <div class="item title">Guides</div>
+                        <div class="item"><a href="api.html">API Integration</a></div>
+                        <div class="item"><a href="mcp.html">MCP for AI Clients</a></div>
+                        <div class="item"><a href="alerts.html">Webhook Alerts</a></div>
+                        <div class="item"><a href="security.html">Security</a></div>
+                        <div class="item"><a href="zorxauth.html">Connector Auth</a></div>
+                        <div class="item"><a href="plugins/html/">Plugins</a></div>
+                    </div>
+                </div>
+                <div class="three wide column">
+                    <div class="ui list">
+                        <div class="item title">Install</div>
+                        <div class="item"><a href="index.html#download">Build from Source</a></div>
+                        <div class="item"><a href="https://github.com/sofyan48/connector/tree/main/docker#readme" target="_blank">Docker</a></div>
+                        <div class="item"><a href="https://github.com/sofyan48/connector#readme" target="_blank">README</a></div>
+                        <div class="item"><a href="nginx2connector.html">Nginx Converter</a></div>
+                    </div>
+                </div>
+                <div class="three wide column">
+                    <div class="ui list">
+                        <div class="item title">Project</div>
+                        <div class="item"><a href="https://github.com/sofyan48/connector" target="_blank">Source Code</a></div>
+                        <div class="item"><a href="https://github.com/sofyan48/connector/issues" target="_blank">Report a Problem</a></div>
+                        <div class="item"><a href="https://github.com/aroz-online/zoraxy-official-plugins" target="_blank">Official Plugin List</a></div>
+                        <div class="item"><a href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a></div>
+                    </div>
+                </div>
+                </div>
+            </div>
+            <br><br><br><br>
+        </div>
+
+
+		<script>
+				AOS.init();
+				$('#exampleTabs .item').tab();
+				$(".year").text(new Date().getFullYear());
+		</script>
+		<script src="main.js" defer></script>
+	</body>
+</html>
+

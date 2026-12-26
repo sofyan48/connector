@@ -229,7 +229,7 @@ func (ar *AuthRouter) HandleAuthProviderRouting(w http.ResponseWriter, r *http.R
 	headerCookieRedact(r, ar.options.RequestIncludedCookies, false)
 
 	// TODO: Add support for headers from upstream proxies. This will likely involve implementing some form of
-	//       proxy specific trust system within Zoraxy.
+	//       proxy specific trust system within Connector.
 	if ar.options.UseXOriginalHeaders {
 		rSetXOriginalHeaders(r, req)
 	} else {

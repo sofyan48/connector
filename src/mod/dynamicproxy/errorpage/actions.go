@@ -7,7 +7,7 @@ import (
 /*
 	Actions and Built-in Templates
 
-	An action is a situation where Zoraxy generates the error
+	An action is a situation where Connector generates the error
 	response by itself (e.g. request blocked by whitelist) instead
 	of forwarding the response from the upstream. Each action can
 	be assigned a template in the template manager
@@ -111,7 +111,7 @@ var actions = []*ActionInfo{
 	},
 }
 
-// BuiltinTemplate is a template embedded in the Zoraxy binary
+// BuiltinTemplate is a template embedded in the Connector binary
 type BuiltinTemplate struct {
 	ID      string
 	Name    string

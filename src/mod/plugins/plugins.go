@@ -1,7 +1,7 @@
 package plugins
 
 /*
-	Zoraxy Plugin Manager
+	Connector Plugin Manager
 
 	This module is responsible for managing plugins
 	loading plugins from the disk

@@ -553,7 +553,7 @@ func isSearchEngineHost(host string) bool {
 	return false
 }
 
-// hostMatcher matches hostnames that are served by this Zoraxy instance
+// hostMatcher matches hostnames that are served by this Connector instance
 type hostMatcher struct {
 	exact    map[string]bool
 	wildcard []string //Suffixes of wildcard rules, e.g. .example.com

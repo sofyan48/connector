@@ -169,7 +169,7 @@ func (s *Store) loadDataSet() (*geoDataSet, error) {
 
 // ReloadGeoDB reload the geoip dataset from the external geodb folder and hot
 // swap it into the store. This is called after a database update so the new
-// dataset can be used without restarting Zoraxy
+// dataset can be used without restarting Connector
 func (s *Store) ReloadGeoDB() error {
 	newDataSet, err := s.loadDataSet()
 	if err != nil {

@@ -102,7 +102,7 @@ func main() {
 		os.Exit(0)
 	}
 
-	/* Main Zoraxy Routines */
+	/* Main Connector Routines */
 	if !utils.ValidateListeningAddress(*webUIPort) {
 		fmt.Println("Malformed -port (listening address) paramter. Do you mean -port=:" + *webUIPort + "?")
 		os.Exit(0)

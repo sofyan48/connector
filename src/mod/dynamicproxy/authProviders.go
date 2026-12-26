@@ -203,7 +203,7 @@ func (h *ProxyHandler) handleZorxAuth(w http.ResponseWriter, r *http.Request, se
 	return h.Parent.Option.ZorxAuthAgentRouter.HandleAuthRouting(w, r)
 }
 
-// stripZorxAuthIdentityHeaders removes the Zoraxy Auth identity headers from a
+// stripZorxAuthIdentityHeaders removes the Connector Auth identity headers from a
 // request to a ZorxAuth protected endpoint that skips the login step
 // (exception rules or mTLS bypass), so the upstream cannot be fed a spoofed identity
 func (h *ProxyHandler) stripZorxAuthIdentityHeaders(sep *ProxyEndpoint, r *http.Request) {

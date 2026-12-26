@@ -69,6 +69,16 @@
           "filename": "2. Architecture/6. Compile a Plugin.md",
           "title": "Compile a Plugin",
           "type": "file"
+        },
+        {
+          "filename": "2. Architecture/7. Plugin API Access.md",
+          "title": "Plugin API Access",
+          "type": "file"
+        },
+        {
+          "filename": "2. Architecture/8. Events.md",
+          "title": "Events",
+          "type": "file"
         }
       ]
     },

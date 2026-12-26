@@ -127,7 +127,7 @@ func (p *PluginUiRouter) Handler() http.Handler {
 }
 
 // RegisterTerminateHandler registers the terminate handler for the PluginUiRouter
-// The terminate handler will be called when the plugin is terminated from Zoraxy plugin manager
+// The terminate handler will be called when the plugin is terminated from Connector plugin manager
 // if mux is nil, the handler will be registered to http.DefaultServeMux
 func (p *PluginUiRouter) RegisterTerminateHandler(termFunc func(), mux *http.ServeMux) {
 	p.terminateHandler = termFunc

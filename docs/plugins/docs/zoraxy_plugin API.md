@@ -20,14 +20,16 @@ func ServeIntroSpect(pluginSpect *IntroSpect)
 TYPES
 
 type ConfigureSpec struct {
-	Port         int                  `json:"port"`          //Port to listen
-	RuntimeConst RuntimeConstantValue `json:"runtime_const"` //Runtime constant values
+	Port         int                  `json:"port"`                  //Port to listen
+	RuntimeConst RuntimeConstantValue `json:"runtime_const"`         //Runtime constant values
+	APIKey       string               `json:"api_key,omitempty"`     //API key for accessing Connector APIs, if the plugin has permitted endpoints
+	ZoraxyPort   int                  `json:"zoraxy_port,omitempty"` //The port that Connector is running on, used for making API calls to Connector
 
 }
     ConfigureSpec Payload
 
-    Connector will start your plugin with -configure flag, the plugin shell read
-    this payload as JSON and configure itself by the supplied values like
+    Connector will start your plugin with -configure flag, the plugin shell
+    read this payload as JSON and configure itself by the supplied values like
     starting a web server at given port that listens to 127.0.0.1:port
 
 func RecvConfigureSpec() (*ConfigureSpec, error)
@@ -51,6 +53,7 @@ const (
 	ControlStatusCode_CAPTURED  ControlStatusCode = 280 //Traffic captured by plugin, ask Connector not to process the traffic
 	ControlStatusCode_UNHANDLED ControlStatusCode = 284 //Traffic not handled by plugin, ask Connector to process the traffic
 	ControlStatusCode_ERROR     ControlStatusCode = 580 //Error occurred while processing the traffic, ask Connector to process the traffic and log the error
+	ControlStatusCode_DENY      ControlStatusCode = 286 //Dynamic capture sniff only: ask Connector to reject the request with the status in X-Zoraxy-Deny-Status (default 403) and not forward it
 )
 type DynamicSniffForwardRequest struct {
 	Method     string              `json:"method"`
@@ -58,6 +61,7 @@ type DynamicSniffForwardRequest struct {
 	URL        string              `json:"url"`
 	Header     map[string][]string `json:"header"`
 	RemoteAddr string              `json:"remote_addr"`
+	ClientIP   string              `json:"client_ip"` //Trusted-proxy resolved client IP; use this instead of the Header or RemoteAddr fields to identify the client
 	Host       string              `json:"host"`
 	RequestURI string              `json:"request_uri"`
 	Proto      string              `json:"proto"`
@@ -78,9 +82,20 @@ func DecodeForwardRequestPayload(jsonBytes []byte) (DynamicSniffForwardRequest, 
     DecodeForwardRequestPayload decodes JSON bytes into a
     DynamicSniffForwardRequest object
 
-func EncodeForwardRequestPayload(r *http.Request) DynamicSniffForwardRequest
-    GetForwardRequestPayload returns a DynamicSniffForwardRequest object from an
-    http.Request object
+func EncodeForwardRequestPayload(r *http.Request, clientIP string) DynamicSniffForwardRequest
+    GetForwardRequestPayload returns a DynamicSniffForwardRequest object from
+    an http.Request object. clientIP should be the trusted-proxy resolved
+    client IP (e.g. from the access rule's GetClientIP), not re-derived from
+    the raw request headers, otherwise a client can spoof its reported IP via
+    X-Forwarded-For / X-Real-IP / etc.
+
+func (dsfr *DynamicSniffForwardRequest) Deny(status int, reason string) SniffResult
+    Deny tells Connector to answer the client with the given status (400-599,
+    default 403) instead of forwarding the request. Connector logs the request
+    as plugin-deny:<reason>; in the reason, anything except letters, digits,
+    '.', '_' and '-' becomes '-', and it is cut to 64 characters. Statistics
+    count all denials as plugin-deny. Return SniffResultDeny from the sniff
+    handler after calling this.
 
 func (dsfr *DynamicSniffForwardRequest) GetRequest() *http.Request
     GetRequest returns the original http.Request object, for debugging purposes
@@ -113,7 +128,7 @@ type IntroSpect struct {
 	//		Dynamic Capture Settings
 	//
 	//		Once plugin is enabled, these rules will be captured and forward to plugin sniff
-	//		if the plugin sniff returns 280, the traffic will be captured
+	//		if the plugin sniff returns 200 (SniffResultAccept), the traffic will be captured
 	//		otherwise, the traffic will be forwarded to the next plugin
 	//		This is slower than static capture, but more flexible
 
@@ -125,7 +140,10 @@ type IntroSpect struct {
 
 	//  Subscriptions Settings
 	SubscriptionPath    string            `json:"subscription_path"`    //Subscription event path of your plugin (e.g. /notifyme), a POST request with SubscriptionEvent as body will be sent to this path when the event is triggered
-	SubscriptionsEvents map[string]string `json:"subscriptions_events"` //Subscriptions events of your plugin, see Connector documentation for more details
+	SubscriptionsEvents map[string]string `json:"subscriptions_events"` //Subscriptions events of your plugin, paired with comments describing how the event is used, see Connector documentation for more details
+
+	//  API Access Control
+	PermittedAPIEndpoints []PermittedAPIEndpoint `json:"permitted_api_endpoints"` //List of API endpoints this plugin can access, and a description of why the plugin needs to access this endpoint
 }
     IntroSpect Payload
 
@@ -165,6 +183,12 @@ func (p *PathRouter) SetDebugPrintMode(enable bool)
 func (p *PathRouter) SetDefaultHandler(handler http.Handler)
     SetDefaultHandler sets the default handler for the router This handler will
     be called if no path handler is found
+
+type PermittedAPIEndpoint struct {
+	Method   string `json:"method"`   //HTTP method for the API endpoint (e.g., GET, POST)
+	Endpoint string `json:"endpoint"` //The API endpoint that the plugin can access
+	Reason   string `json:"reason"`   //The reason why the plugin needs to access this endpoint
+}
 
 type PluginType int
 
@@ -221,6 +245,11 @@ func NewPluginEmbedUIRouter(pluginID string, targetFs *embed.FS, targetFsPrefix 
 func (p *PluginUiRouter) AttachHandlerToMux(mux *http.ServeMux)
     Attach the embed UI handler to the target http.ServeMux
 
+func (p *PluginUiRouter) HandleFunc(pattern string, handler func(http.ResponseWriter, *http.Request), mux *http.ServeMux)
+    HandleFunc registers a handler function for the given pattern The pattern
+    should start with the handler prefix, e.g. /ui/hello If the pattern does not
+    start with the handler prefix, it will be prepended with the handler prefix
+
 func (p *PluginUiRouter) Handler() http.Handler
     GetHttpHandler returns the http.Handler for the PluginUiRouter
 
@@ -241,8 +270,9 @@ type SniffHandler func(*DynamicSniffForwardRequest) SniffResult
 type SniffResult int
 
 const (
-	SniffResultAccpet SniffResult = iota // Forward the request to this plugin dynamic capture ingress
+	SniffResultAccept SniffResult = iota // Forward the request to this plugin dynamic capture ingress
 	SniffResultSkip                      // Skip this plugin and let the next plugin handle the request
+	SniffResultDeny                      // Ask Connector to reject the request; see DynamicSniffForwardRequest.Deny for status and reason
 )
 type StaticCaptureRule struct {
 	CapturePath string `json:"capture_path"`

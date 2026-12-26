@@ -3,27 +3,27 @@
   <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <meta content="Reverse Proxy, Open Source, Aroz, Go, OS, NAS, Cloud" name="keywords">
-    <meta content="Simplify your self-hosted services with Connector, the ultimate homelab networking toolbox" name="description">
+    <meta content="Connector, Reverse Proxy, Open Source, Go, ACME, WAF, API, MCP" name="keywords">
+    <meta content="A reverse proxy with automatic certificates, WAF rules, alerts, and an API for the domains of your customers" name="description">
     <meta name="author" content="sofyan48, tobychui">
 
     <!-- HTML Meta Tags -->
-    <title>Homelab Gateway | Connector</title>
-    <meta name="description" content="Simplify your self-hosted services with Connector, the ultimate homelab networking toolbox">
+    <title>Connector | Reverse Proxy with API, Security and Alerts</title>
+    <meta name="description" content="A reverse proxy with automatic certificates, WAF rules, alerts, and an API for the domains of your customers">
 
     <!-- Facebook Meta Tags -->
     <meta property="og:url" content="https://sofyan48.github.io/connector/">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Hello Connector">
-    <meta property="og:description" content="Simplify your self-hosted services with Connector, the ultimate homelab networking toolbox">
+    <meta property="og:title" content="Connector">
+    <meta property="og:description" content="A reverse proxy with automatic certificates, WAF rules, alerts, and an API for the domains of your customers">
     <meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
 
     <!-- Twitter Meta Tags -->
     <meta name="twitter:card" content="summary_large_image">
     <meta property="twitter:domain" content="sofyan48.github.io">
     <meta property="twitter:url" content="https://sofyan48.github.io/connector/">
-    <meta name="twitter:title" content="Hello Connector">
-    <meta name="twitter:description" content="Simplify your self-hosted services with Connector, the ultimate homelab networking toolbox">
+    <meta name="twitter:title" content="Connector">
+    <meta name="twitter:description" content="A reverse proxy with automatic certificates, WAF rules, alerts, and an API for the domains of your customers">
     <meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
 
     <!-- JavaScript Libs-->
@@ -56,42 +56,26 @@
         <div class="ui container">
             <div class="ui small stackable secondary menu">
                 <div class="item">
-                    <img class="ui tiny image" src="img/logo.png">
+                    <img class="ui tiny image" src="img/logo.png" alt="Connector">
                 </div>
-                <a class="item" href="#mainmenu">
-                    Home
-                </a>
-                <a class="item" href="#about">
-                    About Connector
-                </a>
-                <a class="item" href="#features">
-                    Screenshots
-                </a>
-                <a class="item" href="#download">
-                    Install
-                </a>
-                <a class="item" href="api.html">
-                    API
-                </a>
-                <a class="item" href="#learnmore">
-                    Learn More
-                </a>
+                <a class="item" href="#mainmenu">Home</a>
+                <a class="item" href="#features">Features</a>
+                <a class="item" href="#download">Install</a>
+                <a class="item" href="api.html">API</a>
+                <a class="item" href="mcp.html">MCP</a>
+                <a class="item" href="alerts.html">Alerts</a>
+                <a class="item" href="security.html">Security</a>
+                <a class="item" href="zorxauth.html">Connector Auth</a>
+                <a class="item" href="plugins/html/">Plugins</a>
             </div>
         </div>
     </div>
-    <!-- 
-    <div class="messageBanner">
-        <div class="ui text container">
-            <p>This site is currently under development. Some information might not be ready.
-            </p>
-        </div>
-    </div>
-    -->
+
     <div id="slideshowBanner">
         <div class="title">
             <h1>Connector</h1>
             <div class="ui divider" style="border-top: 1px solid rgba(255,255,255,0.5); "></div>
-            <p>The ultimate homelab networking toolbox for self-hosted services
+            <p>A reverse proxy with automatic certificates, security, alerts and an API
             </p>
             <a href="#download" class="ui basic white button"><i style="color:white;" class="ui download icon"></i><span>Install</span></a>
             <a href="https://github.com/sofyan48/connector" class="ui basic white button" target="_blank"><i style="color: white;" class="ui code icon"></i><span>Source Code</span></a>
@@ -114,7 +98,7 @@
         </div>
     </div>
     <br><br><br><br>
-    <!-- About ArozOS-->
+    <!-- About Connector -->
     <div id="about" class="ui text container">
         <div class="ui stackable grid" data-aos="fade-up">
             <div class="six wide column" align="right">
@@ -123,32 +107,32 @@
             <div class="ten wide column">
                 <div class="about-text-wrapper">
                     <p class="about-title"><b>Reverse Proxy</b></p>
-                    <p><span>Easy setups with dynamic updates</span></p>
-                    <p>Access your reverse proxy and self-hosted services from any computer with a browser, anytime, anywhere.
+                    <p><span>Set up in the browser, without config files</span></p>
+                    <p>Enter a domain and the address of your service, and Connector serves it with HTTPS. Quick Start leads you through the first setup.
                     </p>
                     <div class="ui list">
                         <div class="item">
                             <i class="caret right icon"></i>
                             <div class="content">
-                                Simple setups with web UI
+                                Changes apply at once, without a restart
                             </div>
                         </div>
                         <div class="item">
                             <i class="caret right icon"></i>
                             <div class="content">
-                                Change settings on the fly without restarting
+                                Certificates are obtained and renewed automatically
                             </div>
                         </div>
                         <div class="item">
                             <i class="caret right icon"></i>
                             <div class="content">
-                                One of the best reverse proxy manager for beginners
+                                Pick the target from your Docker containers
                             </div>
                         </div>
                         <div class="item">
                             <i class="caret right icon"></i>
                             <div class="content">
-                                Easily install plugins and edit configurations
+                                A single program, or a Docker image that you build
                             </div>
                         </div>
                     </div>
@@ -161,33 +145,33 @@
             </div>
             <div class="ten wide column">
                 <div class="about-text-wrapper">
-                    <p class="about-title"><b>Real-time Analytics</b></p>
-                    <p><span>Dynamic statistic and access control</span></p>
-                    <p>Provide real time statistical overview, take advantage of the real time traffic and situations to make better decisions.
+                    <p class="about-title"><b>See what happens</b></p>
+                    <p><span>Traffic, uptime and security in one place</span></p>
+                    <p>The dashboard shows requests, network traffic and the state of your upstreams while they change.
                     </p>
                     <div class="ui list">
                         <div class="item">
                             <i class="caret right icon"></i>
                             <div class="content">
-                                Real time visitor statistic
+                                Statistics by day, country and host
                             </div>
                         </div>
                         <div class="item">
                             <i class="caret right icon"></i>
                             <div class="content">
-                                Instant network utilitization overview
+                                Uptime checks for each upstream
                             </div>
                         </div>
                         <div class="item">
                             <i class="caret right icon"></i>
                             <div class="content">
-                                No-reload access control and settings
+                                A list of attacks that were blocked
                             </div>
                         </div>
                         <div class="item">
                             <i class="caret right icon"></i>
                             <div class="content">
-                                One-click setting change with no downtime
+                                Alerts by webhook and Telegram
                             </div>
                         </div>
                     </div>
@@ -197,8 +181,97 @@
     </div>
     <br><br><br><br>
     <!-- Features -->
-    <div class="ui divider"></div>
     <div id="features" class="ui container">
+        <div class="centered title">
+            <h1>Features</h1>
+            <p>What Connector does, and the guides to set it up.</p>
+        </div>
+        <div class="ui three stackable cards">
+            <div class="card">
+                <div class="content">
+                    <div class="header"><i class="blue globe icon"></i> Reverse proxy</div>
+                    <div class="description">Hosts with HTTP/2, HTTP/3 and WebSocket, wildcard domains, load balancing over several upstreams, virtual directories and custom headers.</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="content">
+                    <div class="header"><i class="blue plug icon"></i> Domain API</div>
+                    <div class="description">Your application adds the domains of its customers. Connector checks the DNS records, obtains the certificates and renews them.</div>
+                </div>
+                <a class="ui bottom attached basic button" href="api.html">API guide</a>
+            </div>
+            <div class="card">
+                <div class="content">
+                    <div class="header"><i class="green shield alternate icon"></i> Security</div>
+                    <div class="description">WAF rules with OWASP signatures, Scan Protection, Security Events, access rules by country and IP, rate limits and CAPTCHA.</div>
+                </div>
+                <a class="ui bottom attached basic button" href="security.html">Security guide</a>
+            </div>
+            <div class="card">
+                <div class="content">
+                    <div class="header"><i class="violet robot icon"></i> MCP for AI clients</div>
+                    <div class="description">Claude and other AI clients can read the state of your node, its traffic and its security events. Read-only.</div>
+                </div>
+                <a class="ui bottom attached basic button" href="mcp.html">MCP guide</a>
+            </div>
+            <div class="card">
+                <div class="content">
+                    <div class="header"><i class="orange bell icon"></i> Alerts</div>
+                    <div class="description">Messages to webhooks and Telegram when an upstream is down, a certificate cannot be renewed, a scanner is banned or logins fail.</div>
+                </div>
+                <a class="ui bottom attached basic button" href="alerts.html">Webhook guide</a>
+            </div>
+            <div class="card">
+                <div class="content">
+                    <div class="header"><i class="teal user circle icon"></i> Connector Auth</div>
+                    <div class="description">A login page for your hosts with users, group policies, 2FA and passkeys. Forward Auth, OAuth2 and basic auth work too.</div>
+                </div>
+                <a class="ui bottom attached basic button" href="zorxauth.html">Connector Auth guide</a>
+            </div>
+            <div class="card">
+                <div class="content">
+                    <div class="header"><i class="green lock icon"></i> Certificates</div>
+                    <div class="description">Free certificates from Let's Encrypt with automatic renewal, wildcards with the DNS challenge, your own certificates and mTLS.</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="content">
+                    <div class="header"><i class="blue random icon"></i> Redirects and streams</div>
+                    <div class="description">Redirection rules, and forwarding of TCP and UDP ports to other servers.</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="content">
+                    <div class="header"><i class="orange chart bar icon"></i> Monitoring</div>
+                    <div class="description">Live dashboard, statistics for each day, uptime checks of the upstreams, and request logs.</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="content">
+                    <div class="header"><i class="violet puzzle piece icon"></i> Plugins</div>
+                    <div class="description">Install plugins from the App Store, or write your own in Go or another language.</div>
+                </div>
+                <a class="ui bottom attached basic button" href="plugins/html/">Plugin guide</a>
+            </div>
+            <div class="card">
+                <div class="content">
+                    <div class="header"><i class="teal file code outline icon"></i> Static web server</div>
+                    <div class="description">Serves a folder of the server, with WebDAV access to its files. Error pages can be changed as well.</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="content">
+                    <div class="header"><i class="grey terminal icon"></i> Network tools</div>
+                    <div class="description">Web SSH, IP and port scanner, mDNS discovery, Wake-on-LAN and IP converters.</div>
+                </div>
+            </div>
+        </div>
+        <br><br>
+    </div>
+    <div class="ui divider"></div>
+
+    <!-- Screenshots -->
+    <div id="screenshots" class="ui container">
         <div class="centered title">
             <h1>Screenshots
             </h1>
@@ -232,7 +305,7 @@
                 <a class="item" data-tab="docker"><i class="blue docker icon"></i> Docker</a>
             </div>
             <div class="ui bottom attached active tab segment" data-tab="build">
-                <p>Requires Go and Node.js. See the README on GitHub for the versions and details.
+                <p>Requires Go 1.26.10 or higher and Node.js 22.12 or higher.
                 </p>
                 <div class="ui black message">
                     <code>
@@ -254,7 +327,7 @@
             <span>After Connector is started, navigate to
             </span> 
             <a href="http://localhost:8000" target="_blank">http://localhost:8000</a> 
-            <span>to continue account and system setup.
+            <span>to create your account. Then open <b>Quick Start</b>.
             </span>
         </p>
         <br><br>
@@ -276,42 +349,6 @@
                         <i class="black github icon"></i>
                         <div class="content">
                             Github
-                        </div>
-                    </div>
-                </a>
-                <i class="divider"> </i>
-                <a class="section externallink" href="api.html">
-                    <div class="ui icon header">
-                        <i class="blue plug icon"></i>
-                        <div class="content">
-                            API Integration
-                        </div>
-                    </div>
-                </a>
-                <i class="divider"> </i>
-                <a class="section externallink" href="mcp.html">
-                    <div class="ui icon header">
-                        <i class="violet robot icon"></i>
-                        <div class="content">
-                            MCP for AI Clients
-                        </div>
-                    </div>
-                </a>
-                <i class="divider"> </i>
-                <a class="section externallink" href="alerts.html">
-                    <div class="ui icon header">
-                        <i class="orange bell icon"></i>
-                        <div class="content">
-                            Webhook Alerts
-                        </div>
-                    </div>
-                </a>
-                <i class="divider"> </i>
-                <a class="section externallink" href="plugins/html/" target="_blank">
-                    <div class="ui icon header">
-                        <i class="green code icon"></i>
-                        <div class="content">
-                            Plugin Devs
                         </div>
                     </div>
                 </a>
@@ -350,33 +387,31 @@
                 </div>
                 <div class="three wide column">
                     <div class="ui list">
-                        <div class="item title">Developer Tools
-                        </div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector#readme" target="_blank">Documentation</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector" target="_blank">Source Code</a></div>
-                        <div class="item"><a href="https://github.com/aroz-online/zoraxy-official-plugins" target="_blank">Official Plugin List</a></div>
-                        <div class="item"><a href="./api.html">API Integration</a></div>
-                        <div class="item"><a href="./mcp.html">MCP for AI Clients</a></div>
-                        <div class="item"><a href="./alerts.html">Webhook Alerts</a></div>
-                        <div class="item"><a href="plugins/html/" target="_blank">Plugin Development Guide</a></div>
-                        <div class="item"><a href="./nginx2connector.html" target="_blank">Nginx to Connector Converter</a></div>
-                    </div>
-                </div>	
-                <div class="three wide column">
-                    <div class="ui list">
-                        <div class="item title">Related Projects
-                        </div>
-                        <div class="item"><a href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a></div>
-                        <div class="item"><a href="./zorxauth.html">Connector Auth</a></div>
+                        <div class="item title">Guides</div>
+                        <div class="item"><a href="api.html">API Integration</a></div>
+                        <div class="item"><a href="mcp.html">MCP for AI Clients</a></div>
+                        <div class="item"><a href="alerts.html">Webhook Alerts</a></div>
+                        <div class="item"><a href="security.html">Security</a></div>
+                        <div class="item"><a href="zorxauth.html">Connector Auth</a></div>
+                        <div class="item"><a href="plugins/html/">Plugins</a></div>
                     </div>
                 </div>
                 <div class="three wide column">
                     <div class="ui list">
-                        <div class="item title">Related Links
-                        </div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector#usage" target="_blank">Getting Started</a></div>
-                        <div class="item"><a href="https://github.com/sofyan48/connector/tree/main/docker" target="_blank">Connector Docker</a></div>
+                        <div class="item title">Install</div>
+                        <div class="item"><a href="index.html#download">Build from Source</a></div>
+                        <div class="item"><a href="https://github.com/sofyan48/connector/tree/main/docker#readme" target="_blank">Docker</a></div>
+                        <div class="item"><a href="https://github.com/sofyan48/connector#readme" target="_blank">README</a></div>
+                        <div class="item"><a href="nginx2connector.html">Nginx Converter</a></div>
+                    </div>
+                </div>
+                <div class="three wide column">
+                    <div class="ui list">
+                        <div class="item title">Project</div>
+                        <div class="item"><a href="https://github.com/sofyan48/connector" target="_blank">Source Code</a></div>
                         <div class="item"><a href="https://github.com/sofyan48/connector/issues" target="_blank">Report a Problem</a></div>
+                        <div class="item"><a href="https://github.com/aroz-online/zoraxy-official-plugins" target="_blank">Official Plugin List</a></div>
+                        <div class="item"><a href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a></div>
                     </div>
                 </div>
             </div>

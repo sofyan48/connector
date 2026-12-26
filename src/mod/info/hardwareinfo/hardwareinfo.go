@@ -20,7 +20,7 @@ import (
 
 */
 
-// systemWideLogger is the optional Zoraxy system-wide logger. When not set,
+// systemWideLogger is the optional Connector system-wide logger. When not set,
 // messages fall back to stdout via the standard log package.
 var systemWideLogger *logger.Logger
 

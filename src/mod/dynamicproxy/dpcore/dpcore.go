@@ -94,7 +94,7 @@ type ResponseRewriteRuleSet struct {
 
 	/* System Information Payload */
 	DevelopmentMode bool   //Inject dev mode information to requests
-	Version         string //Version number of Zoraxy, use for X-Proxy-By
+	Version         string //Version number of Connector, use for X-Proxy-By
 
 	/* HTTP/3 (QUIC) */
 	AltSvc string //Alt-Svc header value to advertise HTTP/3 support; empty = no header

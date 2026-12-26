@@ -51,19 +51,19 @@ func TestZorxAuthExemptRouteStripsIdentityHeaders(t *testing.T) {
 	}
 }
 
-// Endpoints that do not use Zoraxy Auth are left alone, an upstream proxy may set these headers
+// Endpoints that do not use Connector Auth are left alone, an upstream proxy may set these headers
 func TestStripZorxAuthIdentityHeadersOnlyForZorxAuthEndpoints(t *testing.T) {
 	h := newZorxAuthTestHandler()
 
 	r := spoofedIdentityRequest("/")
 	h.stripZorxAuthIdentityHeaders(newZorxAuthEndpoint(AuthMethodNone), r)
 	if r.Header.Get("Remote-User") != "admin" {
-		t.Errorf("headers of a non Zoraxy Auth endpoint should be untouched")
+		t.Errorf("headers of a non Connector Auth endpoint should be untouched")
 	}
 
 	r = spoofedIdentityRequest("/")
 	h.stripZorxAuthIdentityHeaders(newZorxAuthEndpoint(AuthMethodZorxAuth), r)
 	if r.Header.Get("Remote-User") != "" || r.Header.Get("Remote-User-Id") != "" {
-		t.Errorf("identity headers should be stripped for a Zoraxy Auth endpoint")
+		t.Errorf("identity headers should be stripped for a Connector Auth endpoint")
 	}
 }

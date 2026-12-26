@@ -30,7 +30,7 @@
             Connector plugins are distributed as platform-dependent binaries, making them tailored to specific operating systems and CPU architectures. 
             These binaries are named following a convention that includes the operating system, CPU architecture, and plugin name, such as <span class="ts-text is-code">linux_amd64_foobar</span>, <span class="ts-text is-code">windows_amd64_foobar.exe</span>, or <span class="ts-text is-code">linux_arm64_foobar</span>. 
             <br><br>
-            To manually install a plugins for testing, simply place the binary file into the <span class="ts-text is-code">/plugins/{plugin_name}/</span> folder within your Connector installation directory.
+            To manually install a plugin for testing, simply place the binary file into the <span class="ts-text is-code">plugins/{plugin_name}/</span> folder within your Connector installation directory.
         </p>
 
         <div class="ts-box is-warning is-start-indicated">
@@ -38,16 +38,14 @@
                 <p>
                     <strong>Warning:</strong> The binary name inside the folder must match the plugin folder name. 
                     For example, the binary should be named <span class="ts-text is-code">foobar</span> (or <span class="ts-text is-code">foobar.exe</span> on Windows) 
-                    if placed in the <span class="ts-text is-code">/plugins/foobar/</span> folder. 
+                    if placed in the <span class="ts-text is-code">plugins/foobar/</span> folder. 
                     Avoid using names like <span class="ts-text is-code">foobar_plugin.exe</span>.
                 </p>
             </div>
         </div>
         
         <p>
-            For distribution, a plugin store system is used. The plugin store architecture is similar to the one built into the Arduino IDE, 
-            with a manager URL (a JSON file) where all the plugins supported by that store will be listed. 
-            See the documentation section for more details on how to implement your own plugin store.
+            Most users install plugins from the App Store of Connector. It reads JSON files with lists of plugins. See Installing Plugin in the documentation for their format.
         </p>
 
         <div class="ts-divider"></div>

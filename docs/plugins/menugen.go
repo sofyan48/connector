@@ -26,8 +26,16 @@ func generateSideMenu(doctreeJson string, selectedTitle string, rootURL string) 
 	buffer.WriteString(`<div class="ts-box">
 	<div class="ts-menu is-end-icon">`)
 
+	// The overview comes first, although "index" is sorted after the numbered folders
 	for _, item := range root.Files {
-		writeMenuItem(&buffer, item, selectedTitle, rootURL)
+		if item.Title == "index" {
+			writeMenuItem(&buffer, item, selectedTitle, rootURL)
+		}
+	}
+	for _, item := range root.Files {
+		if item.Title != "index" {
+			writeMenuItem(&buffer, item, selectedTitle, rootURL)
+		}
 	}
 
 	buffer.WriteString(`
@@ -35,6 +43,17 @@ func generateSideMenu(doctreeJson string, selectedTitle string, rootURL string) 
 </div>`)
 
 	return buffer.String(), nil
+}
+
+// menuTitle returns the text of a page in the side menu
+func menuTitle(title string) string {
+	switch title {
+	case "index":
+		return "Overview"
+	case "zoraxy_plugin API":
+		return "Library Reference"
+	}
+	return title
 }
 
 func writeMenuItem(buffer *bytes.Buffer, item MenuItem, selectedTitle string, rootURL string) {
@@ -53,7 +72,7 @@ func writeMenuItem(buffer *bytes.Buffer, item MenuItem, selectedTitle string, ro
 		buffer.WriteString(fmt.Sprintf(`
 		<a class="item%s" href="%s">
 			%s
-		</a>`, activeClass, urlPath, item.Title))
+		</a>`, activeClass, urlPath, menuTitle(item.Title)))
 	} else if item.Type == "folder" {
 		buffer.WriteString(fmt.Sprintf(`
 		<a class="item">

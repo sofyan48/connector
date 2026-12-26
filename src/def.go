@@ -201,8 +201,8 @@ var (
 	zorxAuthRouter    *zorxauth.AuthRouter //ZorxAuth router for ZorxAuth SSO authentication
 
 	//Helper modules
-	AnalyticLoader    *analytic.DataLoader  //Data loader for Zoraxy Analytic
+	AnalyticLoader    *analytic.DataLoader  //Data loader for Connector Analytic
 	DockerUXOptimizer *dockerux.UXOptimizer //Docker user experience optimizer, community contribution only
-	SystemWideLogger  *logger.Logger        //Logger for Zoraxy
+	SystemWideLogger  *logger.Logger        //Logger for Connector
 	LogViewer         *logviewer.Viewer     //Log viewer HTTP handlers
 )

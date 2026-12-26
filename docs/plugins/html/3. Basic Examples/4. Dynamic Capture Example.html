@@ -66,8 +66,11 @@
           <a href="./../index.html" class="item" style="user-select: none;">
             <img id="sysicon" class="ts-image" style="height: 30px" white_src="./../assets/logo.png" dark_src="./../assets/logo_white.png" src="./../assets/logo.png"></img>
           </a>
-          <a href="#!" class="is-active item">
-            Documents
+          <a href="./../../../index.html" class="item">
+            Home
+          </a>
+          <a href="./../index.html" class="is-active item">
+            Plugins
           </a>
           <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
             Examples
@@ -83,6 +86,9 @@
           <div class="column is-4-wide">
             <div class="ts-box">
               <div class="ts-menu is-end-icon">
+                <a class="item" href="../index.html">
+                  Overview
+                </a>
                 <a class="item">
                   Introduction
                   <span class="ts-icon is-caret-down-icon"></span>
@@ -127,6 +133,12 @@
                   <a class="item" href="../2. Architecture/6. Compile a Plugin.html">
                     Compile a Plugin
                   </a>
+                  <a class="item" href="../2. Architecture/7. Plugin API Access.html">
+                    Plugin API Access
+                  </a>
+                  <a class="item" href="../2. Architecture/8. Events.html">
+                    Events
+                  </a>
                 </div>
                 <a class="item">
                   Basic Examples
@@ -146,11 +158,35 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../index.html">
-                  index
-                </a>
                 <a class="item" href="../zoraxy_plugin API.html">
-                  zoraxy_plugin API
+                  Library Reference
+                </a>
+              </div>
+            </div>
+            <div class="ts-box has-top-spaced">
+              <div class="ts-menu">
+                <div class="ts-header item" style="cursor: default;">
+                  Other guides
+                </div>
+                <a class="item" href="./../../../api.html">
+                  <span class="ts-icon is-plug-icon"></span>
+                  API Integration
+                </a>
+                <a class="item" href="./../../../mcp.html">
+                  <span class="ts-icon is-robot-icon"></span>
+                  MCP for AI Clients
+                </a>
+                <a class="item" href="./../../../alerts.html">
+                  <span class="ts-icon is-bell-icon"></span>
+                  Webhook Alerts
+                </a>
+                <a class="item" href="./../../../security.html">
+                  <span class="ts-icon is-shield-halved-icon"></span>
+                  Security
+                </a>
+                <a class="item" href="./../../../zorxauth.html">
+                  <span class="ts-icon is-circle-user-icon"></span>
+                  Connector Auth
                 </a>
               </div>
             </div>
@@ -163,25 +199,20 @@
                 </h1>
                 <p>
                   <p class="ts-text">
-                    Last Update: 29/05/2025
+                    Last Update: 26/12/2026
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <p>
                   <p class="ts-text">
-                    This example demonstrates how to use dynamic capture in Connector plugins. Dynamic capture allows you to intercept requests based on real-time conditions, so you can program your plugin in a way that it can decided if it want to handle the request or not.
+                    This example demonstrates how to use dynamic capture in Connector plugins. Dynamic capture allows you to intercept requests based on real-time conditions, so your plugin can decide for each request if it wants to handle it.
                   </p>
                 </p>
                 <p>
                   <p class="ts-text">
                     <span class="ts-text is-heavy">
-                      Notes: This example assumes you have already read Hello World and Stataic Capture Example.
+                      Notes: This example assumes you have already read Hello World and Static Capture Example.
                     </span>
-                  </p>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    Lets dive in!
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
@@ -292,15 +323,17 @@ pathRouter.RegisterDynamicCaptureHandle(&quot;/d_capture&quot;, http.DefaultServ
                   Sniffing Logic
                 </h3>
                 <p>
-                  If a module registered a dynamic capture path, Connector will forward the request headers as
-                  <span class="ts-text is-code">
-                    DynamicSniffForwardRequest
-                  </span>
-                  (
-                  <span class="ts-text is-code">
-                    dsfr
-                  </span>
-                  ) object to all the plugins that is assigned to this tag. And in each of the plugins, a dedicated logic will take in the object and &ldquo;think&rdquo; if they want to handle the request. You can get the following information from the dsfr object by directly accessing the members of it.
+                  <p class="ts-text">
+                    Connector sends the details of each request as a
+                    <span class="ts-text is-code">
+                      DynamicSniffForwardRequest
+                    </span>
+                    (
+                    <span class="ts-text is-code">
+                      dsfr
+                    </span>
+                    ) object to the plugins that are assigned to a tag of the host. The plugin then decides if it wants to handle the request.
+                  </p>
                 </p>
                 <pre><code class="language-go">type DynamicSniffForwardRequest struct {
 	Method     string              `json:&quot;method&quot;`
@@ -308,6 +341,7 @@ pathRouter.RegisterDynamicCaptureHandle(&quot;/d_capture&quot;, http.DefaultServ
 	URL        string              `json:&quot;url&quot;`
 	Header     map[string][]string `json:&quot;header&quot;`
 	RemoteAddr string              `json:&quot;remote_addr&quot;`
+	ClientIP   string              `json:&quot;client_ip&quot;` //Trusted-proxy resolved client IP; use this instead of the Header or RemoteAddr fields to identify the client
 	Host       string              `json:&quot;host&quot;`
 	RequestURI string              `json:&quot;request_uri&quot;`
 	Proto      string              `json:&quot;proto&quot;`
@@ -345,19 +379,27 @@ pathRouter.RegisterDynamicCaptureHandle(&quot;/d_capture&quot;, http.DefaultServ
                 </p>
                 <p>
                   <p class="ts-text">
-                    In the sniffing stage, you can choose to either return
+                    The sniff handler returns
                     <span class="ts-text is-code">
-                      ControlStatusCode_CAPTURED
+                      SniffResultAccept
                     </span>
-                    , where Connector will forward the request to your plugin
+                    to get the request at the
                     <span class="ts-text is-code">
                       DynamicCaptureIngress
                     </span>
                     endpoint, or
                     <span class="ts-text is-code">
-                      ControlStatusCode_UNHANDLED
+                      SniffResultSkip
                     </span>
-                    , where Connector will pass on the request to the next dynamic handling plugin or if there are no more plugins to handle the routing, to the upstream server.
+                    to leave it to the next plugin or the host. To reject the request, return the result of
+                    <span class="ts-text is-code">
+                      dsfr.Deny(status, reason)
+                    </span>
+                    . See
+                    <a href="../2.%20Architecture/4.%20Capture%20Modes.html">
+                      Capture Modes
+                    </a>
+                    for the details.
                   </p>
                 </p>
                 <h3 id="capture-handling">
@@ -399,7 +441,7 @@ Request Method: GET
 Request Headers:
 Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
 Accept-Encoding: gzip, deflate, br, zstd
-(more fileds)
+(more fields)
 X-Forwarded-For: 127.0.0.1
 X-Forwarded-Proto: https
 X-Real-Ip: 127.0.0.1
@@ -461,9 +503,8 @@ import (
 )
 
 const (
-	PLUGIN_ID              = &quot;org.aroz.zoraxy.dynamic-capture-example&quot;
-	UI_PATH                = &quot;/debug&quot;
-	STATIC_CAPTURE_INGRESS = &quot;/s_capture&quot;
+	PLUGIN_ID = &quot;org.aroz.zoraxy.dynamic-capture-example&quot;
+	UI_PATH   = &quot;/debug&quot;
 )
 
 func main() {
@@ -485,11 +526,6 @@ func main() {
 		DynamicCaptureIngress: &quot;/d_capture&quot;,
 
 		UIPath: UI_PATH,
-
-		/*
-			SubscriptionPath: &quot;/subept&quot;,
-			SubscriptionsEvents: []plugin.SubscriptionEvent{
-		*/
 	})
 	if err != nil {
 		//Terminate or enter standalone mode here
@@ -527,8 +563,8 @@ func main() {
 			fmt.Println(&quot;ProtoMajor:&quot;, dsfr.ProtoMajor)
 			fmt.Println(&quot;ProtoMinor:&quot;, dsfr.ProtoMinor)
 
-			// We want to handle this request, reply with aSniffResultAccept
-			return plugin.SniffResultAccpet
+			// We want to handle this request, reply with SniffResultAccept
+			return plugin.SniffResultAccept
 		}
 
 		// If the request URI does not match, we skip this request
@@ -623,7 +659,7 @@ func RenderDebugUI(w http.ResponseWriter, r *http.Request) {
 [2025-05-30 20:44:26.142645] [plugin-manager] [system:info] [Dynamic Capture Example:22964] Accepting request with UUID: 8c916c58-0d6a-4d11-a2f0-f29d3d984509
 [2025-05-30 20:44:26.143165] [plugin-manager] [system:info] [Dynamic Capture Example:22964]   Sec-Fetch-Dest: document
 [2025-05-30 20:44:26.142645] [plugin-manager] [system:info] [Dynamic Capture Example:22964]   Accept-Encoding: gzip, deflate, br, zstd
-[2025-05-30 20:44:26.142645] [plugin-manager] [system:info] [Dynamic Capture Example:22964]   Accept-Language: zh-TW,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
+[2025-05-30 20:44:26.142645] [plugin-manager] [system:info] [Dynamic Capture Example:22964]   Accept-Language: en-US,en;q=0.9
 [2025-05-30 20:44:26.142645] [plugin-manager] [system:info] [Dynamic Capture Example:22964]   Cache-Control: max-age=0
 [2025-05-30 20:44:26.142645] [plugin-manager] [system:info] [Dynamic Capture Example:22964]   Sec-Fetch-User: ?1
 [2025-05-30 20:44:26.142645] [plugin-manager] [system:info] [Dynamic Capture Example:22964]   Upgrade-Insecure-Requests: 1

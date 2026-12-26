@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" class="is-white">
+  <head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="./../../favicon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+      Plugin API Access | Connector Documentation
+    </title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/showdown/2.1.0/showdown.min.js" integrity="sha512-LhccdVNGe2QMEfI3x4DVV3ckMRe36TfydKss6mJpdHjNFiV07dFpS2xzeZedptKZrwxfICJpez09iNioiSZ3hA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <!-- css -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tocas-ui/5.0.2/tocas.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tocas-ui/5.0.2/tocas.min.js"></script>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <!-- Code highlight -->
+    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/default.min.css"> -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/vs2015.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+    <!-- additional languages -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/go.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/c.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/xml.min.js"></script>
+    <style>
+      #msgbox{
+      position: fixed;
+      bottom: 1em;
+      right: 1em;
+      z-index: 9999;
+      }
+
+      @keyframes fadeIn {
+      from {
+      opacity: 0;
+      }
+      to {
+      opacity: 1;
+      }
+      }
+
+      dialog[open] {
+      animation: fadeIn 0.3s ease-in-out;
+      }
+
+      code{
+      border-radius: 0.5rem;
+      }
+    </style>
+    <script src="./../assets/theme.js"></script>
+  </head>
+  <body>
+    <div class="ts-content">
+      <div class="ts-container">
+        <div style="float: right;">
+          <button class="ts-button is-icon" id="darkModeToggle">
+            <span class="ts-icon is-moon-icon"></span>
+          </button>
+        </div>
+        <div class="ts-tab is-pilled">
+          <a href="./../index.html" class="item" style="user-select: none;">
+            <img id="sysicon" class="ts-image" style="height: 30px" white_src="./../assets/logo.png" dark_src="./../assets/logo_white.png" src="./../assets/logo.png"></img>
+          </a>
+          <a href="./../../../index.html" class="item">
+            Home
+          </a>
+          <a href="./../index.html" class="is-active item">
+            Plugins
+          </a>
+          <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
+            Examples
+            <span class="ts-icon is-arrow-up-right-from-square-icon"></span>
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="ts-divider"></div>
+    <div>
+      <div class="has-padded">
+        <div class="ts-grid mobile:is-stacked">
+          <div class="column is-4-wide">
+            <div class="ts-box">
+              <div class="ts-menu is-end-icon">
+                <a class="item" href="../index.html">
+                  Overview
+                </a>
+                <a class="item">
+                  Introduction
+                  <span class="ts-icon is-caret-down-icon"></span>
+                </a>
+                <div class="ts-menu is-dense is-small is-horizontally-padded">
+                  <a class="item" href="../1. Introduction/1. What is Connector Plugin.html">
+                    What is Connector Plugin
+                  </a>
+                  <a class="item" href="../1. Introduction/2. Getting Started.html">
+                    Getting Started
+                  </a>
+                  <a class="item" href="../1. Introduction/3. Installing Plugin.html">
+                    Installing Plugin
+                  </a>
+                  <a class="item" href="../1. Introduction/4. Enable Plugins.html">
+                    Enable Plugins
+                  </a>
+                  <a class="item" href="../1. Introduction/5. Viewing Plugin Info.html">
+                    Viewing Plugin Info
+                  </a>
+                </div>
+                <a class="item">
+                  Architecture
+                  <span class="ts-icon is-caret-down-icon"></span>
+                </a>
+                <div class="ts-menu is-dense is-small is-horizontally-padded">
+                  <a class="item" href="../2. Architecture/1. Plugin Architecture.html">
+                    Plugin Architecture
+                  </a>
+                  <a class="item" href="../2. Architecture/2. Introspect.html">
+                    Introspect
+                  </a>
+                  <a class="item" href="../2. Architecture/3. Configure.html">
+                    Configure
+                  </a>
+                  <a class="item" href="../2. Architecture/4. Capture Modes.html">
+                    Capture Modes
+                  </a>
+                  <a class="item" href="../2. Architecture/5. Plugin UI.html">
+                    Plugin UI
+                  </a>
+                  <a class="item" href="../2. Architecture/6. Compile a Plugin.html">
+                    Compile a Plugin
+                  </a>
+                  <a class="item is-active" href="../2. Architecture/7. Plugin API Access.html">
+                    Plugin API Access
+                  </a>
+                  <a class="item" href="../2. Architecture/8. Events.html">
+                    Events
+                  </a>
+                </div>
+                <a class="item">
+                  Basic Examples
+                  <span class="ts-icon is-caret-down-icon"></span>
+                </a>
+                <div class="ts-menu is-dense is-small is-horizontally-padded">
+                  <a class="item" href="../3. Basic Examples/1. Hello World.html">
+                    Hello World
+                  </a>
+                  <a class="item" href="../3. Basic Examples/2. RESTful Example.html">
+                    RESTful Example
+                  </a>
+                  <a class="item" href="../3. Basic Examples/3. Static Capture Example.html">
+                    Static Capture Example
+                  </a>
+                  <a class="item" href="../3. Basic Examples/4. Dynamic Capture Example.html">
+                    Dynamic Capture Example
+                  </a>
+                </div>
+                <a class="item" href="../zoraxy_plugin API.html">
+                  Library Reference
+                </a>
+              </div>
+            </div>
+            <div class="ts-box has-top-spaced">
+              <div class="ts-menu">
+                <div class="ts-header item" style="cursor: default;">
+                  Other guides
+                </div>
+                <a class="item" href="./../../../api.html">
+                  <span class="ts-icon is-plug-icon"></span>
+                  API Integration
+                </a>
+                <a class="item" href="./../../../mcp.html">
+                  <span class="ts-icon is-robot-icon"></span>
+                  MCP for AI Clients
+                </a>
+                <a class="item" href="./../../../alerts.html">
+                  <span class="ts-icon is-bell-icon"></span>
+                  Webhook Alerts
+                </a>
+                <a class="item" href="./../../../security.html">
+                  <span class="ts-icon is-shield-halved-icon"></span>
+                  Security
+                </a>
+                <a class="item" href="./../../../zorxauth.html">
+                  <span class="ts-icon is-circle-user-icon"></span>
+                  Connector Auth
+                </a>
+              </div>
+            </div>
+          </div>
+          <div class="column is-12-wide">
+            <div class="ts-box">
+              <div class="ts-container is-padded has-top-padded-large">
+                <h1 id="plugin-api-access">
+                  Plugin API Access
+                </h1>
+                <p>
+                  <p class="ts-text">
+                    Last Update: 26/12/2026
+                  </p>
+                </p>
+                <div class="ts-divider has-top-spaced-large"></div>
+                <p>
+                  <p class="ts-text">
+                    A plugin can read and change parts of Connector with its API, for example to list the hosts or to block an address. The plugin has to declare every endpoint that it uses, so users can see it.
+                  </p>
+                </p>
+                <p>
+                  <p class="ts-text">
+                    This API is only for plugins. If your application is not a plugin and needs to add domains, use the
+                    <a href="../../../api.html">
+                      Domain API
+                    </a>
+                    .
+                  </p>
+                </p>
+                <div class="ts-divider has-top-spaced-large"></div>
+                <h2 id="1-declare-the-endpoints">
+                  1. Declare the endpoints
+                </h2>
+                <p>
+                  <p class="ts-text">
+                    Add each endpoint to
+                    <span class="ts-text is-code">
+                      PermittedAPIEndpoints
+                    </span>
+                    in the introspect data, with its method and the reason why the plugin needs it:
+                  </p>
+                </p>
+                <pre><code class="language-go">PermittedAPIEndpoints: []plugin.PermittedAPIEndpoint{
+	{
+		Method:   http.MethodGet,
+		Endpoint: &quot;/plugin/api/access/list&quot;,
+		Reason:   &quot;Used to display all configured Access Rules&quot;,
+	},
+},
+</code></pre>
+                <p>
+                  <p class="ts-text">
+                    The path and the method have to match exactly. Users find this list in the details of the plugin.
+                  </p>
+                </p>
+                <div class="ts-divider has-top-spaced-large"></div>
+                <h2 id="2-call-the-api">
+                  2. Call the API
+                </h2>
+                <p>
+                  <p class="ts-text">
+                    Connector passes an API key and its own port to the plugin when it starts. Send the key as a bearer token:
+                  </p>
+                </p>
+                <pre><code class="language-go">func listAccessRules(cfg *plugin.ConfigureSpec) ([]byte, error) {
+	url := fmt.Sprintf(&quot;http://localhost:%d/plugin/api/access/list&quot;, cfg.ZoraxyPort)
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set(&quot;Authorization&quot;, &quot;Bearer &quot;+cfg.APIKey)
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf(&quot;connector answered with status %d&quot;, resp.StatusCode)
+	}
+	return io.ReadAll(resp.Body)
+}
+</code></pre>
+                <div class="ts-list is-unordered">
+                  <div class="item">
+                    The key is only valid while the plugin runs. A new one is created on each start, so do not store it.
+                  </div>
+                  <div class="item">
+                    Requests without a valid key, or for an endpoint that is not declared, get status 401.
+                  </div>
+                  <div class="item">
+                    An error of the endpoint itself has status 200 and a JSON body with the field
+                    <span class="ts-text is-code">
+                      error
+                    </span>
+                    .
+                  </div>
+                </div>
+                <div class="ts-divider has-top-spaced-large"></div>
+                <h2 id="endpoints">
+                  Endpoints
+                </h2>
+                <p>
+                  <p class="ts-text">
+                    These endpoints work like those of the admin panel, with
+                    <span class="ts-text is-code">
+                      /plugin
+                    </span>
+                    in front of the path.
+                  </p>
+                </p>
+                <table>
+                  <table class="ts-table">
+                    <thead>
+                      <tr>
+                        <th>
+                          Area
+                        </th>
+                        <th>
+                          Endpoints
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>
+                          Hosts
+                        </td>
+                        <td>
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/status
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/listTags
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/detail
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/vdir/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/header/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/auth/exceptions/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/auth/zorxauth/exceptions/list
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          Upstreams
+                        </td>
+                        <td>
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/upstream/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/upstream/add
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/upstream/setPriority
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/upstream/update
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/proxy/upstream/remove
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          Redirects and paths
+                        </td>
+                        <td>
+                          <span class="ts-text is-code">
+                            /plugin/api/redirect/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/pathrule/list
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          Access rules
+                        </td>
+                        <td>
+                          <span class="ts-text is-code">
+                            /plugin/api/access/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/access/attach
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/access/create
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/access/remove
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/access/update
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          Blacklist
+                        </td>
+                        <td>
+                          <span class="ts-text is-code">
+                            /plugin/api/blacklist/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/blacklist/country/add
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/blacklist/country/remove
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/blacklist/ip/add
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/blacklist/ip/remove
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/blacklist/enable
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/quickban/list
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          Whitelist
+                        </td>
+                        <td>
+                          <span class="ts-text is-code">
+                            /plugin/api/whitelist/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/whitelist/country/add
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/whitelist/country/remove
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/whitelist/ip/add
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/whitelist/ip/remove
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/whitelist/enable
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/whitelist/allowLocal
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          Statistics
+                        </td>
+                        <td>
+                          <span class="ts-text is-code">
+                            /plugin/api/stats/summary
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/stats/countries
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/stats/netstat
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/stats/netstatgraph
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/stats/listnic
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/analytic/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/analytic/load
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/analytic/loadRange
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/analytic/exportRange
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/analytic/resetRange
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/analytic/resetAll
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          Other states
+                        </td>
+                        <td>
+                          <span class="ts-text is-code">
+                            /plugin/api/utm/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/streamprox/config/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/streamprox/config/status
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/mdns/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/webserv/status
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          Plugins
+                        </td>
+                        <td>
+                          <span class="ts-text is-code">
+                            /plugin/api/plugins/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/plugins/info
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/plugins/groups/list
+                          </span>
+                          ,
+                          <span class="ts-text is-code">
+                            /plugin/api/plugins/store/list
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          Events
+                        </td>
+                        <td>
+                          <span class="ts-text is-code">
+                            /plugin/event/emit
+                          </span>
+                          , see
+                          <a href="8.%20Events.html" target="_blank">
+                            Events
+                          </a>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </table>
+                <p>
+                  <p class="ts-text">
+                    The full example is
+                    <a href="https://github.com/sofyan48/connector/tree/main/example/plugins/api-call-example" target="_blank">
+                      api-call-example
+                    </a>
+                    in the repository.
+                  </p>
+                </p>
+              </div>
+              <br>
+              <br>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ts-container">
+      <div class="ts-divider"></div>
+      <div class="ts-content">
+        <div class="ts-text">
+          Connector
+          <span class="thisyear">
+            2026
+          </span>
+          , a modified version of
+          <a href="https://github.com/tobychui/zoraxy" target="_blank">
+            Zoraxy
+          </a>
+          © tobychui and contributors
+        </div>
+      </div>
+    </div>
+    <script>
+      $(".thisyear").text(new Date().getFullYear());
+    </script>
+    <script>
+      hljs.highlightAll();
+    </script>
+  </body>
+</html>

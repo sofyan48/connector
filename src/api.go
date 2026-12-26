@@ -240,7 +240,7 @@ func RegisterStatisticalAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/sysinfo/drives", hardwareinfo.CachedGetDriveStat)
 	authRouter.HandleFunc("/api/sysinfo/nic", hardwareinfo.CachedIfconfig)
 	authRouter.HandleFunc("/api/sysinfo/usb", hardwareinfo.CachedGetUSB)
-	/* Zoraxy Analytic */
+	/* Connector Analytic */
 	authRouter.HandleFunc("/api/analytic/list", AnalyticLoader.HandleSummaryList)
 	authRouter.HandleFunc("/api/analytic/load", AnalyticLoader.HandleLoadTargetDaySummary)
 	authRouter.HandleFunc("/api/analytic/loadRange", AnalyticLoader.HandleLoadTargetRangeSummary)

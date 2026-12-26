@@ -8,7 +8,7 @@ import (
 
 // HandleRoute handles the request to the plugin
 // return true if the request is handled by the plugin; denial is set when a
-// dynamic capture sniffer rejected the request (Zoraxy already answered it)
+// dynamic capture sniffer rejected the request (Connector already answered it)
 // clientIP must be the trusted-proxy resolved client IP, not re-derived from raw request headers
 func (m *Manager) HandleRoute(w http.ResponseWriter, r *http.Request, tags []string, clientIP string) (bool, *Denial) {
 	if len(tags) == 0 {

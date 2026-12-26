@@ -387,7 +387,7 @@ func (m *Manager) issue(domain string) {
 		}
 		d.OwnCertificate = true
 		d.LastCheck, d.LastOrder = now, now
-		d.NextCheck = now.Add(minOrderPause) //In case Zoraxy stops before the order is complete
+		d.NextCheck = now.Add(minOrderPause) //In case Connector stops before the order is complete
 	}) {
 		return
 	}

@@ -66,8 +66,11 @@
           <a href="./../index.html" class="item" style="user-select: none;">
             <img id="sysicon" class="ts-image" style="height: 30px" white_src="./../assets/logo.png" dark_src="./../assets/logo_white.png" src="./../assets/logo.png"></img>
           </a>
-          <a href="#!" class="is-active item">
-            Documents
+          <a href="./../../../index.html" class="item">
+            Home
+          </a>
+          <a href="./../index.html" class="is-active item">
+            Plugins
           </a>
           <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
             Examples
@@ -83,6 +86,9 @@
           <div class="column is-4-wide">
             <div class="ts-box">
               <div class="ts-menu is-end-icon">
+                <a class="item" href="../index.html">
+                  Overview
+                </a>
                 <a class="item">
                   Introduction
                   <span class="ts-icon is-caret-down-icon"></span>
@@ -127,6 +133,12 @@
                   <a class="item" href="../2. Architecture/6. Compile a Plugin.html">
                     Compile a Plugin
                   </a>
+                  <a class="item" href="../2. Architecture/7. Plugin API Access.html">
+                    Plugin API Access
+                  </a>
+                  <a class="item" href="../2. Architecture/8. Events.html">
+                    Events
+                  </a>
                 </div>
                 <a class="item">
                   Basic Examples
@@ -146,11 +158,35 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../index.html">
-                  index
-                </a>
                 <a class="item" href="../zoraxy_plugin API.html">
-                  zoraxy_plugin API
+                  Library Reference
+                </a>
+              </div>
+            </div>
+            <div class="ts-box has-top-spaced">
+              <div class="ts-menu">
+                <div class="ts-header item" style="cursor: default;">
+                  Other guides
+                </div>
+                <a class="item" href="./../../../api.html">
+                  <span class="ts-icon is-plug-icon"></span>
+                  API Integration
+                </a>
+                <a class="item" href="./../../../mcp.html">
+                  <span class="ts-icon is-robot-icon"></span>
+                  MCP for AI Clients
+                </a>
+                <a class="item" href="./../../../alerts.html">
+                  <span class="ts-icon is-bell-icon"></span>
+                  Webhook Alerts
+                </a>
+                <a class="item" href="./../../../security.html">
+                  <span class="ts-icon is-shield-halved-icon"></span>
+                  Security
+                </a>
+                <a class="item" href="./../../../zorxauth.html">
+                  <span class="ts-icon is-circle-user-icon"></span>
+                  Connector Auth
                 </a>
               </div>
             </div>
@@ -163,21 +199,17 @@
                 </h1>
                 <p>
                   <p class="ts-text">
-                    Last Update: 25/05/2025
+                    Last Update: 26/12/2026
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <p>
                   <p class="ts-text">
-                    A plugin can optionally expose a Web UI interface for user configuration.
-                  </p>
-                </p>
-                <p>
-                  <p class="ts-text">
-                    <span class="ts-text is-heavy">
-                      A plugin must provide a UI, as it is part of the control mechanism of the plugin life cycle. (i.e. Connector use the plugin UI HTTP server to communicate with the plugin for control signals)
+                    Every plugin needs a web UI. It is where users change the settings of the plugin, and Connector also uses its web server to tell the plugin to stop. For this reason,
+                    <span class="ts-text is-code">
+                      ui_path
                     </span>
-                    As plugin installed via plugin store provides limited ways for a user to configure the plugin, the plugin web UI will be the best way for user to setup your plugin.
+                    is required in the introspect data.
                   </p>
                 </p>
                 <h2 id="plugin-web-ui-access">
@@ -185,11 +217,11 @@
                 </h2>
                 <p>
                   <p class="ts-text">
-                    If a plugin provide a Web UI endpoint for Connector during the introspect process, a new item will be shown under
+                    Once the plugin is running, it has its own item under
                     <span class="ts-text is-heavy">
                       Installed plugins
                     </span>
-                    in the side menu of Connector. Below is an example of the Web UI of the RESTful Example plugin.
+                    in the side menu of Connector. This is the web UI of the RESTful Example plugin:
                   </p>
                 </p>
                 <p>
@@ -202,12 +234,12 @@
                 </h2>
                 <p>
                   <p class="ts-text">
-                    The Web UI is implemented as a reverse proxy and embed in an iframe. So you do not need to handle CORS issues with the web UI (as it will be proxy internally by Connector as exposed as something like a virtual directory mounted website).
+                    Connector forwards the requests of the web UI to the plugin and shows it in an iframe. The web UI has the same origin as the admin panel, so there are no CORS issues.
                   </p>
                 </p>
                 <p>
                   <p class="ts-text">
-                    However, the plugin web UI is exposed via the path
+                    The web UI is available at the path
                     <span class="ts-text is-code">
                       /plugin.ui/{{plugin_uuid}}/
                     </span>
@@ -217,13 +249,17 @@
                     </span>
                     .
                     <span class="ts-text is-heavy">
-                      When developing the plugin web UI, do not use absolute path for any resources used in the HTML file
+                      Use relative paths for all files of your plugin
                     </span>
-                    , unless you are trying to re-use Connector components like css or image elements stored in Connector embedded web file system (e.g.
+                    , such as
+                    <span class="ts-text is-code">
+                      ./app.js
+                    </span>
+                    . An absolute path refers to a file of the admin panel, such as
                     <span class="ts-text is-code">
                       /img/logo.svg
                     </span>
-                    ).
+                    .
                   </p>
                 </p>
               </div>

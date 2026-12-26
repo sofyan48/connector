@@ -13,7 +13,7 @@ package zorxauth
 	session tables: every add, update and removal goes through the helpers below,
 	which change the in-memory store and the database together. A logged out
 	session therefore never comes back after a restart, and live sessions survive
-	even when Zoraxy is killed before Close() runs.
+	even when Connector is killed before Close() runs.
 */
 
 import (

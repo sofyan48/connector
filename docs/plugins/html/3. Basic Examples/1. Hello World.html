@@ -66,8 +66,11 @@
           <a href="./../index.html" class="item" style="user-select: none;">
             <img id="sysicon" class="ts-image" style="height: 30px" white_src="./../assets/logo.png" dark_src="./../assets/logo_white.png" src="./../assets/logo.png"></img>
           </a>
-          <a href="#!" class="is-active item">
-            Documents
+          <a href="./../../../index.html" class="item">
+            Home
+          </a>
+          <a href="./../index.html" class="is-active item">
+            Plugins
           </a>
           <a href="https://github.com/sofyan48/connector/tree/main/example/plugins" target="_blank" class="item">
             Examples
@@ -83,6 +86,9 @@
           <div class="column is-4-wide">
             <div class="ts-box">
               <div class="ts-menu is-end-icon">
+                <a class="item" href="../index.html">
+                  Overview
+                </a>
                 <a class="item">
                   Introduction
                   <span class="ts-icon is-caret-down-icon"></span>
@@ -127,6 +133,12 @@
                   <a class="item" href="../2. Architecture/6. Compile a Plugin.html">
                     Compile a Plugin
                   </a>
+                  <a class="item" href="../2. Architecture/7. Plugin API Access.html">
+                    Plugin API Access
+                  </a>
+                  <a class="item" href="../2. Architecture/8. Events.html">
+                    Events
+                  </a>
                 </div>
                 <a class="item">
                   Basic Examples
@@ -146,11 +158,35 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../index.html">
-                  index
-                </a>
                 <a class="item" href="../zoraxy_plugin API.html">
-                  zoraxy_plugin API
+                  Library Reference
+                </a>
+              </div>
+            </div>
+            <div class="ts-box has-top-spaced">
+              <div class="ts-menu">
+                <div class="ts-header item" style="cursor: default;">
+                  Other guides
+                </div>
+                <a class="item" href="./../../../api.html">
+                  <span class="ts-icon is-plug-icon"></span>
+                  API Integration
+                </a>
+                <a class="item" href="./../../../mcp.html">
+                  <span class="ts-icon is-robot-icon"></span>
+                  MCP for AI Clients
+                </a>
+                <a class="item" href="./../../../alerts.html">
+                  <span class="ts-icon is-bell-icon"></span>
+                  Webhook Alerts
+                </a>
+                <a class="item" href="./../../../security.html">
+                  <span class="ts-icon is-shield-halved-icon"></span>
+                  Security
+                </a>
+                <a class="item" href="./../../../zorxauth.html">
+                  <span class="ts-icon is-circle-user-icon"></span>
+                  Connector Auth
                 </a>
               </div>
             </div>
@@ -163,12 +199,12 @@
                 </h1>
                 <p>
                   <p class="ts-text">
-                    Last Update: 25/05/2025
+                    Last Update: 26/12/2026
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <p>
-                  Let start with a really simple Hello World plugin. This only function of this plugin is to print &ldquo;Hello World&rdquo; in the plugin web UI.
+                  Let us start with a simple Hello World plugin. The only function of this plugin is to print &ldquo;Hello World&rdquo; in the plugin web UI.
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <h2 id="1-name-your-plugin">
@@ -182,7 +218,7 @@
                     <span class="ts-text is-heavy">
                       Plugin name cannot contain space or special characters
                     </span>
-                    , so you must use a file name that satisfies the requirement. Dont worry, the plugin file name is not the same as the plugin display name in the introspect.
+                    , so you must use a file name that satisfies the requirement. The name that users see is set in the introspect data, and can contain spaces.
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
@@ -190,11 +226,15 @@
                   2. Create the plugin folder
                 </h2>
                 <p>
-                  If your Connector root folder do not contains a folder named &ldquo;plugins&rdquo;, it might implies that your Connector is freshly clone from Github.
-                  <span class="ts-text is-heavy">
-                    You will need to build and run it once to start working on your plugin
+                  If there is no folder named &ldquo;plugins&rdquo; in your
+                  <span class="ts-text is-code">
+                    src
                   </span>
-                  , so if you have a newly cloned source code of Connector, do the followings.
+                  folder,
+                  <span class="ts-text is-heavy">
+                    build and run Connector once
+                  </span>
+                  :
                 </p>
                 <pre><code class="language-bash">git clone https://github.com/sofyan48/connector
 cd connector/src
@@ -203,11 +243,13 @@ make build
 sudo ./connector
 </code></pre>
                 <p>
-                  Afterward, create a plugin folder under your Connector development environment that is exactly matching your plugin name. In the above example, the folder name should be &ldquo;helloworld&rdquo;.
+                  <p class="ts-text">
+                    Then stop it, and create a folder for the plugin with exactly the name of the plugin:
+                  </p>
                 </p>
                 <pre><code class="language-bash"># Assume you are already inside the src/ folder
-mkdir helloworld
-cd ./helloworld
+mkdir -p plugins/helloworld
+cd plugins/helloworld
 </code></pre>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <h2 id="3-create-a-go-project">
@@ -229,7 +271,7 @@ cd ./helloworld
                 <pre><code class="language-bash">touch main.go
 go mod init example.com/zoraxy/helloworld
 ls
-# After you are done, you should see the followings
+# After you are done, you should see the following
 # go.mod  main.go
 </code></pre>
                 <div class="ts-divider has-top-spaced-large"></div>
@@ -265,10 +307,10 @@ ls
                   </p>
                 </p>
                 <pre><code class="language-bash">mkdir ./mod
-cp -r &quot;mod/plugins/zoraxy_plugin&quot; ./mod/
+cp -r ../../mod/plugins/zoraxy_plugin ./mod/
 ls ./mod/zoraxy_plugin/
 # You should see something like this (might be different in future versions)
-# dev_webserver.go  dynamic_router.go  embed_webserver.go  README.txt  static_router.go  zoraxy_plugin.go
+# dev_webserver.go  dynamic_router.go  embed_webserver.go  events  README.txt  static_router.go  zoraxy_plugin.go
 </code></pre>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <h2 id="5-create-a-web-resources-folder">
@@ -407,7 +449,7 @@ func main(){
 </code></pre>
                 <p>
                   <span class="ts-text is-heavy">
-                    Notes: If some post processing is needed between Introspect and Configure, you can use two seperate function to handle the first start and the second starting of your plugin. The &ldquo;separated version&rdquo; of
+                    Notes: If some post processing is needed between Introspect and Configure, you can use two separate functions to handle the first start and the second starting of your plugin. The &ldquo;separated version&rdquo; of
                     <span class="ts-text is-code">
                       ServeAndRecvSpec
                     </span>
@@ -441,11 +483,15 @@ func main(){
                 </p>
                 <p>
                   <p class="ts-text">
-                    To use the Connector plugin embedded web server, you first need to embed your web fs into Connector as such.
+                    To use the Connector plugin embedded web server, first embed the
+                    <span class="ts-text is-code">
+                      www
+                    </span>
+                    folder into your plugin:
                   </p>
                 </p>
                 <pre><code class="language-go">import (
-	_ &quot;embed&quot;
+	&quot;embed&quot;
 	&quot;fmt&quot;
 
 	plugin &quot;example.com/zoraxy/helloworld/mod/zoraxy_plugin&quot;
@@ -470,15 +516,11 @@ embedWebRouter := plugin.NewPluginEmbedUIRouter(PLUGIN_ID, &amp;content, WEB_ROO
 </code></pre>
                 <p>
                   <p class="ts-text">
-                    Here is the tricky part. since not all platform support cross process signaling, Connector plugin uses HTTP request to request a plugin to shutdown. The
-                    <span class="ts-text is-code">
-                      embedWebRouter
-                    </span>
-                    object has a function named
+                    Not all platforms support signals between processes, so Connector asks a plugin to stop with an HTTP request. Use
                     <span class="ts-text is-code">
                       RegisterTerminateHandler
                     </span>
-                    where you can easily use this function to register actions that needed to be done before shutdown.
+                    to handle this request, and for everything that has to be done before the plugin stops.
                   </p>
                 </p>
                 <pre><code class="language-go">embedWebRouter.RegisterTerminateHandler(func() {
@@ -487,9 +529,11 @@ embedWebRouter := plugin.NewPluginEmbedUIRouter(PLUGIN_ID, &amp;content, WEB_ROO
 }, nil)
 </code></pre>
                 <p>
-                  <span class="ts-text is-heavy">
-                    Notes: This is a blocking function. That is why Connector has a build-in timeout context where if the terminate request takes more than 3 seconds, the plugin process will be treated as &ldquo;freezed&rdquo; and forcefully terminated. So please make sure the terminate handler complete its shutdown procedures within 3 seconds.
-                  </span>
+                  <p class="ts-text">
+                    <span class="ts-text is-heavy">
+                      Note: Connector waits up to 3 seconds for this function. After that, it sends a termination signal, and kills the process if it is still running 5 seconds later. On Windows, the process is killed at once. Make sure that your function finishes within 3 seconds.
+                    </span>
+                  </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <h2 id="8-register-serve-the-web-ui">
@@ -590,7 +634,6 @@ if err != nil {
 
 import (
 	&quot;embed&quot;
-	_ &quot;embed&quot;
 	&quot;fmt&quot;
 	&quot;net/http&quot;
 	&quot;strconv&quot;
