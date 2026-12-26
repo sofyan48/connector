@@ -51,7 +51,7 @@ function go(item: NavItem) {
           {{ host }}
         </CommandItem>
       </CommandGroup>
-      <CommandGroup v-for="(group, index) in navigation" :key="index" :heading="group.title ?? 'General'">
+      <CommandGroup v-for="(group, index) in navigation" :key="index" :heading="group.title">
         <CommandItem v-for="item in group.items" :key="item.title" :value="`page:${item.title}`" @select="go(item)">
           <component :is="item.icon" />
           {{ item.title }}

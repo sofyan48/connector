@@ -11,7 +11,7 @@ defineProps<{
 
 <template>
   <div class="@container">
-    <div class="grid gap-4 *:min-w-0" :class="aside ? '@4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : '@2xl:grid-cols-2'">
+    <div class="grid gap-5 *:min-w-0" :class="aside ? '@4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : '@2xl:grid-cols-2'">
       <slot />
     </div>
   </div>

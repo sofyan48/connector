@@ -1,13 +1,18 @@
 <script setup lang="ts">
-import { CopyIcon, PlusIcon, Trash2Icon } from '@lucide/vue'
+import { FileKeyIcon, PlusIcon, Trash2Icon } from '@lucide/vue'
 import { reactive, ref } from 'vue'
+import CodePanel from '@/components/common/CodePanel.vue'
+import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import FileField from '@/components/common/FileField.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import IconButton from '@/components/common/IconButton.vue'
+import IconTile from '@/components/common/IconTile.vue'
 import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
+import StepItem from '@/components/common/StepItem.vue'
+import StepList from '@/components/common/StepList.vue'
 import TextField from '@/components/common/TextField.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -64,16 +69,18 @@ openssl pkcs12 -export -inkey client.key -in client.crt -certfile ca.crt -out cl
 
 <template>
   <PageHeader title="mTLS" description="Only let in visitors with a client certificate from a CA you trust.">
-    <template #badge><Badge variant="warning">Experimental</Badge></template>
+    <template #badge><Badge variant="violet">Experimental</Badge></template>
     <Button @click="add"><PlusIcon data-icon="inline-start" /> Add client CA</Button>
   </PageHeader>
 
   <SectionCard title="Trusted client CAs">
     <DataTable :columns="['Name', 'Subject', 'Valid until', 'SHA-256 fingerprint', 'Used by', '']" :rows="cas" :error="error" :row-key="row => row.Name" empty="No client CA">
       <template #default="{ row }">
-        <TableCell class="font-medium">{{ row.Name }}</TableCell>
+        <TableCell>
+          <div class="flex items-center gap-3 font-semibold"><IconTile small :icon="FileKeyIcon" :tone="row.Expired ? 'destructive' : 'info'" /> {{ row.Name }}</div>
+        </TableCell>
         <TableCell class="max-w-xs whitespace-normal">
-          {{ row.Subject }}
+          <span class="font-mono text-[0.8125rem]">{{ row.Subject }}</span>
           <span v-if="row.CertCount > 1" class="text-muted-foreground">(+{{ row.CertCount - 1 }} more)</span>
           <Badge v-if="!row.IsCA" variant="warning">Not a CA</Badge>
         </TableCell>
@@ -82,36 +89,30 @@ openssl pkcs12 -export -inkey client.key -in client.crt -certfile ca.crt -out cl
           <Badge v-if="row.Expired" variant="destructive">Expired</Badge>
         </TableCell>
         <TableCell>
-          <button type="button" class="font-mono text-xs hover:underline" :title="row.Fingerprint" @click="copyText(row.Fingerprint)">{{ row.Fingerprint.slice(0, 16) }}…</button>
+          <button type="button" class="text-muted-foreground font-mono text-[0.8125rem] hover:underline" :title="row.Fingerprint" @click="copyText(row.Fingerprint)">{{ row.Fingerprint.slice(0, 16) }}…</button>
         </TableCell>
         <TableCell>
           <div class="flex flex-wrap gap-1">
-            <RouterLink v-for="host in row.UsedBy" :key="host" :to="hostPath(host, 'tls')"><Badge variant="secondary">{{ host }}</Badge></RouterLink>
+            <RouterLink v-for="host in row.UsedBy" :key="host" :to="hostPath(host, 'tls')"><Badge variant="info">{{ host }}</Badge></RouterLink>
             <span v-if="!row.UsedBy?.length" class="text-muted-foreground">Not used</span>
           </div>
         </TableCell>
         <TableCell><IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row)" /></TableCell>
       </template>
     </DataTable>
-    <p class="text-muted-foreground text-sm">Clients with a certificate from an expired CA are rejected.</p>
+    <Notice v-if="cas?.some(ca => ca.Expired)" kind="warning">Clients with a certificate from an expired CA are rejected.</Notice>
   </SectionCard>
 
-  <SectionCard title="How it works">
-    <div class="grid items-start gap-5 @2xl:grid-cols-2">
-      <ol class="flex list-decimal flex-col gap-2 pl-5 text-sm">
-        <li>Add the public certificate of the CA that signed your client certificates.</li>
-        <li>Open a host, go to its TLS tab and select that CA under Client certificate.</li>
-        <li>Install the client certificate, such as a .p12 file, on your phone or computer.</li>
-      </ol>
-      <details class="min-w-0">
-        <summary class="cursor-pointer text-sm font-medium">Create a CA with OpenSSL</summary>
-        <div class="mt-3 flex min-w-0 flex-col items-start gap-2">
-          <pre class="bg-muted w-full overflow-x-auto rounded-lg p-3 text-xs">{{ example }}</pre>
-          <Button variant="outline" size="sm" @click="copyText(example)"><CopyIcon data-icon="inline-start" /> Copy</Button>
-        </div>
-      </details>
-    </div>
-  </SectionCard>
+  <Columns>
+    <SectionCard title="How it works">
+      <StepList>
+        <StepItem title="Add the CA"><p class="text-muted-foreground -mt-1.5">Add the public certificate of the CA that signed your client certificates.</p></StepItem>
+        <StepItem title="Select it for a host"><p class="text-muted-foreground -mt-1.5">Open a host, go to its TLS tab and select that CA under Client certificate.</p></StepItem>
+        <StepItem title="Install the client certificate"><p class="text-muted-foreground -mt-1.5">Install the client certificate, such as a .p12 file, on your phone or computer.</p></StepItem>
+      </StepList>
+    </SectionCard>
+    <CodePanel title="Create a CA with OpenSSL" :code="example" />
+  </Columns>
 
   <FormDialog v-model:open="open" wide title="Add client CA" action="Add CA" :submit="submit">
     <Notice kind="warning">Never add a private key here. Connector only needs the public certificate of the CA.</Notice>

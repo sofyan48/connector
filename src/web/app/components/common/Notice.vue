@@ -6,7 +6,7 @@ defineProps<{ title?: string, kind?: 'info' | 'warning' | 'error' }>()
 </script>
 
 <template>
-  <Alert :variant="kind === 'error' ? 'destructive' : 'default'" :class="{ '*:[svg]:text-warning': kind === 'warning' }">
+  <Alert :variant="kind === 'error' ? 'destructive' : kind === 'warning' ? 'warning' : 'default'">
     <InfoIcon v-if="!kind || kind === 'info'" />
     <TriangleAlertIcon v-else />
     <AlertTitle v-if="title">{{ title }}</AlertTitle>

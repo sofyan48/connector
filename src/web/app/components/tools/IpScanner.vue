@@ -30,6 +30,7 @@ const hosts = shallowRef<Host[]>()
 const scanning = ref(false)
 const showOffline = ref(false)
 const visible = computed(() => showOffline.value ? hosts.value : hosts.value?.filter(host => host.Ping >= 0))
+const online = computed(() => hosts.value?.filter(host => host.Ping >= 0).length ?? 0)
 async function scan(byCidr: boolean) {
   await run(async () => {
     let first = form.start.trim()
@@ -73,10 +74,16 @@ async function scan(byCidr: boolean) {
       <ActionButton :disabled="scanning" :action="() => scan(true)">Scan CIDR</ActionButton>
     </div>
     <template v-if="hosts || scanning">
+      <div v-if="hosts?.length && hosts.length <= 1024" class="flex flex-col gap-3">
+        <p class="font-medium">{{ online }} of {{ hosts.length }} addresses answered</p>
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(0.875rem,1fr))] gap-1" aria-hidden="true">
+          <span v-for="host in hosts" :key="host.IP" class="h-3.5 rounded-[3px]" :class="host.Ping >= 0 ? 'bg-mark-success' : 'bg-muted'" :title="`${host.IP}: ${host.Ping >= 0 ? `${host.Ping} ms` : 'offline'}`" />
+        </div>
+      </div>
       <SwitchField v-model="showOffline" label="Show offline addresses" />
       <DataTable :columns="['Address', 'Ping', 'Hostname', 'HTTP', 'HTTPS', '']" :rows="visible" :row-key="row => row.IP" empty="No device answered in this range">
         <template #default="{ row }">
-          <TableCell class="font-medium">{{ row.IP }}</TableCell>
+          <TableCell class="font-mono font-medium">{{ row.IP }}</TableCell>
           <TableCell>{{ row.Ping >= 0 ? `${row.Ping} ms` : 'Offline' }}</TableCell>
           <TableCell>{{ row.Hostname }}</TableCell>
           <TableCell><CheckIcon v-if="row.HttpPortDetected" class="text-success size-4" aria-label="Yes" /></TableCell>

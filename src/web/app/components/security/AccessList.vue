@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Trash2Icon } from '@lucide/vue'
+import { Trash2Icon, XIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import ListPager from '@/components/common/ListPager.vue'
+import Notice from '@/components/common/Notice.vue'
 import SearchInput from '@/components/common/SearchInput.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import SwitchField from '@/components/common/SwitchField.vue'
@@ -122,7 +123,7 @@ function scope(value: string) {
       <template #description>
         Estimated from the IP address, so not always correct. <a class="underline" href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>.
       </template>
-      <form class="flex flex-wrap gap-2" @submit.prevent="addCountry">
+      <form class="flex flex-wrap gap-2.5" @submit.prevent="addCountry">
         <NativeSelect v-model="country" aria-label="Country" class="min-w-0 flex-1 basis-48">
           <NativeSelectOption value="">Select a country</NativeSelectOption>
           <NativeSelectOption v-if="!allEu" value="eu">European Union (all countries)</NativeSelectOption>
@@ -132,17 +133,19 @@ function scope(value: string) {
         </NativeSelect>
         <Button type="submit" variant="outline" :disabled="!country">Add country</Button>
       </form>
-      <DataTable :columns="['Country', '']" :rows="shownCodes" :error="countryError" :row-key="row => row" empty="No country">
-        <template #default="{ row }">
-          <TableCell>{{ nameOf(row) }} <span class="text-muted-foreground">{{ row.toUpperCase() }}</span></TableCell>
-          <TableCell><IconButton :icon="Trash2Icon" :label="`Remove ${nameOf(row)}`" destructive @click="changeCountry('remove', row)" /></TableCell>
-        </template>
-      </DataTable>
+      <Notice v-if="countryError" kind="error">{{ countryError }}</Notice>
+      <p v-else-if="shownCodes && !shownCodes.length" class="text-muted-foreground py-4 text-center">No country</p>
+      <ul v-else class="flex flex-wrap gap-2">
+        <li v-for="code in shownCodes" :key="code" class="flex h-9.5 items-center rounded-lg pl-3 font-medium" :class="whitelist ? 'bg-success-soft text-success' : 'bg-destructive-soft text-destructive'">
+          {{ nameOf(code) }}
+          <button type="button" class="focus-visible:ring-ring flex size-9.5 items-center justify-center rounded-lg outline-none hover:opacity-70 focus-visible:ring-2" :aria-label="`Remove ${nameOf(code)}`" @click="changeCountry('remove', code)"><XIcon class="size-4" /></button>
+        </li>
+      </ul>
     </SectionCard>
 
     <SectionCard title="IP addresses" description="An address (192.0.2.4 or 2001:db8::1), a wildcard (172.164.*.*) or a CIDR (198.51.100.0/24).">
-      <form class="flex flex-wrap gap-2" @submit.prevent="addIp">
-        <Input v-model="ip" aria-label="IP address" placeholder="198.51.100.0/24" class="w-auto min-w-0 flex-1 basis-48" />
+      <form class="flex flex-wrap gap-2.5" @submit.prevent="addIp">
+        <Input v-model="ip" aria-label="IP address" placeholder="198.51.100.0/24" class="w-auto font-mono min-w-0 flex-1 basis-48" />
         <Input v-if="whitelist" v-model="comment" aria-label="Remarks" placeholder="Remarks (optional)" class="w-auto min-w-0 flex-1 basis-48" />
         <Button type="submit" variant="outline" :disabled="!ip.trim()">Add address</Button>
       </form>
@@ -150,8 +153,8 @@ function scope(value: string) {
       <DataTable :columns="whitelist ? ['Address', 'Remarks', ''] : ['Address', '']" :rows="ipRows" :error="ips.error" :row-key="row => row.value" :empty="ips.search ? 'No address matches your search' : 'No IP address'">
         <template #default="{ row }">
           <TableCell>
-            {{ row.value }}
-            <Badge v-if="scope(row.value)" variant="outline">{{ scope(row.value) }}</Badge>
+            <span class="font-mono text-[0.8125rem] font-medium">{{ row.value }}</span>
+            <Badge v-if="scope(row.value)" variant="secondary" class="ml-2">{{ scope(row.value) }}</Badge>
           </TableCell>
           <TableCell v-if="whitelist" class="whitespace-normal">{{ row.comment }}</TableCell>
           <TableCell><IconButton :icon="Trash2Icon" :label="`Remove ${row.value}`" destructive @click="removeIp(row.value)" /></TableCell>

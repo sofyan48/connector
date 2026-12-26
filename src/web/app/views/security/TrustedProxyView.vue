@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { PencilIcon, PlusIcon, Trash2Icon } from '@lucide/vue'
+import { CloudIcon, GlobeIcon, PencilIcon, PlusIcon, Trash2Icon, WaypointsIcon } from '@lucide/vue'
 import { reactive, ref } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
 import DataTable from '@/components/common/DataTable.vue'
+import FlowStrip from '@/components/common/FlowStrip.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import ListPager from '@/components/common/ListPager.vue'
@@ -68,6 +69,14 @@ async function reset() {
   <PageHeader title="Trusted Proxy" description="Addresses of proxies in front of Connector, such as a CDN. For requests from them, the client address is read from headers such as X-Forwarded-For. Only add proxies you control or trust.">
     <Button v-if="!textMode" @click="edit()"><PlusIcon data-icon="inline-start" /> Add proxy</Button>
   </PageHeader>
+  <FlowStrip
+    label="Connector reads the real client address from the header"
+    :nodes="[
+      { icon: GlobeIcon, title: 'Visitor', note: '203.0.113.24' },
+      { icon: CloudIcon, title: 'Trusted proxy', note: 'X-Forwarded-For', active: true },
+      { icon: WaypointsIcon, title: 'Connector', note: 'sees 203.0.113.24' },
+    ]"
+  />
   <SectionCard title="Trusted proxies" :description="textMode ? 'One entry per line: address or CIDR, description. Lines that start with # are ignored.' : undefined">
     <template v-if="!textMode" #action><Button variant="outline" size="sm" @click="editText">Edit as text</Button></template>
     <TextField v-if="textMode" v-model="text" multiline rows="14" label="Entries" class="font-mono text-xs" spellcheck="false" />
@@ -75,7 +84,7 @@ async function reset() {
       <SearchInput v-model="proxies.search" placeholder="Search trusted proxies" />
       <DataTable :columns="['IP address or CIDR', 'Description', '']" :rows="proxies.rows" :error="proxies.error" :row-key="row => row.IP" :empty="proxies.search ? 'No trusted proxy matches your search' : 'No trusted proxy'">
         <template #default="{ row }">
-          <TableCell class="font-medium">{{ row.IP }}</TableCell>
+          <TableCell class="font-mono font-medium">{{ row.IP }}</TableCell>
           <TableCell>{{ row.Desc }}</TableCell>
           <TableCell>
             <div class="flex justify-end">

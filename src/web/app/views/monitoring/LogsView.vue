@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowDownToLineIcon, DownloadIcon, ExternalLinkIcon, MaximizeIcon, RefreshCwIcon } from '@lucide/vue'
 import { useFullscreen, useIntervalFn } from '@vueuse/core'
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import DataTable from '@/components/common/DataTable.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import Notice from '@/components/common/Notice.vue'
@@ -57,11 +57,19 @@ function scrollToEnd() {
 }
 const { data: log, error: logError, loading, reload: reloadLog } = useResource(async () => {
   if (!file.value) return ''
-  const text = unescape(await api.text('/api/log/read', { file: file.value, filter: filter.value, lines: lines.value }))
-  nextTick(scrollToEnd)
-  return text
+  return unescape(await api.text('/api/log/read', { file: file.value, filter: filter.value, lines: lines.value }))
 })
+watch(log, scrollToEnd, { flush: 'post' })
 watch([file, filter, lines], reloadLog)
+/** Lines with the status code of requests on its own. A whole file can be too large for that. */
+const logLines = computed(() => {
+  if (!log.value || lines.value === 'all') return undefined
+  return log.value.trimEnd().split('\n').map((line) => {
+    const [, text, status] = /^(.*\s)([1-5]\d\d)\s*$/.exec(line) ?? []
+    if (!status) return { text: line }
+    return { text, status, color: { 4: 'text-warning', 5: 'text-destructive' }[status[0]!] ?? 'text-success' }
+  })
+})
 const autoRefresh = ref(false)
 useIntervalFn(() => {
   if (autoRefresh.value && tab.value === 'log' && !loading.value) reloadLog()
@@ -106,7 +114,7 @@ const dayLabel = (point: { Label: string }) => parseDate(point.Label).toLocaleDa
   <PageHeader title="Logs" description="Requests and system messages. Some files are large, so check the size before loading all lines." />
   <Notice v-if="filesError" kind="error">{{ filesError }}</Notice>
   <Tabs v-model="tab">
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2.5">
       <TabsList><TabsTrigger value="log">Log</TabsTrigger><TabsTrigger value="summary">Summary</TabsTrigger></TabsList>
       <NativeSelect v-model="file" aria-label="Log file" class="min-w-0">
         <NativeSelectOption v-if="!files?.length" value="">No log file</NativeSelectOption>
@@ -130,25 +138,26 @@ const dayLabel = (point: { Label: string }) => parseDate(point.Label).toLocaleDa
     </div>
     <TabsContent value="log">
       <Notice v-if="logError" kind="error">{{ logError }}</Notice>
-      <div ref="viewer" class="bg-card flex flex-col rounded-xl border">
-        <div class="flex justify-end border-b p-1">
+      <div ref="viewer" class="ink flex h-[70svh] min-h-80 flex-col rounded-3xl">
+        <div class="flex items-center border-b px-3 py-2 sm:pl-6">
+          <span class="text-muted-foreground mr-auto min-w-0 truncate font-mono text-[0.8125rem]">{{ file }}</span>
           <IconButton :icon="RefreshCwIcon" label="Refresh" @click="reloadLog" />
           <IconButton :icon="ArrowDownToLineIcon" label="Scroll to the end" @click="scrollToEnd" />
           <IconButton :icon="DownloadIcon" label="Download the whole file" :disabled="!file" @click="download" />
           <IconButton :icon="ExternalLinkIcon" label="Open in a new tab" :disabled="!file" @click="openInTab" />
           <IconButton v-if="canFullscreen" :icon="MaximizeIcon" label="Full screen" @click="toggleFullscreen" />
         </div>
-        <pre ref="box" tabindex="0" aria-label="Log" class="h-[60svh] flex-1 overflow-auto p-3 text-xs">{{ log || 'No matching message' }}</pre>
+        <pre ref="box" tabindex="0" aria-label="Log" class="min-h-0 flex-1 overflow-auto rounded-b-3xl px-4 py-4 font-mono text-[0.8125rem]/6 sm:px-6"><template v-if="logLines"><template v-for="(line, index) in logLines" :key="index">{{ line.text }}<span v-if="line.status" class="font-semibold" :class="line.color">{{ line.status }}</span>{{ '\n' }}</template></template><template v-else>{{ log || 'No matching message' }}</template></pre>
       </div>
     </TabsContent>
-    <TabsContent value="summary" class="flex flex-col gap-4">
+    <TabsContent value="summary" class="flex flex-col gap-5">
       <Notice v-if="summaryError" kind="error">{{ summaryError }}</Notice>
       <p v-else-if="!summary" class="text-muted-foreground text-sm">Reading the log file...</p>
       <template v-else>
         <SectionCard title="Requests">
           <dl class="flex flex-wrap gap-x-10 gap-y-4">
             <div v-for="[label, value] in [['Total', summary.total_requests], ['Successful', summary.total_valid], ['Errors', summary.total_errors]] as const" :key="label">
-              <dt class="text-muted-foreground text-sm">{{ label }}</dt><dd class="text-xl font-semibold tabular-nums">{{ formatCount(value) }}</dd>
+              <dt class="text-muted-foreground text-sm">{{ label }}</dt><dd class="text-2xl font-semibold tracking-tight tabular-nums">{{ formatCount(value) }}</dd>
             </div>
           </dl>
           <TrendChart v-if="days.length" :points="days" :label="dayLabel" :format="formatCount" :series="[{ key: 'hits', label: 'Requests per day', color: 'var(--chart-1)' }]" />
@@ -164,7 +173,7 @@ const dayLabel = (point: { Label: string }) => parseDate(point.Label).toLocaleDa
             </DataTable>
           </div>
         </SectionCard>
-        <div class="grid gap-4 *:min-w-0 md:grid-cols-2">
+        <div class="grid gap-5 *:min-w-0 md:grid-cols-2">
           <RankedCard title="Methods" :list="named(summary.request_methods)" />
           <RankedCard title="IP addresses" :list="named(summary.unique_ips)" />
           <RankedCard title="Paths" :list="named(summary.top_paths)" />

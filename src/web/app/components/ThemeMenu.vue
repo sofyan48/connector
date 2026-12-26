@@ -14,9 +14,9 @@ import { isDark, themeMode } from '@/composables/useTheme'
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" size="icon" aria-label="Theme">
-        <MoonIcon v-if="isDark" />
-        <SunIcon v-else />
+      <Button variant="ghost" size="icon" class="text-muted-foreground" aria-label="Theme">
+        <MoonIcon v-if="isDark" class="size-4.75" />
+        <SunIcon v-else class="size-4.75" />
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end">

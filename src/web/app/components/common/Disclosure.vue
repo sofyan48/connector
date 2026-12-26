@@ -9,7 +9,7 @@ const open = defineModel<boolean>('open', { default: false })
 
 <template>
   <Collapsible v-model:open="open">
-    <CollapsibleTrigger class="flex w-full items-center gap-2 rounded-md py-1 text-left text-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+    <CollapsibleTrigger class="flex w-full items-center gap-2 rounded-md py-1 text-left text-[0.9375rem] font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
       <ChevronRightIcon class="text-muted-foreground size-4 shrink-0 transition-transform" :class="{ 'rotate-90': open }" />
       {{ title }}
     </CollapsibleTrigger>

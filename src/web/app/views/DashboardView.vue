@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { CircleCheckIcon, PlayIcon, SquareIcon, TriangleAlertIcon } from '@lucide/vue'
+import { CircleCheckIcon, FileWarningIcon, PlayIcon, PlusIcon, ServerOffIcon, SquareIcon } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { toast } from 'vue-sonner'
-import NetworkCard from '@/components/dashboard/NetworkCard.vue'
+import IconTile from '@/components/common/IconTile.vue'
+import InkPanel from '@/components/common/InkPanel.vue'
+import Notice from '@/components/common/Notice.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import StatusBadge from '@/components/common/StatusBadge.vue'
+import NetworkChart from '@/components/dashboard/NetworkChart.vue'
 import RankingList from '@/components/dashboard/RankingList.vue'
 import TrafficFlow from '@/components/dashboard/TrafficFlow.vue'
 import VisitorMap from '@/components/dashboard/VisitorMap.vue'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,7 +25,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { useNetworkStream } from '@/composables/useNetworkStream'
@@ -103,14 +108,10 @@ const stats = computed(() => {
   const { Yesterday: yesterday } = data
   const errorRate = percentage(data.ErrorRequestToday, data.TotalRequestToday)
   return [
-    { label: 'Requests today', value: formatCount(data.TotalRequestToday), note: formatTrend(data.TotalRequestToday, yesterday.TotalRequest) },
     { label: 'Unique visitors today', value: formatCount(data.UniqueVisitorsToday), note: formatTrend(data.UniqueVisitorsToday, yesterday.UniqueVisitors) },
     { label: 'Error rate today', value: `${errorRate.toFixed(2)}%`, note: formatTrend(errorRate, percentage(yesterday.ErrorRequest, yesterday.TotalRequest)) },
     { label: 'Bandwidth today', value: formatBytes(data.BandwidthRxToday + data.BandwidthTxToday), note: `${formatBytes(data.BandwidthRxToday)} in, ${formatBytes(data.BandwidthTxToday)} out` },
-    { label: 'Active connections', value: data.ActiveConnections >= 0 ? formatCount(data.ActiveConnections) : '-', note: 'Established on proxy ports' },
-    { label: 'Proxy hosts', value: formatCount(data.ProxyHostCount), note: 'Configured proxy rules' },
-    { label: 'Upstream servers', value: formatCount(data.UpstreamCount), note: 'Active origins' },
-    { label: 'Uptime', value: formatDuration(data.SystemUptime), note: 'Since Connector started' },
+    { label: 'Active connections', value: data.ActiveConnections >= 0 ? formatCount(data.ActiveConnections) : '-', note: 'on proxy ports' },
   ]
 })
 
@@ -133,6 +134,7 @@ function ranking(entries: [string, number][], limit: number, label = (key: strin
 
 const countryEntries = computed(() => sorted(countries.data.value))
 const topCountries = computed(() => ranking(countryEntries.value, 5, countryName))
+const methodColors = ['var(--chart-1)', 'var(--chart-4)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-5)', 'var(--map-land)']
 const methods = computed(() => ranking(sorted(summary.data.value?.RequestMethods), 5))
 const paths = computed(() => {
   const entries = sorted(summary.data.value?.RequestURL).slice(0, 8)
@@ -176,190 +178,154 @@ const attention = computed(() => {
     .map(records => records?.at(-1))
     .filter(record => record && !record.Online)
   return [
-    ...offline.map(record => ({ tag: 'Offline', variant: 'destructive' as const, text: `${record!.Name} does not respond`, to: '/uptime' })),
-    ...certs.value.expired.map(cert => ({ tag: 'Expired', variant: 'destructive' as const, text: `Certificate of ${cert.Domain} has expired`, to: '/certificates' })),
-    ...certs.value.expiring.map(cert => ({ tag: 'Expiring', variant: 'warning' as const, text: `Certificate of ${cert.Domain} expires in ${cert.RemainingDays} day${cert.RemainingDays === 1 ? '' : 's'}`, to: '/certificates' })),
+    ...offline.map(record => ({ icon: ServerOffIcon, tone: 'destructive' as const, title: record!.Name, text: 'The upstream does not respond', to: '/uptime' })),
+    ...certs.value.expired.map(cert => ({ icon: FileWarningIcon, tone: 'destructive' as const, title: cert.Domain, text: 'Certificate has expired', to: '/certificates' })),
+    ...certs.value.expiring.map(cert => ({ icon: FileWarningIcon, tone: 'warning' as const, title: cert.Domain, text: `Certificate expires in ${cert.RemainingDays} day${cert.RemainingDays === 1 ? '' : 's'}`, to: '/certificates' })),
   ]
 })
 const attentionUnknown = computed(() => uptime.error.value || certificates.error.value)
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-3">
-    <h1 class="text-2xl font-semibold tracking-tight">
-      Dashboard
-    </h1>
-    <Badge v-if="running" variant="success">
-      Online on port {{ status.data.value?.Option.Port }}
-    </Badge>
-    <Badge v-else-if="running === false" variant="destructive">
-      Offline
-    </Badge>
-    <div class="ml-auto">
-      <Button v-if="running === false" :disabled="switching" @click="setRunning(true)">
-        <Spinner v-if="switching" data-icon="inline-start" />
-        <PlayIcon v-else data-icon="inline-start" />
-        Start proxy
-      </Button>
-      <AlertDialog v-else-if="running && !loopback">
-        <AlertDialogTrigger as-child>
-          <Button variant="outline" :disabled="switching">
-            <Spinner v-if="switching" data-icon="inline-start" />
-            <SquareIcon v-else data-icon="inline-start" />
+  <PageHeader title="Dashboard">
+    <template #badge>
+      <StatusBadge v-if="running" variant="success">Online on port {{ status.data.value?.Option.Port }}</StatusBadge>
+      <StatusBadge v-else-if="running === false" variant="destructive">Offline</StatusBadge>
+    </template>
+    <Button v-if="running === false" :disabled="switching" @click="setRunning(true)">
+      <Spinner v-if="switching" data-icon="inline-start" />
+      <PlayIcon v-else data-icon="inline-start" />
+      Start proxy
+    </Button>
+    <AlertDialog v-else-if="running && !loopback">
+      <AlertDialogTrigger as-child>
+        <Button variant="outline" :disabled="switching">
+          <Spinner v-if="switching" data-icon="inline-start" />
+          <SquareIcon v-else data-icon="inline-start" />
+          Stop proxy
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Stop the proxy?</AlertDialogTitle>
+          <AlertDialogDescription>
+            All proxied hosts become unreachable until you start it again. This panel keeps working.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" @click="setRunning(false)">
             Stop proxy
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Stop the proxy?</AlertDialogTitle>
-            <AlertDialogDescription>
-              All proxied hosts become unreachable until you start it again. This panel keeps working.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" @click="setRunning(false)">
-              Stop proxy
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
-  </div>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    <Button as-child>
+      <RouterLink to="/hosts/new"><PlusIcon data-icon="inline-start" /> Add host</RouterLink>
+    </Button>
+  </PageHeader>
 
-  <Alert v-if="status.error.value" variant="destructive">
-    <TriangleAlertIcon />
-    <AlertTitle>The status could not be loaded</AlertTitle>
-    <AlertDescription>{{ status.error.value }}. Trying again every few seconds.</AlertDescription>
-  </Alert>
-  <Alert v-if="loopback">
-    <TriangleAlertIcon />
-    <AlertTitle>This panel is served through the proxy</AlertTitle>
-    <AlertDescription>To stop the proxy, first remove the proxy rule of this panel and open it by its IP address.</AlertDescription>
-  </Alert>
+  <Notice v-if="status.error.value" kind="error" title="The status could not be loaded">{{ status.error.value }}. Trying again every few seconds.</Notice>
+  <Notice v-if="loopback" title="This panel is served through the proxy">To stop the proxy, first remove the proxy rule of this panel and open it by its IP address.</Notice>
 
-  <section aria-label="Today" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-    <template v-if="stats.length">
-      <Card v-for="stat in stats" :key="stat.label" size="sm">
-        <CardHeader>
-          <CardDescription>{{ stat.label }}</CardDescription>
-        </CardHeader>
-        <CardContent class="flex flex-col gap-1">
-          <p class="text-2xl font-semibold tabular-nums">
-            {{ stat.value }}
+  <InkPanel aria-label="Today">
+    <div class="grid gap-x-10 gap-y-6 @4xl:grid-cols-[minmax(0,3fr)_minmax(15rem,1fr)]">
+      <div class="flex min-w-0 flex-col gap-6">
+        <div class="flex flex-col gap-1.5">
+          <h2 class="text-muted-foreground">Requests today</h2>
+          <p v-if="overview.data.value" class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span class="text-5xl font-semibold tracking-[-0.03em] tabular-nums">{{ formatCount(overview.data.value.TotalRequestToday) }}</span>
+            <span class="text-muted-foreground">{{ formatTrend(overview.data.value.TotalRequestToday, overview.data.value.Yesterday.TotalRequest) }}</span>
           </p>
-          <p class="text-muted-foreground text-xs">
-            {{ stat.note }}
-          </p>
-        </CardContent>
-      </Card>
-    </template>
-    <template v-else>
-      <Skeleton v-for="n in 8" :key="n" class="h-28" />
-    </template>
-  </section>
-
-  <div class="grid gap-4 lg:grid-cols-3">
-    <div class="flex min-w-0 flex-col gap-4 lg:col-span-2 xl:flex-row *:min-w-0 *:flex-1">
-      <NetworkCard title="Network in" field="RX" color="var(--chart-1)" :samples="samples" />
-      <NetworkCard title="Network out" field="TX" color="var(--chart-2)" :samples="samples" />
+          <Skeleton v-else class="h-12 w-48" />
+        </div>
+        <NetworkChart :samples="samples" />
+      </div>
+      <dl class="grid content-end gap-x-8 @lg:grid-cols-2 @4xl:grid-cols-1">
+        <div v-for="stat in stats" :key="stat.label" class="flex flex-col gap-1 border-t py-3.5">
+          <dt class="text-muted-foreground text-[0.8125rem]">{{ stat.label }}</dt>
+          <dd class="flex flex-wrap items-baseline gap-x-2.5">
+            <span class="text-[1.625rem] leading-tight font-semibold tracking-[-0.03em] tabular-nums">{{ stat.value }}</span>
+            <span class="text-muted-foreground text-[0.8125rem]">{{ stat.note }}</span>
+          </dd>
+        </div>
+        <template v-if="!stats.length"><Skeleton v-for="n in 4" :key="n" class="mb-3 h-16" /></template>
+      </dl>
     </div>
-    <Card>
-      <CardHeader>
-        <CardTitle><h2>Needs attention</h2></CardTitle>
-        <CardDescription>Upstream servers and certificates</CardDescription>
-      </CardHeader>
-      <CardContent class="flex max-h-60 flex-col gap-3 overflow-y-auto">
+  </InkPanel>
+
+  <div class="grid gap-5 *:min-w-0 xl:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]">
+    <TrafficFlow />
+    <div class="grid gap-5 *:min-w-0 md:max-xl:grid-cols-2">
+      <SectionCard title="Needs attention" description="Upstream servers and certificates">
         <p v-if="attentionUnknown" class="text-destructive text-sm">
           Not everything could be checked: {{ attentionUnknown }}
         </p>
-        <RouterLink v-for="item in attention" :key="item.tag + item.text" :to="item.to" class="flex items-start gap-2 text-sm hover:underline">
-          <Badge :variant="item.variant">{{ item.tag }}</Badge>
-          <span class="min-w-0 wrap-anywhere">{{ item.text }}</span>
-        </RouterLink>
-        <p v-if="!attention.length && !attentionUnknown" class="text-muted-foreground flex items-center gap-2 text-sm">
-          <CircleCheckIcon class="text-success size-4" /> Nothing to report
+        <ul v-if="attention.length" class="flex max-h-72 flex-col divide-y overflow-y-auto">
+          <li v-for="item in attention" :key="item.title + item.text">
+            <RouterLink :to="item.to" class="group flex items-center gap-3 py-3">
+              <IconTile :icon="item.icon" :tone="item.tone" />
+              <span class="flex min-w-0 flex-col">
+                <span class="font-medium wrap-anywhere group-hover:underline">{{ item.title }}</span>
+                <span class="text-muted-foreground text-[0.8125rem]">{{ item.text }}</span>
+              </span>
+            </RouterLink>
+          </li>
+        </ul>
+        <p v-else-if="!attentionUnknown" class="flex items-center gap-3 font-medium">
+          <IconTile :icon="CircleCheckIcon" tone="success" /> Nothing to report
         </p>
-      </CardContent>
-    </Card>
+      </SectionCard>
+      <SectionCard title="This server" :description="hostInfo">
+        <template v-if="overview.data.value" #action><span class="text-muted-foreground text-[0.8125rem]">Up {{ formatDuration(overview.data.value.SystemUptime) }}</span></template>
+        <ul v-if="resources.length" class="flex flex-col gap-4">
+          <li v-for="row in resources" :key="row.label" class="flex flex-col gap-2">
+            <span class="flex justify-between gap-4"><span>{{ row.label }}</span><span class="text-muted-foreground tabular-nums">{{ row.value }}</span></span>
+            <Progress :model-value="Math.min(row.share, 100)" :aria-label="row.label" />
+          </li>
+        </ul>
+        <p v-else class="text-muted-foreground text-sm">Waiting for the first measurement</p>
+      </SectionCard>
+    </div>
   </div>
 
-  <TrafficFlow />
-
-  <Card>
-    <CardHeader>
-      <CardTitle><h2>Visitor locations</h2></CardTitle>
-      <CardDescription>
-        Unique visitors today from {{ countryEntries.length }} {{ countryEntries.length === 1 ? 'origin' : 'origins' }}.
-        <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer" class="hover:underline">IP Geolocation by DB-IP</a>
-      </CardDescription>
-    </CardHeader>
-    <CardContent class="grid items-center gap-6 lg:grid-cols-3">
-      <VisitorMap :visitors="countries.data.value ?? {}" class="lg:col-span-2" />
+  <SectionCard title="Visitor locations">
+    <template #description>
+      Unique visitors today from {{ countryEntries.length }} {{ countryEntries.length === 1 ? 'origin' : 'origins' }}.
+      <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer" class="hover:underline">IP Geolocation by DB-IP</a>
+    </template>
+    <template #action><Button variant="outline" size="sm" as-child><RouterLink to="/statistics">View statistics</RouterLink></Button></template>
+    <div class="grid items-center gap-6 @3xl:grid-cols-[minmax(0,3fr)_minmax(15rem,1fr)]">
+      <VisitorMap :visitors="countries.data.value ?? {}" />
       <RankingList :rows="topCountries" />
-    </CardContent>
-    <CardFooter>
-      <Button variant="outline" as-child>
-        <RouterLink to="/statistics">View statistics</RouterLink>
-      </Button>
-    </CardFooter>
-  </Card>
+    </div>
+  </SectionCard>
 
-  <div class="grid gap-4 md:grid-cols-2">
-    <Card>
-      <CardHeader>
-        <CardTitle><h2>Top requested paths</h2></CardTitle>
-        <CardDescription>Most requested URLs today</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <RankingList :rows="paths" />
-      </CardContent>
-    </Card>
-    <Card>
-      <CardHeader>
-        <CardTitle><h2>Request methods</h2></CardTitle>
-        <CardDescription>HTTP methods of proxied requests today</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <RankingList :rows="methods" />
-      </CardContent>
-    </Card>
-    <Card>
-      <CardHeader>
-        <CardTitle><h2>TLS certificates</h2></CardTitle>
-        <CardDescription>Certificates in the local store</CardDescription>
-      </CardHeader>
-      <CardContent class="flex-1">
-        <dl class="grid grid-cols-3 gap-4">
-          <div>
-            <dt class="text-muted-foreground text-sm">Total</dt>
-            <dd class="text-2xl font-semibold tabular-nums">{{ certificates.data.value ? certs.total : '-' }}</dd>
-          </div>
-          <div>
-            <dt class="text-muted-foreground text-sm">Expiring soon</dt>
-            <dd class="text-2xl font-semibold tabular-nums">{{ certificates.data.value ? certs.expiring.length : '-' }}</dd>
-          </div>
-          <div>
-            <dt class="text-muted-foreground text-sm">Expired</dt>
-            <dd class="text-2xl font-semibold tabular-nums">{{ certificates.data.value ? certs.expired.length : '-' }}</dd>
-          </div>
-        </dl>
-      </CardContent>
-      <CardFooter>
-        <Button variant="outline" as-child>
-          <RouterLink to="/certificates">Manage certificates</RouterLink>
-        </Button>
-      </CardFooter>
-    </Card>
-    <Card>
-      <CardHeader>
-        <CardTitle><h2>System resources</h2></CardTitle>
-        <CardDescription>{{ hostInfo }}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <RankingList v-if="resources.length" :rows="resources" />
-        <p v-else class="text-muted-foreground text-sm">Waiting for the first measurement</p>
-      </CardContent>
-    </Card>
+  <div class="grid gap-5 *:min-w-0 md:grid-cols-2 xl:grid-cols-3">
+    <SectionCard title="Top requested paths" description="Most requested URLs today" class="md:max-xl:col-span-2">
+      <RankingList :rows="paths" />
+    </SectionCard>
+    <SectionCard title="Request methods" description="HTTP methods of proxied requests today">
+      <template v-if="methods.length">
+        <div aria-hidden="true" class="flex h-11 gap-0.75 overflow-hidden rounded-lg">
+          <span v-for="(row, index) in methods" :key="row.label" class="min-w-0.75 rounded-[3px]" :style="{ flexGrow: row.share, background: methodColors[index] }" />
+        </div>
+        <ul class="flex flex-col gap-2.5">
+          <li v-for="(row, index) in methods" :key="row.label" class="flex items-center gap-2.5">
+            <span aria-hidden="true" class="size-2.5 rounded-[3px]" :style="{ background: methodColors[index] }" />
+            {{ row.label }} <span class="ml-auto font-medium tabular-nums">{{ row.value }}</span>
+          </li>
+        </ul>
+      </template>
+      <p v-else class="text-muted-foreground text-sm">No data recorded today</p>
+    </SectionCard>
+    <SectionCard title="TLS certificates" description="Certificates in the local store">
+      <p class="text-[2.75rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">{{ certificates.data.value ? certs.total : '-' }}</p>
+      <dl class="flex flex-col gap-3 border-t pt-4">
+        <div class="flex items-center justify-between"><dt>Expiring soon</dt><dd><Badge :variant="certs.expiring.length ? 'warning' : 'secondary'">{{ certificates.data.value ? certs.expiring.length : '-' }}</Badge></dd></div>
+        <div class="flex items-center justify-between"><dt>Expired</dt><dd><Badge :variant="certs.expired.length ? 'destructive' : 'secondary'">{{ certificates.data.value ? certs.expired.length : '-' }}</Badge></dd></div>
+      </dl>
+      <template #footer><Button variant="outline" as-child><RouterLink to="/certificates">Manage certificates</RouterLink></Button></template>
+    </SectionCard>
   </div>
 </template>

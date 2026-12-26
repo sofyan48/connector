@@ -113,9 +113,9 @@ function access(target: User) {
       <template #action><Button size="sm" @click="editUser()"><PlusIcon data-icon="inline-start" /> Add user</Button></template>
       <DataTable :columns="['Username', 'Email', 'Access', '']" :rows="users" :error="usersError" :row-key="row => row.id" empty="No user">
         <template #default="{ row }">
-          <TableCell><span class="font-medium">{{ row.username }}</span> <Badge v-if="row.enable2FA" variant="success">2FA</Badge></TableCell>
+          <TableCell><span class="font-semibold">{{ row.username }}</span> <Badge v-if="row.enable2FA" variant="success">2FA</Badge></TableCell>
           <TableCell>{{ row.email || '–' }}</TableCell>
-          <TableCell class="whitespace-normal">{{ access(row) }} <Badge v-if="row.useGroupPolicy" variant="outline">Policy</Badge></TableCell>
+          <TableCell class="whitespace-normal">{{ access(row) }} <Badge v-if="row.useGroupPolicy" variant="violet">Policy</Badge></TableCell>
           <TableCell>
             <div class="flex justify-end">
               <Button v-if="row.enable2FA" variant="ghost" size="sm" @click="disable2fa(row)">Disable 2FA</Button>
@@ -131,7 +131,7 @@ function access(target: User) {
       <template #action><Button size="sm" @click="editPolicy()"><PlusIcon data-icon="inline-start" /> Add policy</Button></template>
       <DataTable :columns="['Name', 'Description', 'Allowed hosts', '']" :rows="policies" :error="policiesError" :row-key="row => row.id" empty="No group policy">
         <template #default="{ row }">
-          <TableCell class="font-medium">{{ row.name }}</TableCell>
+          <TableCell class="font-semibold">{{ row.name }}</TableCell>
           <TableCell class="whitespace-normal">{{ row.description || '–' }}</TableCell>
           <TableCell class="whitespace-normal">{{ hostList(row.allowedHosts) }}</TableCell>
           <TableCell>

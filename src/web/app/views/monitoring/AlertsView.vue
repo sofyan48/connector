@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { PencilIcon, PlusIcon, SendIcon, Trash2Icon } from '@lucide/vue'
+import { PencilIcon, PlusIcon, SendIcon, Trash2Icon, WebhookIcon } from '@lucide/vue'
 import { reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import ActionButton from '@/components/common/ActionButton.vue'
 import Columns from '@/components/common/Columns.vue'
-import DataTable from '@/components/common/DataTable.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import IconButton from '@/components/common/IconButton.vue'
+import IconTile from '@/components/common/IconTile.vue'
+import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import SelectField from '@/components/common/SelectField.vue'
@@ -14,7 +15,7 @@ import SwitchField from '@/components/common/SwitchField.vue'
 import TextField from '@/components/common/TextField.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { TableCell } from '@/components/ui/table'
+import { Skeleton } from '@/components/ui/skeleton'
 import { confirm } from '@/composables/useConfirm'
 import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
@@ -81,31 +82,35 @@ async function remove(channel: Channel) {
     <Button @click="edit()"><PlusIcon data-icon="inline-start" /> Add channel</Button>
   </PageHeader>
   <Columns aside>
-    <SectionCard title="Channels">
-      <DataTable :columns="['Name', 'Alerts', 'Last delivery', '']" :rows="data && (data.Channels ?? [])" :error="error" :row-key="row => row.ID" empty="No channel. Add one to receive alerts.">
-        <template #default="{ row }">
-          <TableCell>
-            <span class="font-medium">{{ row.Name }}</span>
-            <div class="mt-1 flex gap-1"><Badge variant="outline">{{ row.Type === 'telegram' ? 'Telegram' : 'Webhook' }}</Badge><Badge v-if="!row.Enabled" variant="secondary">Off</Badge></div>
-          </TableCell>
-          <TableCell class="whitespace-normal">{{ row.Events.map(event => events[event]?.[0] ?? event).join(', ') }}</TableCell>
-          <TableCell class="break-words whitespace-normal">
-            <template v-if="data!.Deliveries?.[row.ID]">
-              {{ new Date(data!.Deliveries[row.ID]!.Time).toLocaleString() }}
-              <div class="text-xs" :class="data!.Deliveries[row.ID]!.Error ? 'text-destructive' : 'text-success'">{{ data!.Deliveries[row.ID]!.Error ? `Failed: ${data!.Deliveries[row.ID]!.Error}` : 'Sent' }}</div>
-            </template>
-            <span v-else class="text-muted-foreground">Nothing yet</span>
-          </TableCell>
-          <TableCell>
-            <div class="flex justify-end">
-              <ActionButton variant="ghost" size="sm" :action="() => test(row)"><template #icon><SendIcon data-icon="inline-start" /></template>Test</ActionButton>
-              <IconButton :icon="PencilIcon" label="Edit" @click="edit(row)" />
-              <IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row)" />
+    <div class="flex flex-col gap-5">
+      <Notice v-if="error" kind="error">{{ error }}</Notice>
+      <Skeleton v-else-if="!data" class="h-48" />
+      <Notice v-else-if="!data.Channels?.length" title="No channel">Add one to receive alerts.</Notice>
+      <template v-else>
+        <SectionCard v-for="row in data.Channels" :key="row.ID" :title="row.Name">
+          <template #action><Badge :variant="row.Enabled ? 'success' : 'secondary'">{{ row.Enabled ? 'On' : 'Off' }}</Badge></template>
+          <div class="flex items-center gap-3.5">
+            <IconTile :icon="row.Type === 'telegram' ? SendIcon : WebhookIcon" :tone="row.Type === 'telegram' ? 'info' : 'violet'" />
+            <div class="min-w-0">
+              <p class="font-medium">{{ row.Type === 'telegram' ? 'Telegram' : 'Webhook' }}</p>
+              <p v-if="data.Deliveries?.[row.ID]" class="text-[0.8125rem] wrap-anywhere">
+                <span class="text-muted-foreground">Last delivery {{ new Date(data.Deliveries[row.ID]!.Time).toLocaleString() }}, </span>
+                <span :class="data.Deliveries[row.ID]!.Error ? 'text-destructive' : 'text-success'">{{ data.Deliveries[row.ID]!.Error ? `failed: ${data.Deliveries[row.ID]!.Error}` : 'sent' }}</span>
+              </p>
+              <p v-else class="text-muted-foreground text-[0.8125rem]">No delivery yet</p>
             </div>
-          </TableCell>
-        </template>
-      </DataTable>
-    </SectionCard>
+          </div>
+          <ul class="flex flex-wrap gap-1.5" aria-label="Alerts"><li v-for="event in row.Events" :key="event"><Badge variant="secondary">{{ events[event]?.[0] ?? event }}</Badge></li></ul>
+          <template #footer>
+            <ActionButton variant="outline" size="sm" :action="() => test(row)"><template #icon><SendIcon data-icon="inline-start" /></template>Test</ActionButton>
+            <div class="ml-auto flex">
+              <IconButton :icon="PencilIcon" :label="`Edit ${row.Name}`" @click="edit(row)" />
+              <IconButton :icon="Trash2Icon" :label="`Remove ${row.Name}`" destructive @click="remove(row)" />
+            </div>
+          </template>
+        </SectionCard>
+      </template>
+    </div>
 
     <SectionCard title="Settings">
       <SwitchField :model-value="!!settings.Enabled" label="Enable alerts" description="Turns all channels on or off" @update:model-value="on => settings.Enabled = !!on" />

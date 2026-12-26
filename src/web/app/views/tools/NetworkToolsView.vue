@@ -26,9 +26,9 @@ const labels = { discovery: 'Discovery', ports: 'Port scanner', routes: 'Ping an
     <div class="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
       <TabsList><TabsTrigger v-for="(label, value) in labels" :key="value" :value="value">{{ label }}</TabsTrigger></TabsList>
     </div>
-    <TabsContent value="discovery" class="flex flex-col gap-4"><MdnsScanner /><IpScanner @scan-ports="scanPorts" /></TabsContent>
+    <TabsContent value="discovery" class="flex flex-col gap-5"><MdnsScanner /><IpScanner @scan-ports="scanPorts" /></TabsContent>
     <TabsContent value="ports"><PortScanner :key="portScanIp" :ip="portScanIp" /></TabsContent>
-    <TabsContent value="routes" class="flex flex-col gap-4"><RouteTools /></TabsContent>
-    <TabsContent value="connection" class="grid gap-4 *:min-w-0 xl:grid-cols-2"><WebSsh /><ForwardProxy /><WakeOnLan class="xl:col-span-2" /></TabsContent>
+    <TabsContent value="routes" class="flex flex-col gap-5"><RouteTools /></TabsContent>
+    <TabsContent value="connection" class="grid gap-5 *:min-w-0 xl:grid-cols-2"><WebSsh /><ForwardProxy /><WakeOnLan class="xl:col-span-2" /></TabsContent>
   </Tabs>
 </template>

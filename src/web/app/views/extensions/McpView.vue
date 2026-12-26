@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { CopyIcon, Trash2Icon } from '@lucide/vue'
+import { BotIcon, CopyIcon, DatabaseIcon, PlugIcon, Trash2Icon } from '@lucide/vue'
 import { reactive, ref } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
 import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
+import FlowStrip from '@/components/common/FlowStrip.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
+import StatusBadge from '@/components/common/StatusBadge.vue'
+import StepItem from '@/components/common/StepItem.vue'
+import StepList from '@/components/common/StepList.vue'
 import SwitchField from '@/components/common/SwitchField.vue'
 import TextField from '@/components/common/TextField.vue'
 import type { AccessToken } from '@/components/extensions/AccessTokens.vue'
 import AccessTokens, { formatTime } from '@/components/extensions/AccessTokens.vue'
 import McpHostDialog from '@/components/extensions/McpHostDialog.vue'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TableCell } from '@/components/ui/table'
 import { confirm } from '@/composables/useConfirm'
@@ -58,9 +61,17 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
 
 <template>
   <PageHeader title="MCP" description="Lets an AI client, such as a custom connector of Claude, read proxy hosts, traffic, uptime and security events. It cannot change anything.">
-    <template #badge><Badge v-if="data" :variant="data.Running ? 'success' : data.Error ? 'destructive' : 'secondary'">{{ data.Running ? 'Running' : data.Error ? 'Not running' : 'Off' }}</Badge></template>
+    <template #badge><StatusBadge v-if="data" :variant="data.Running ? 'success' : data.Error ? 'destructive' : 'secondary'">{{ data.Running ? 'Running' : data.Error ? 'Not running' : 'Off' }}</StatusBadge></template>
   </PageHeader>
   <Notice v-if="error || data?.Error" kind="error">{{ error || data?.Error }}</Notice>
+  <FlowStrip
+    label="What the AI client can reach"
+    :nodes="[
+      { icon: BotIcon, title: 'AI client', note: form.oauth ? 'token or sign in' : 'with an access token' },
+      { icon: PlugIcon, title: 'MCP endpoint', note: data ? data.Hosts[0] ? `${data.Hosts[0]}${data.Path}` : `127.0.0.1:${data.Settings.Port}` : '', active: true },
+      { icon: DatabaseIcon, title: 'Connector data', note: 'read only' },
+    ]"
+  />
   <Columns>
     <SectionCard title="Settings">
       <SwitchField v-model="form.enabled" label="Enable the MCP endpoint" />
@@ -94,12 +105,12 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
         <p>The endpoint is only reachable on this machine. Claude needs a host with its own domain.</p>
         <Button variant="outline" size="sm" :disabled="!data.Running" @click="hostOpen = true">Create host</Button>
       </div>
-      <ol class="flex list-decimal flex-col gap-2 pl-5 text-sm [&_a]:underline">
-        <li>The domain needs a valid certificate and port 443. Leave SSO, basic auth and CAPTCHA off for its host, as the token protects it.</li>
-        <li>Recommended: give the host its own access rule that only allows the <a href="https://platform.claude.com/docs/en/api/ip-addresses" target="_blank" rel="noopener noreferrer">outbound addresses of Anthropic</a>. All users of Claude share them, so the token is still needed.</li>
-        <li>Add a custom connector in Claude with the URL <code>https://{{ data.Hosts[0] ?? 'mcp.example.com' }}{{ data.Path }}</code> and the request header <code>Authorization</code> with the value <code>Bearer &lt;token&gt;</code>. To sign in instead, choose OAuth and enter the client ID without a secret.</li>
-        <li>Signing in also needs a public host for the Connector Auth gateway. Do not limit that one to the addresses of Anthropic, as your browser opens it.</li>
-      </ol>
+      <StepList class="[&_a]:underline [&_p]:text-muted-foreground [&_p]:-mt-1.5">
+        <StepItem title="Serve it over HTTPS"><p>The domain needs a valid certificate and port 443. Leave SSO, basic auth and CAPTCHA off for its host, as the token protects it.</p></StepItem>
+        <StepItem title="Limit who can reach it"><p>Recommended: give the host its own access rule that only allows the <a href="https://platform.claude.com/docs/en/api/ip-addresses" target="_blank" rel="noopener noreferrer">outbound addresses of Anthropic</a>. All users of Claude share them, so the token is still needed.</p></StepItem>
+        <StepItem title="Add the connector in Claude"><p>Add a custom connector with the URL <code>https://{{ data.Hosts[0] ?? 'mcp.example.com' }}{{ data.Path }}</code> and the request header <code>Authorization</code> with the value <code>Bearer &lt;token&gt;</code>. To sign in instead, choose OAuth and enter the client ID without a secret.</p></StepItem>
+        <StepItem title="Publish the login page, for signing in"><p>Signing in also needs a public host for the Connector Auth gateway. Do not limit that one to the addresses of Anthropic, as your browser opens it.</p></StepItem>
+      </StepList>
       <Notice kind="warning">Tool calls are written to the system log. Security events contain text sent by attackers, so be careful in chats with connectors that can change or send something.</Notice>
     </SectionCard>
   </Columns>
@@ -107,7 +118,7 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
   <SectionCard title="Connections" description="Users who signed in">
     <DataTable :columns="['User', 'Connected', 'Last used', 'Expires if unused', '']" :rows="data && (data.Connections ?? [])" :row-key="row => row.ID" empty="No connection">
       <template #default="{ row }">
-        <TableCell class="font-medium">{{ row.Username }}</TableCell>
+        <TableCell class="font-semibold">{{ row.Username }}</TableCell>
         <TableCell>{{ formatTime(row.Created) }}</TableCell>
         <TableCell>{{ formatTime(row.LastUsed) }}</TableCell>
         <TableCell>{{ formatTime(row.Expires) }}</TableCell>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { PencilIcon, PlusIcon, TextCursorInputIcon, Trash2Icon } from '@lucide/vue'
+import { FileCodeIcon, PencilIcon, PlusIcon, TextCursorInputIcon, Trash2Icon } from '@lucide/vue'
 import { reactive, ref, shallowRef, useTemplateRef } from 'vue'
 import DataTable from '@/components/common/DataTable.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import IconButton from '@/components/common/IconButton.vue'
+import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import SelectField from '@/components/common/SelectField.vue'
@@ -12,6 +13,7 @@ import TemplateEditor from '@/components/settings/TemplateEditor.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { TableCell } from '@/components/ui/table'
 import { confirm } from '@/composables/useConfirm'
 import { useResource } from '@/composables/useResource'
@@ -105,28 +107,35 @@ async function remove(template: Template) {
     <Button @click="createOpen = true"><PlusIcon data-icon="inline-start" /> Add template</Button>
   </PageHeader>
   <SectionCard title="Templates" description="Stored in the templates folder of the static web server. A template with the name of a status code, such as 404.html, serves all errors with that code unless another one is assigned below.">
-    <DataTable :columns="['Name', 'Type', 'Used by', 'Size', 'Changed', '']" :rows="templates" :error="templatesError" :row-key="row => row.Name" empty="No template. The built-in pages are served.">
-      <template #default="{ row }">
-        <TableCell><button type="button" class="font-medium hover:underline" @click="edit(row.Name)">{{ row.Name }}</button></TableCell>
-        <TableCell><Badge variant="outline">{{ row.StatusCode ? `Status ${row.StatusCode}` : 'Custom' }}</Badge></TableCell>
-        <TableCell class="whitespace-normal">{{ row.UsedBy?.join(', ') || 'Not in use' }}</TableCell>
-        <TableCell>{{ formatBytes(row.Size) }}</TableCell>
-        <TableCell>{{ new Date(row.ModTime * 1000).toLocaleString() }}</TableCell>
-        <TableCell>
-          <div class="flex justify-end">
-            <IconButton :icon="PencilIcon" label="Edit" @click="edit(row.Name)" />
-            <IconButton :icon="TextCursorInputIcon" label="Rename" @click="openRename(row.Name)" />
-            <IconButton :icon="Trash2Icon" label="Delete" destructive @click="remove(row)" />
+    <Notice v-if="templatesError" kind="error">{{ templatesError }}</Notice>
+    <Skeleton v-else-if="!templates" class="h-48" />
+    <p v-else-if="!templates.length" class="text-muted-foreground py-6 text-center">No template. The built-in pages are served.</p>
+    <ul v-else class="grid gap-5 @md:grid-cols-2 @3xl:grid-cols-3 @6xl:grid-cols-4">
+      <li v-for="row in templates" :key="row.Name" class="flex min-w-0 flex-col overflow-hidden rounded-xl border">
+        <button type="button" class="ink focus-visible:ring-ring flex h-28 items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-inset" :aria-label="`Edit ${row.Name}`" @click="edit(row.Name)">
+          <span v-if="row.StatusCode" class="text-4xl font-semibold tracking-tight">{{ row.StatusCode }}</span>
+          <FileCodeIcon v-else class="text-primary size-9" :stroke-width="1.6" />
+        </button>
+        <div class="flex flex-1 flex-col gap-2 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-mono text-[0.8125rem] font-semibold break-all">{{ row.Name }}</h3><Badge v-if="!row.StatusCode" variant="violet">Custom</Badge></div>
+          <p :class="{ 'text-muted-foreground': !row.UsedBy?.length }">{{ row.UsedBy?.join(', ') || 'Not in use' }}</p>
+          <div class="mt-auto flex items-center justify-between gap-2">
+            <p class="text-muted-foreground text-xs">{{ formatBytes(row.Size) }}, {{ new Date(row.ModTime * 1000).toLocaleDateString() }}</p>
+            <div class="-mr-2 flex shrink-0">
+              <IconButton :icon="PencilIcon" :label="`Edit ${row.Name}`" @click="edit(row.Name)" />
+              <IconButton :icon="TextCursorInputIcon" :label="`Rename ${row.Name}`" @click="openRename(row.Name)" />
+              <IconButton :icon="Trash2Icon" :label="`Delete ${row.Name}`" destructive @click="remove(row)" />
+            </div>
           </div>
-        </TableCell>
-      </template>
-    </DataTable>
+        </div>
+      </li>
+    </ul>
   </SectionCard>
   <TemplateEditor v-if="editing" ref="editor" :key="editing.name" v-bind="editing" @saved="reload" @close="editing = undefined" />
   <SectionCard title="Assignments" description="The template for each situation">
     <DataTable :columns="['Situation', 'Status', 'Template', 'Served now']" :rows="situations" :error="situationsError" :row-key="row => row.ID">
       <template #default="{ row }">
-        <TableCell class="min-w-48 whitespace-normal"><p class="font-medium">{{ row.Name }}</p><p class="text-muted-foreground text-xs">{{ row.Description }}</p></TableCell>
+        <TableCell class="min-w-48 whitespace-normal"><p class="font-semibold">{{ row.Name }}</p><p class="text-muted-foreground text-[0.8125rem]">{{ row.Description }}</p></TableCell>
         <TableCell>{{ row.StatusCode || 'Set by the rule' }}</TableCell>
         <TableCell>
           <NativeSelect :model-value="row.Assigned" :aria-label="`Template for ${row.Name}`" @update:model-value="value => assign(row, String(value))">

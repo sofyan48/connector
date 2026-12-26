@@ -30,6 +30,6 @@ const tab = computed({
     <div class="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
       <TabsList><TabsTrigger v-for="item in tabs" :key="item.value" :value="item.value">{{ item.label }}</TabsTrigger></TabsList>
     </div>
-    <TabsContent v-for="item in tabs" :key="item.value" :value="item.value" class="flex flex-col gap-4"><component :is="item.component" /></TabsContent>
+    <TabsContent v-for="item in tabs" :key="item.value" :value="item.value" class="flex flex-col gap-5"><component :is="item.component" /></TabsContent>
   </Tabs>
 </template>

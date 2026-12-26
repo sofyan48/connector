@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import ActionButton from '@/components/common/ActionButton.vue'
 import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import StatusBadge from '@/components/common/StatusBadge.vue'
 import HostGeneral from '@/components/hosts/HostGeneral.vue'
 import HostHeaders from '@/components/hosts/HostHeaders.vue'
 import HostSecurity from '@/components/hosts/HostSecurity.vue'
@@ -12,7 +13,6 @@ import HostTls from '@/components/hosts/HostTls.vue'
 import HostUpstreams from '@/components/hosts/HostUpstreams.vue'
 import HostWebSocket from '@/components/hosts/HostWebSocket.vue'
 import VdirEditor from '@/components/hosts/VdirEditor.vue'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -70,12 +70,12 @@ async function remove() {
 </script>
 
 <template>
-  <Button variant="ghost" size="sm" as-child class="self-start">
+  <Button variant="ghost" size="sm" as-child class="-mb-3 -ml-2.5 self-start">
     <RouterLink to="/hosts"><ArrowLeftIcon data-icon="inline-start" /> Hosts</RouterLink>
   </Button>
   <PageHeader :title="name">
     <template #badge>
-      <Badge v-if="host" :variant="host.Disabled ? 'secondary' : 'success'">{{ host.Disabled ? 'Disabled' : 'Enabled' }}</Badge>
+      <StatusBadge v-if="host" :variant="host.Disabled ? 'secondary' : 'success'">{{ host.Disabled ? 'Disabled' : 'Enabled' }}</StatusBadge>
     </template>
     <template v-if="host">
       <Button v-if="!name.includes('*')" variant="outline" as-child>
@@ -97,30 +97,30 @@ async function remove() {
         <TabsTrigger v-for="item in tabs" :key="item.value" :value="item.value">{{ item.label }}</TabsTrigger>
       </TabsList>
     </div>
-    <TabsContent value="general" class="flex flex-col gap-4">
+    <TabsContent value="general" class="flex flex-col gap-5">
       <HostGeneral v-model:form="form" :host="host" :all-tags="allTags" @changed="reload" @renamed="value => router.replace(hostPath(value))" />
     </TabsContent>
-    <TabsContent value="upstreams" class="flex flex-col gap-4">
+    <TabsContent value="upstreams" class="flex flex-col gap-5">
       <HostUpstreams v-model:form="form" :host="host" @changed="reload" />
     </TabsContent>
-    <TabsContent value="paths" class="flex flex-col gap-4">
+    <TabsContent value="paths" class="flex flex-col gap-5">
       <VdirEditor :host="name" @changed="reload" />
     </TabsContent>
-    <TabsContent value="security" class="flex flex-col gap-4">
+    <TabsContent value="security" class="flex flex-col gap-5">
       <HostSecurity v-model:form="form" :host="host" @changed="reload" />
     </TabsContent>
-    <TabsContent value="tls" class="flex flex-col gap-4">
+    <TabsContent value="tls" class="flex flex-col gap-5">
       <HostTls :host="host" @changed="reload" />
     </TabsContent>
-    <TabsContent value="headers" class="flex flex-col gap-4">
+    <TabsContent value="headers" class="flex flex-col gap-5">
       <HostHeaders :domain="name" />
     </TabsContent>
-    <TabsContent value="websocket" class="flex flex-col gap-4">
+    <TabsContent value="websocket" class="flex flex-col gap-5">
       <HostWebSocket v-model:form="form" />
     </TabsContent>
   </Tabs>
 
-  <div v-if="dirty" class="bg-popover sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border p-3 shadow-lg">
+  <div v-if="dirty" class="ink sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl py-3 pr-3 pl-5 shadow-lg">
     <p class="text-sm font-medium">You have unsaved changes</p>
     <div class="ml-auto flex gap-2">
       <Button variant="ghost" @click="reset">Discard</Button>

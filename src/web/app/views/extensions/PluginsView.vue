@@ -8,11 +8,11 @@ import DataTable from '@/components/common/DataTable.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
+import StatusBadge from '@/components/common/StatusBadge.vue'
 import SwitchField from '@/components/common/SwitchField.vue'
 import TextField from '@/components/common/TextField.vue'
 import PluginDetails from '@/components/extensions/PluginDetails.vue'
 import PluginGroups from '@/components/extensions/PluginGroups.vue'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { TableCell } from '@/components/ui/table'
@@ -77,20 +77,20 @@ const saveInterval = () => run(async () => {
       <template #default="{ row }">
         <TableCell class="min-w-56 whitespace-normal">
           <div class="flex items-start gap-3">
-            <img :src="pluginIcon(row.Spec.id)" alt="" class="size-8">
+            <img :src="pluginIcon(row.Spec.id)" alt="" class="size-11 rounded-xl">
             <div class="min-w-0">
-              <p class="font-medium">
+              <p class="text-[0.9375rem] font-semibold">
                 <RouterLink v-if="row.Enabled && row.Spec.ui_path" :to="pluginPath(row.Spec.id)" class="hover:underline">{{ row.Spec.name }}</RouterLink>
                 <template v-else>{{ row.Spec.name }}</template>
               </p>
-              <p class="text-muted-foreground text-xs">Version {{ pluginVersion(row.Spec) }} by {{ row.Spec.author }}</p>
-              <p class="text-sm">{{ row.Spec.description }}</p>
-              <a v-if="webLink(row.Spec.url)" :href="webLink(row.Spec.url)" target="_blank" rel="noopener noreferrer" class="text-xs break-all underline">{{ row.Spec.url }}</a>
+              <p class="text-muted-foreground text-[0.8125rem]">Version {{ pluginVersion(row.Spec) }} by {{ row.Spec.author }}</p>
+              <p class="mt-1">{{ row.Spec.description }}</p>
+              <a v-if="webLink(row.Spec.url)" :href="webLink(row.Spec.url)" target="_blank" rel="noopener noreferrer" class="text-muted-foreground font-mono text-xs break-all underline">{{ row.Spec.url }}</a>
             </div>
           </div>
         </TableCell>
         <TableCell>{{ pluginType(row.Spec) }}</TableCell>
-        <TableCell><Badge :variant="row.Enabled ? 'success' : 'secondary'">{{ row.Enabled ? 'Running' : 'Stopped' }}</Badge></TableCell>
+        <TableCell><StatusBadge :variant="row.Enabled ? 'success' : 'secondary'">{{ row.Enabled ? 'Running' : 'Stopped' }}</StatusBadge></TableCell>
         <TableCell>
           <div class="flex justify-end gap-1">
             <ActionButton v-if="row.SupportHotRebuild" variant="ghost" size="sm" :action="() => rebuild(row)">Rebuild</ActionButton>
@@ -116,7 +116,7 @@ const saveInterval = () => run(async () => {
   <Dialog :open="!!buildError" @update:open="buildError = ''">
     <DialogContent class="sm:max-w-3xl">
       <DialogHeader><DialogTitle>The build failed</DialogTitle><DialogDescription>Output of the build</DialogDescription></DialogHeader>
-      <pre class="bg-muted max-h-[60svh] overflow-auto rounded-lg p-3 text-xs">{{ buildError }}</pre>
+      <pre class="ink max-h-[60svh] overflow-auto rounded-2xl p-5 font-mono text-[0.8125rem]/6">{{ buildError }}</pre>
     </DialogContent>
   </Dialog>
 </template>

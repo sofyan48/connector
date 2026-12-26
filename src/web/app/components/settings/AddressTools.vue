@@ -59,15 +59,15 @@ const lookup = () => run(async () => {
       </template>
     </template>
   </FormCard>
-  <div class="grid gap-4 *:min-w-0 lg:grid-cols-2">
+  <div class="grid gap-5 *:min-w-0 lg:grid-cols-2">
     <SectionCard title="IP range to CIDR" description="The result can cover more addresses than the range. Use smaller ranges to be exact.">
       <TextField v-model="start" label="First address" placeholder="192.168.1.10" />
       <TextField v-model="end" label="Last address" placeholder="192.168.1.90" />
-      <output class="text-sm font-medium">{{ cidr || 'Enter both addresses' }}</output>
+      <output class="bg-info-soft text-info rounded-lg px-4 py-3 font-mono text-[0.8125rem] font-medium">{{ cidr || 'Enter both addresses' }}</output>
     </SectionCard>
     <SectionCard title="CIDR to IP range">
       <TextField v-model="cidrInput" label="CIDR" placeholder="192.168.1.0/24" />
-      <output class="text-sm font-medium">{{ range || 'Enter a CIDR' }}</output>
+      <output class="bg-info-soft text-info rounded-lg px-4 py-3 font-mono text-[0.8125rem] font-medium">{{ range || 'Enter a CIDR' }}</output>
     </SectionCard>
   </div>
 </template>

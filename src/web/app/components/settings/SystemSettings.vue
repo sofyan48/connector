@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
 import FileField from '@/components/common/FileField.vue'
+import InkPanel from '@/components/common/InkPanel.vue'
 import Notice from '@/components/common/Notice.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import SelectField from '@/components/common/SelectField.vue'
@@ -69,21 +70,23 @@ async function resetStatistics() {
 </script>
 
 <template>
-  <div class="grid gap-4 *:min-w-0 xl:grid-cols-2 xl:*:last:odd:col-span-2">
+  <InkPanel title="System information">
+    <dl class="grid gap-x-8 gap-y-4 @md:grid-cols-2 @3xl:grid-cols-3">
+      <div v-for="[label, value] in infoRows" :key="label"><dt class="text-muted-foreground text-[0.8125rem]">{{ label }}</dt><dd class="mt-0.5 font-medium break-all">{{ value }}</dd></div>
+    </dl>
+    <div class="text-muted-foreground space-y-1.5 border-t pt-4 text-[0.8125rem] [&_a]:underline">
+      <p>Connector is a modified version of <a href="https://github.com/tobychui/zoraxy" target="_blank" rel="noopener noreferrer">Zoraxy</a>, changed by sofyan48 since December 2026. It is not affiliated with the authors of Zoraxy.</p>
+      <p>Copyright © 2021-2026 tobychui and the Zoraxy contributors, © 2026 sofyan48.</p>
+      <p>Free software under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU AGPL v3</a>: you may share and change it under the same license. It comes without any warranty. <a :href="SOURCE_URL" target="_blank" rel="noopener noreferrer">Get the source code</a></p>
+    </div>
+  </InkPanel>
+  <div class="grid gap-5 *:min-w-0 xl:grid-cols-2">
     <SectionCard title="GeoIP database" description="Finds the country of visitors for access rules and statistics">
       <Notice v-if="geoError || geo?.lastUpdateError" kind="error">{{ geoError || `The last update failed: ${geo!.lastUpdateError}` }}</Notice>
       <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]"><template v-for="[label, value] in geoRows" :key="label"><dt class="font-medium">{{ label }}</dt><dd class="text-muted-foreground">{{ value }}</dd></template></dl>
       <SwitchField :model-value="geo?.autoUpdateEnabled" label="Update every week" description="Counted from the start of Connector, with a random delay of up to 30 minutes" @update:model-value="on => setAutoUpdate(!!on)" />
       <p class="text-muted-foreground text-xs [&_a]:underline"><a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
       <template #footer><ActionButton :action="updateGeo">Update now</ActionButton></template>
-    </SectionCard>
-    <SectionCard title="System information">
-      <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]"><template v-for="[label, value] in infoRows" :key="label"><dt class="font-medium">{{ label }}</dt><dd class="text-muted-foreground break-all">{{ value }}</dd></template></dl>
-      <div class="text-muted-foreground space-y-2 text-xs [&_a]:underline">
-        <p>Connector is a modified version of <a href="https://github.com/tobychui/zoraxy" target="_blank" rel="noopener noreferrer">Zoraxy</a>, changed by sofyan48 since December 2026. It is not affiliated with the authors of Zoraxy.</p>
-        <p>Copyright © 2021-2026 tobychui and the Zoraxy contributors, © 2026 sofyan48.</p>
-        <p>Free software under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU AGPL v3</a>: you may share and change it under the same license. It comes without any warranty. <a :href="SOURCE_URL" target="_blank" rel="noopener noreferrer">Get the source code</a></p>
-      </div>
     </SectionCard>
     <SectionCard title="Back up" description="Download the configuration as a ZIP file. It has private keys, so keep it safe.">
       <SelectField v-model="backup" label="Content" :options="[{ value: 'rules', label: 'Hosts, redirections and certificates' }, { value: 'full', label: 'Full system snapshot' }]" />

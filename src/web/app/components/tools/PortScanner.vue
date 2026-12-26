@@ -33,8 +33,8 @@ const host = (port: number) => `${scanned.value.includes(':') ? `[${scanned.valu
     </div>
     <DataTable v-if="scanned" :columns="['Open port', 'Address']" :rows="ports" empty="No open port found">
       <template #default="{ row }">
-        <TableCell class="font-medium">{{ row.Port }}</TableCell>
-        <TableCell><a :href="`http://${host(row.Port)}`" target="_blank" rel="noopener noreferrer" class="hover:underline">{{ host(row.Port) }}</a></TableCell>
+        <TableCell class="font-mono font-medium">{{ row.Port }}</TableCell>
+        <TableCell><a :href="`http://${host(row.Port)}`" target="_blank" rel="noopener noreferrer" class="font-mono text-[0.8125rem] hover:underline">{{ host(row.Port) }}</a></TableCell>
       </template>
     </DataTable>
   </SectionCard>

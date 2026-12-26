@@ -61,7 +61,7 @@ async function submit() {
 </script>
 
 <template>
-  <main class="bg-sidebar relative flex min-h-svh flex-col items-center justify-center gap-6 p-4">
+  <main class="ink relative flex min-h-svh flex-col items-center justify-center gap-7 p-4">
     <div class="absolute top-4 right-4">
       <ThemeMenu />
     </div>
@@ -69,7 +69,7 @@ async function submit() {
       <AppLogo class="size-10" />
       <span class="text-2xl font-semibold tracking-tight">Connector</span>
     </div>
-    <Card class="w-full max-w-sm">
+    <Card class="w-full max-w-sm py-7">
       <CardHeader>
         <CardTitle>
           <h1>{{ setup ? 'Create the admin account' : 'Log in' }}</h1>

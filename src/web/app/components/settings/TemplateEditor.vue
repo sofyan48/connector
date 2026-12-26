@@ -59,11 +59,11 @@ function onKeydown(event: KeyboardEvent) {
     <SectionCard :title="`Edit ${name}`">
       <template #description>The status code and its text replace <code v-pre>{{status_code}}</code> and <code v-pre>{{status_text}}</code>.</template>
       <template #action><Badge v-if="dirty" variant="warning">Not saved</Badge></template>
-      <div class="grid gap-4 *:min-w-0 xl:grid-cols-2">
-        <Textarea v-model="content" aria-label="HTML" spellcheck="false" wrap="off" class="field-sizing-fixed h-[60svh] font-mono text-xs" @keydown="onKeydown" />
+      <div class="grid gap-5 *:min-w-0 xl:grid-cols-2">
+        <Textarea v-model="content" aria-label="HTML" spellcheck="false" wrap="off" class="field-sizing-fixed h-[60svh] font-mono text-[0.8125rem]" @keydown="onKeydown" />
         <div class="flex flex-col gap-2">
           <div class="flex items-center gap-2"><Label for="preview-code">Preview as status code</Label><Input id="preview-code" v-model="code" type="number" min="400" max="599" class="w-24" /></div>
-          <iframe :srcdoc="preview" title="Preview" sandbox="allow-scripts" referrerpolicy="no-referrer" class="min-h-80 w-full flex-1 rounded-lg border bg-white" />
+          <iframe :srcdoc="preview" title="Preview" sandbox="allow-scripts" referrerpolicy="no-referrer" class="min-h-80 w-full flex-1 rounded-xl border bg-white" />
         </div>
       </div>
       <template #footer>

@@ -42,7 +42,7 @@ const lookup = () => run(async () => {
         <TextField v-model="form.target" label="Domain or IP address" placeholder="1.1.1.1" />
         <TextField v-model="form.hops" type="number" min="1" label="Max hops" />
       </div>
-      <pre v-if="result" class="bg-muted max-h-96 overflow-auto rounded-lg p-3 text-xs">{{ result }}</pre>
+      <pre v-if="result" class="ink max-h-96 overflow-auto rounded-2xl px-5 py-4 font-mono text-[0.8125rem]/6">{{ result }}</pre>
       <template #footer>
         <ActionButton :disabled="!form.target.trim()" :action="ping">Ping</ActionButton>
         <ActionButton variant="outline" :disabled="!form.target.trim()" :action="trace">Trace route</ActionButton>

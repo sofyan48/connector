@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
+import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
+import InkPanel from '@/components/common/InkPanel.vue'
 import ListPager from '@/components/common/ListPager.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SearchInput from '@/components/common/SearchInput.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
+import StatusBadge from '@/components/common/StatusBadge.vue'
 import SwitchField from '@/components/common/SwitchField.vue'
 import TextField from '@/components/common/TextField.vue'
 import { Badge } from '@/components/ui/badge'
@@ -66,6 +69,11 @@ async function save() {
     bans.reload()
   }
 }
+/** Rest of a ban in percent of the current ban time */
+function timeLeft(expires: string) {
+  const minutes = (new Date(expires).getTime() - Date.now()) / 60_000
+  return Math.min(Math.max(minutes / (data.value?.Settings.BanMinutes || 1) * 100, 2), 100)
+}
 async function unban(source: string) {
   await run(() => api.post('/api/scanprotect/unban', { source }), `${source} unbanned`)
   bans.reload()
@@ -73,41 +81,53 @@ async function unban(source: string) {
 </script>
 
 <template>
-  <PageHeader title="Scan Protection" description="Ban automated scanners for a limited time, on all hosts and the default site." />
-  <SectionCard title="Detection" description="Bans clients that send the User-Agent of a known scanner, request trap paths such as /.git/config or /.env, or request many different paths that fail (4xx).">
-    <div class="grid gap-x-8 gap-y-5 @2xl:grid-cols-2">
-      <div class="flex min-w-0 flex-col gap-5">
-        <SwitchField v-model="form.enabled" label="Enable scan protection" />
-        <SwitchField v-model="form.preview" label="Preview only" description="List and log what would be banned, without blocking anything" />
-        <div class="grid gap-5 @sm:grid-cols-2">
+  <PageHeader title="Scan Protection" description="Ban automated scanners for a limited time, on all hosts and the default site.">
+    <template v-if="data" #badge><StatusBadge :variant="!data.Settings.Enabled ? 'secondary' : data.Settings.Preview ? 'warning' : 'success'">{{ !data.Settings.Enabled ? 'Off' : data.Settings.Preview ? 'Preview only' : 'Active' }}</StatusBadge></template>
+  </PageHeader>
+  <Columns aside>
+    <SectionCard title="Detection" description="Bans clients that send the User-Agent of a known scanner, request trap paths such as /.git/config or /.env, or request many different paths that fail (4xx).">
+      <SwitchField v-model="form.enabled" label="Enable scan protection" />
+      <SwitchField v-model="form.preview" label="Preview only" description="List and log what would be banned, without blocking anything" />
+      <div class="grid items-start gap-5 @sm:grid-cols-2 @3xl:grid-cols-4">
           <TextField v-model="form.paths" type="number" min="5" max="1000" label="Different failed paths" description="Ban after this many" />
           <TextField v-model="form.window" type="number" min="1" max="3600" label="Within (seconds)" description="Use several minutes, as AI agents pause between requests" />
           <TextField v-model="form.maxBaits" type="number" min="1" max="100" label="Different trap paths" description="Ban after this many. 2 is safer than 1, as a link on another website can cause a single request." />
           <TextField v-model="form.ban" type="number" min="1" max="43200" label="Ban for (minutes)" />
-        </div>
       </div>
-      <div class="flex min-w-0 flex-col gap-5">
+      <div class="grid items-start gap-5 @2xl:grid-cols-2">
         <TextField v-model="form.exempt" multiline rows="3" label="Never check these addresses" placeholder="203.0.113.0/24">
           One IP address or CIDR per line. Private addresses are never banned. Behind a CDN or another proxy, first set up <RouterLink to="/trusted-proxies">Trusted Proxies</RouterLink> and enable trusting proxy headers in the access rules of your hosts. Otherwise the address of the CDN is banned instead of the scanner.
         </TextField>
         <TextField v-model="form.baits" multiline rows="3" spellcheck="false" label="Your own trap paths" placeholder="/backup.zip" description="One per line, only paths that no visitor or page of yours requests. They have to match exactly, but letter case is ignored. Only failed requests count, so a path that exists on a host is not a trap there." />
-        <details class="text-sm">
-          <summary class="cursor-pointer font-medium">Built-in trap paths, always active</summary>
-          <code class="text-muted-foreground mt-2 block text-xs break-all">{{ data?.BuiltinBaitPaths.join(', ') }}</code>
-        </details>
       </div>
-    </div>
-    <template #footer><ActionButton :disabled="!data" :action="save">Save</ActionButton></template>
-  </SectionCard>
+      <template #footer><ActionButton :disabled="!data" :action="save">Save</ActionButton></template>
+    </SectionCard>
+
+    <InkPanel class="self-start">
+      <div>
+        <p class="text-[3.25rem] leading-tight font-semibold tracking-[-0.03em] tabular-nums">{{ bans.total }}</p>
+        <p class="text-muted-foreground">{{ data?.Settings.Preview ? 'clients would be banned now' : 'clients banned now' }}</p>
+      </div>
+      <div v-if="data" class="flex flex-col gap-3">
+        <h2 class="font-medium">Built-in trap paths, always active</h2>
+        <ul class="flex max-h-72 flex-wrap gap-2 overflow-y-auto">
+          <li v-for="path in data.BuiltinBaitPaths" :key="path" class="bg-card rounded-md border px-2.5 py-1 font-mono text-xs break-all">{{ path }}</li>
+        </ul>
+      </div>
+    </InkPanel>
+  </Columns>
 
   <SectionCard title="Banned clients" description="Bans are cleared when Connector restarts.">
     <template #action><Button variant="outline" size="sm" @click="bans.reload">Refresh</Button></template>
     <SearchInput v-model="bans.search" placeholder="Search banned clients" />
     <DataTable :columns="['IP address', 'Reason', 'Until', '']" :rows="bans.rows" :error="bans.error" :row-key="row => row.Source" :empty="bans.search ? 'No banned client matches your search' : 'No banned client'">
       <template #default="{ row }">
-        <TableCell>{{ row.Source }} <Badge v-if="data?.Settings.Preview" variant="outline">Preview</Badge></TableCell>
+        <TableCell><span class="font-mono font-medium">{{ row.Source }}</span> <Badge v-if="data?.Settings.Preview" variant="warning" class="ml-1">Preview</Badge></TableCell>
         <TableCell class="break-words whitespace-normal">{{ row.Reason }}</TableCell>
-        <TableCell>{{ new Date(row.Expires).toLocaleString() }}</TableCell>
+        <TableCell>
+          <p>{{ new Date(row.Expires).toLocaleString() }}</p>
+          <span aria-hidden="true" class="bg-muted mt-1.5 block h-1.5 max-w-48 overflow-hidden rounded-full"><span class="bg-mark-destructive block h-full rounded-full" :style="{ width: `${timeLeft(row.Expires)}%` }" /></span>
+        </TableCell>
         <TableCell><Button variant="outline" size="sm" @click="unban(row.Source)">Unban</Button></TableCell>
       </template>
     </DataTable>

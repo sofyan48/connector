@@ -2,6 +2,7 @@
 import { PencilIcon, PlayIcon, PlusIcon, SquareIcon, Trash2Icon } from '@lucide/vue'
 import { reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
+import ConnectionWire from '@/components/common/ConnectionWire.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import IconButton from '@/components/common/IconButton.vue'
@@ -89,9 +90,6 @@ async function remove(rule: StreamRule) {
   if (await confirm({ title: `Delete ${rule.Name}?`, description: `${rule.ListeningAddress} is not forwarded to ${rule.ProxyTargetAddr} anymore.`, action: 'Delete' }))
     await change(() => api.post(`${base}/delete`, { uuid: rule.UUID }), 'Stream proxy deleted')
 }
-function mode(rule: StreamRule) {
-  return [rule.UseTCP && 'TCP', rule.UseUDP && 'UDP', rule.ProxyProtocolVersion && `PROXY v${rule.ProxyProtocolVersion}`].filter(Boolean).join(', ')
-}
 </script>
 
 <template>
@@ -103,17 +101,22 @@ function mode(rule: StreamRule) {
   <Card>
     <CardContent class="flex min-w-0 flex-col gap-4">
       <SearchInput v-model="rules.search" placeholder="Search stream proxies" />
-      <DataTable :columns="['Name', 'Listens on', 'Target', 'Mode', 'Timeout', 'Logging', '']" :rows="rules.rows" :error="rules.error" :row-key="row => row.UUID" :empty="rules.search ? 'No stream proxy matches your search' : 'No stream proxy'">
+      <DataTable :columns="['Name', 'Listens on', { hidden: 'Direction' }, 'Target', 'Mode', 'Timeout', 'Logging', '']" :rows="rules.rows" :error="rules.error" :row-key="row => row.UUID" :empty="rules.search ? 'No stream proxy matches your search' : 'No stream proxy'">
         <template #default="{ row }">
           <TableCell>
-            <div class="flex items-center gap-2">
-              <span class="font-medium">{{ row.Name }}</span>
-              <Badge :variant="row.Running ? 'success' : 'secondary'">{{ row.Running ? 'Running' : 'Stopped' }}</Badge>
+            <p class="font-semibold">{{ row.Name }}</p>
+            <p class="text-muted-foreground text-[0.8125rem]">{{ row.Running ? 'Running' : 'Stopped' }}</p>
+          </TableCell>
+          <TableCell class="font-mono font-medium">{{ row.ListeningAddress }}</TableCell>
+          <TableCell class="w-1/5"><ConnectionWire :state="row.Running ? 'ok' : 'off'" /></TableCell>
+          <TableCell class="font-mono text-[0.8125rem]">{{ row.ProxyTargetAddr }}</TableCell>
+          <TableCell>
+            <div class="flex flex-wrap gap-1.5">
+              <Badge v-if="row.UseTCP" variant="info">TCP</Badge>
+              <Badge v-if="row.UseUDP" variant="violet">UDP</Badge>
+              <Badge v-if="row.ProxyProtocolVersion" variant="secondary">PROXY v{{ row.ProxyProtocolVersion }}</Badge>
             </div>
           </TableCell>
-          <TableCell>{{ row.ListeningAddress }}</TableCell>
-          <TableCell>{{ row.ProxyTargetAddr }}</TableCell>
-          <TableCell>{{ mode(row) }}</TableCell>
           <TableCell>{{ row.Timeout }} s</TableCell>
           <TableCell>{{ row.EnableLogging ? 'On' : 'Off' }}</TableCell>
           <TableCell>

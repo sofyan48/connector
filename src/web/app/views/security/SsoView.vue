@@ -22,6 +22,6 @@ const tabs = [
     <div class="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
       <TabsList><TabsTrigger v-for="tab in tabs" :key="tab.value" :value="tab.value">{{ tab.label }}</TabsTrigger></TabsList>
     </div>
-    <TabsContent v-for="tab in tabs" :key="tab.value" :value="tab.value" class="flex flex-col gap-4"><component :is="tab.component" /></TabsContent>
+    <TabsContent v-for="tab in tabs" :key="tab.value" :value="tab.value" class="flex flex-col gap-5"><component :is="tab.component" /></TabsContent>
   </Tabs>
 </template>

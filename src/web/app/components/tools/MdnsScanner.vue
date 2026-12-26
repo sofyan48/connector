@@ -28,9 +28,9 @@ async function discover() {
     <template #action><IconButton :icon="RefreshCwIcon" label="Refresh" :pending="loading" @click="reload" /></template>
     <DataTable :columns="['Hostname', 'IP address', 'MAC address', 'Model', 'Vendor']" :rows="data" :error="error" empty="No device found">
       <template #default="{ row }">
-        <TableCell><a :href="`http://${row.HostName}:${row.Port}`" target="_blank" rel="noopener noreferrer" class="font-medium hover:underline">{{ row.HostName }}</a></TableCell>
-        <TableCell class="whitespace-pre-line">{{ (row.IPv4 ?? []).join('\n') }}</TableCell>
-        <TableCell class="whitespace-pre-line">{{ (row.MacAddr ?? []).join('\n').trim() || 'Not supported' }}</TableCell>
+        <TableCell><a :href="`http://${row.HostName}:${row.Port}`" target="_blank" rel="noopener noreferrer" class="font-semibold hover:underline">{{ row.HostName }}</a></TableCell>
+        <TableCell class="font-mono text-[0.8125rem] whitespace-pre-line">{{ (row.IPv4 ?? []).join('\n') }}</TableCell>
+        <TableCell class="font-mono text-[0.8125rem] whitespace-pre-line">{{ (row.MacAddr ?? []).join('\n').trim() || 'Not supported' }}</TableCell>
         <TableCell>{{ row.Model }}</TableCell>
         <TableCell>{{ row.Vendor }}</TableCell>
       </template>

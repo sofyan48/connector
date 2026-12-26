@@ -16,7 +16,7 @@ export interface UptimeRecord {
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import SectionCard from '@/components/common/SectionCard.vue'
-import { Badge } from '@/components/ui/badge'
+import StatusBadge from '@/components/common/StatusBadge.vue'
 import { statusLabel } from '@/lib/stats'
 
 const props = defineProps<{ records: UptimeRecord[] }>()
@@ -25,10 +25,10 @@ const failed = (record: UptimeRecord) => record.StatusCode >= 500 || (!record.On
 const uptime = computed(() => props.records.filter(record => !failed(record)).length / props.records.length * 100)
 
 function state(record: UptimeRecord) {
-  if (record.StatusCode === 0 && !record.Online) return { text: 'Unreachable', color: 'bg-destructive', variant: 'destructive' as const }
-  if (record.StatusCode >= 500) return { text: statusLabel(record.StatusCode), color: 'bg-warning', variant: 'warning' as const }
-  if (record.StatusCode >= 400) return { text: `Online, ${statusLabel(record.StatusCode)}`, color: 'bg-chart-1', variant: 'secondary' as const }
-  return { text: 'Online', color: 'bg-success', variant: 'success' as const }
+  if (record.StatusCode === 0 && !record.Online) return { text: 'Unreachable', color: 'bg-mark-destructive', variant: 'destructive' as const }
+  if (record.StatusCode >= 500) return { text: statusLabel(record.StatusCode), color: 'bg-mark-warning', variant: 'warning' as const }
+  if (record.StatusCode >= 400) return { text: `Online, ${statusLabel(record.StatusCode)}`, color: 'bg-chart-1', variant: 'info' as const }
+  return { text: 'Online', color: 'bg-mark-success', variant: 'success' as const }
 }
 const hint = computed(() => {
   const { Online, StatusCode } = latest.value
@@ -57,16 +57,16 @@ function move(event: KeyboardEvent) {
 
 <template>
   <SectionCard :title="latest.Name">
-    <template #description><a :href="latest.URL" target="_blank" rel="noopener" class="break-all hover:underline">{{ latest.URL }}</a></template>
+    <template #description><a :href="latest.URL" target="_blank" rel="noopener" class="font-mono text-[0.8125rem] break-all hover:underline">{{ latest.URL }}</a></template>
     <template #action>
-      <div class="flex items-center gap-2">
-        <span class="text-sm tabular-nums">{{ uptime.toFixed(2) }}%</span>
-        <Badge :variant="state(latest).variant">{{ state(latest).text }}</Badge>
+      <div class="flex items-center gap-3">
+        <span class="text-lg font-semibold tabular-nums">{{ uptime.toFixed(2) }}%</span>
+        <StatusBadge :variant="state(latest).variant">{{ state(latest).text }}</StatusBadge>
       </div>
     </template>
-    <div class="flex flex-col gap-2">
+    <div class="flex flex-col gap-3">
       <div
-        class="focus-visible:ring-ring flex h-8 cursor-pointer overflow-hidden rounded-md outline-none focus-visible:ring-2"
+        class="focus-visible:ring-ring flex h-10 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:ring-offset-card"
         role="slider"
         tabindex="0"
         aria-label="Checks"
@@ -77,7 +77,7 @@ function move(event: KeyboardEvent) {
         @pointerdown="select"
         @keydown="move"
       >
-        <span v-for="(record, index) in records" :key="record.Timestamp + index" class="min-w-0 flex-1" :class="[state(record).color, { 'opacity-40': record !== selected && fromEnd > 0 }]" :title="describe(record)" />
+        <span v-for="(record, index) in records" :key="record.Timestamp + index" class="min-w-0 flex-1 rounded-[3px]" :class="[state(record).color, { 'opacity-40': record !== selected && fromEnd > 0, 'mr-px sm:mr-0.75': records.length <= 100 }]" :title="describe(record)" />
       </div>
       <p class="text-muted-foreground text-sm">{{ describe(selected) }}</p>
       <p v-if="hint" class="text-sm">{{ hint }}</p>

@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { ArrowLeftRightIcon, CornerUpRightIcon, GlobeIcon, HouseIcon, LockIcon } from '@lucide/vue'
+import { ArrowLeftRightIcon, CornerUpRightIcon, GlobeIcon, HouseIcon, LockIcon, ServerIcon, WaypointsIcon } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
+import FlowStrip from '@/components/common/FlowStrip.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
+import StepItem from '@/components/common/StepItem.vue'
+import StepList from '@/components/common/StepList.vue'
 import { Button } from '@/components/ui/button'
 import { useResource } from '@/composables/useResource'
 import { api } from '@/lib/api'
@@ -76,30 +79,45 @@ const guides = computed<Guide[]>(() => [
 ])
 const selected = ref('homepage')
 const guide = computed(() => guides.value.find(({ id }) => id === selected.value)!)
+/** What a guide sets up: what the visitor opens, how Connector receives it and where it goes */
+const results: Record<string, [visitor: string, connector: string, target: string, address: string]> = {
+  homepage: ['example.com', 'port 80 or 443', 'Static web server', '127.0.0.1:5487'],
+  subdomain: ['sub.example.com', 'port 80 or 443', 'Your service', '192.168.1.100:9096'],
+  tls: ['https://example.com', 'port 443, TLS', 'Your hosts', 'matched by domain'],
+  redirect: ['old.example.com', 'answers with 301 or 307', 'New address', 'https://new.example.com'],
+  stream: ['mc.example.com:25565', 'port 25565', 'Your server', '192.168.1.100:25565'],
+}
+const flow = computed(() => {
+  const [visitor, connector, target, address] = results[selected.value]!
+  return [
+    { icon: GlobeIcon, title: 'Visitor', note: visitor },
+    { icon: WaypointsIcon, title: 'Connector', note: connector, active: true },
+    { icon: selected.value === 'redirect' ? CornerUpRightIcon : ServerIcon, title: target, note: address },
+  ]
+})
 </script>
 
 <template>
   <PageHeader title="Quick start" description="What do you want to set up?" />
-  <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" role="group" aria-label="Guides">
-    <button v-for="item in guides" :key="item.id" type="button" class="bg-card hover:bg-accent focus-visible:ring-ring aria-pressed:border-primary flex flex-col gap-2 rounded-xl border p-4 text-left outline-none focus-visible:ring-2" :aria-pressed="item.id === selected" @click="selected = item.id">
-      <component :is="item.icon" class="size-5" />
-      <span class="font-medium">{{ item.title }}</span>
-      <span class="text-muted-foreground text-sm">{{ item.text }}</span>
+  <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" role="group" aria-label="Guides">
+    <button v-for="item in guides" :key="item.id" type="button" class="focus-visible:ring-ring flex flex-col gap-3.5 rounded-2xl border p-5 text-left outline-none focus-visible:ring-2 xl:min-h-42" :class="item.id === selected ? 'ink border-transparent' : 'bg-card hover:border-chart-1'" :aria-pressed="item.id === selected" @click="selected = item.id">
+      <component :is="item.icon" class="text-primary size-6.5" :stroke-width="1.8" />
+      <span class="flex flex-col gap-1">
+        <span class="text-base font-semibold">{{ item.title }}</span>
+        <span class="text-muted-foreground text-[0.8125rem]">{{ item.text }}</span>
+      </span>
     </button>
   </div>
   <SectionCard :title="guide.title" :description="guide.text">
-    <ol class="flex flex-col gap-6">
-      <li v-for="(step, index) in guide.steps" :key="step.title" class="flex gap-4">
-        <span class="bg-primary text-primary-foreground flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-medium" aria-hidden="true">{{ index + 1 }}</span>
-        <div class="flex min-w-0 flex-col items-start gap-2">
-          <h3 class="font-medium">{{ step.title }}</h3>
-          <p class="text-muted-foreground max-w-prose text-sm">{{ step.text }}</p>
-          <dl v-if="step.record" class="bg-muted flex flex-wrap gap-x-8 gap-y-2 rounded-lg p-3 text-sm">
-            <div v-for="(label, i) in ['Name', 'Type', 'Value']" :key="label"><dt class="text-muted-foreground text-xs">{{ label }}</dt><dd class="font-mono break-all">{{ step.record[i] }}</dd></div>
-          </dl>
-          <Button v-if="step.to" variant="outline" size="sm" as-child><RouterLink :to="step.to">{{ step.link }}</RouterLink></Button>
-        </div>
-      </li>
-    </ol>
+    <StepList :key="guide.id">
+      <StepItem v-for="step in guide.steps" :key="step.title" :title="step.title">
+        <p class="text-muted-foreground -mt-1.5 max-w-prose text-sm">{{ step.text }}</p>
+        <dl v-if="step.record" class="bg-field flex flex-wrap gap-x-8 gap-y-2 rounded-lg border px-4 py-3 text-sm">
+          <div v-for="(label, i) in ['Name', 'Type', 'Value']" :key="label"><dt class="text-muted-foreground text-xs">{{ label }}</dt><dd class="font-mono text-[0.8125rem] break-all">{{ step.record[i] }}</dd></div>
+        </dl>
+        <Button v-if="step.to" variant="outline" size="sm" as-child><RouterLink :to="step.to">{{ step.link }}</RouterLink></Button>
+      </StepItem>
+    </StepList>
   </SectionCard>
+  <FlowStrip label="What you get at the end" :nodes="flow" />
 </template>

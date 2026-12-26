@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { CloudIcon, GlobeIcon, LogInIcon } from '@lucide/vue'
 import { computed, reactive, ref } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
-import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
+import FlowStrip from '@/components/common/FlowStrip.vue'
 import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
@@ -96,6 +97,16 @@ async function saveTimeouts() {
 }
 
 const { data: listeners, error: listenersError } = usePolling<{ address: string, domains: string[] | null }[] | null>('/api/proxy/listeningPorts/list', 10_000)
+
+const flow = computed(() => [
+  { icon: CloudIcon, title: 'Internet', note: tls.value.value ? port80.value?.config ? 'HTTP and HTTPS' : 'HTTPS' : 'HTTP' },
+  { icon: LogInIcon, title: 'Listening port', note: `${savedPort.value || '–'}${tls.value.value ? ', TLS' : ''}`, active: true },
+  { icon: GlobeIcon, title: 'Your hosts', note: 'matched by domain' },
+])
+const flowLabel = computed(() => {
+  if (!tls.value.value || !port80.value?.config) return `Visitors connect to port ${savedPort.value || '–'}`
+  return redirect.value ? `Port 80 redirects to HTTPS on port ${savedPort.value}` : `Port 80 also serves plain HTTP, port ${savedPort.value} serves HTTPS`
+})
 </script>
 
 <template>
@@ -105,9 +116,11 @@ const { data: listeners, error: listenersError } = usePolling<{ address: string,
     Some settings are disabled, so that you do not lose access to this panel by accident.
   </Notice>
 
-  <Columns>
+  <FlowStrip :label="flowLabel" :nodes="flow" />
+
+  <div class="grid gap-5 *:min-w-0 lg:grid-cols-2 2xl:grid-cols-3">
     <SectionCard title="Listening port">
-      <TextField v-model="port" type="number" min="1" max="65535" label="Port" class="max-w-40" :disabled="proxied" />
+      <TextField v-model="port" type="number" min="1" max="65535" label="Port" class="max-w-40 font-mono" :disabled="proxied" />
       <SwitchField :model-value="tls.value.value" label="Use TLS (HTTPS)" description="Serve the hosts over HTTPS" :disabled="proxied" @update:model-value="setTls" />
       <template v-if="tls.value.value">
         <SwitchField :model-value="port80?.config" label="HTTP server on port 80" description="Also accept plain HTTP requests" :disabled="proxied" @update:model-value="setPort80" />
@@ -132,26 +145,28 @@ const { data: listeners, error: listenersError } = usePolling<{ address: string,
       />
     </SectionCard>
 
-    <SectionCard title="Protocols" description="PROXY protocol and HTTP/3 cannot be used together. Enabling one turns off the other.">
+    <SectionCard title="Protocols" class="lg:max-2xl:col-span-2" description="PROXY protocol and HTTP/3 cannot be used together. Enabling one turns off the other.">
       <SwitchField :model-value="proxyProtocol" label="PROXY protocol" description="Accept v1 and v2 headers on the TLS listener" :disabled="proxied" @update:model-value="on => setProtocol(() => api.get('/api/proxy/proxyProtocol', { enable: !!on }))" />
       <SwitchField :model-value="quic" label="HTTP/3 (QUIC)" description="Serve HTTP/3 over UDP on the same port" :disabled="proxied" @update:model-value="on => setProtocol(() => api.post('/api/proxy/quic', { enable: !!on }))" />
       <SwitchField :model-value="development" label="Development mode" description="Tell browsers not to cache anything. Turn off in production." @update:model-value="on => setProtocol(() => api.get('/api/proxy/developmentMode', { enable: !!on }))" />
     </SectionCard>
+  </div>
 
-    <SectionCard title="Timeouts" description="In seconds, 0 disables the timeout. Saving restarts the proxy if it is running.">
+  <SectionCard title="Timeouts" description="In seconds, 0 disables the timeout. Saving restarts the proxy if it is running.">
+    <div class="grid items-start gap-5 @2xl:grid-cols-3">
       <TextField v-model="timeouts.readHeaderTimeout" type="number" min="0" label="Read headers" description="Time a client has to send its request headers. Limits Slowloris attacks." />
       <TextField v-model="timeouts.writeTimeout" type="number" min="0" label="Write" description="Time to send a full response. Keep 0 for large downloads and streaming." />
       <TextField v-model="timeouts.idleTimeout" type="number" min="0" label="Idle" description="How long an unused keep-alive connection stays open" />
-      <template #footer>
-        <ActionButton :disabled="proxied" :action="saveTimeouts">Save timeouts</ActionButton>
-      </template>
-    </SectionCard>
-  </Columns>
+    </div>
+    <template #footer>
+      <ActionButton :disabled="proxied" :action="saveTimeouts">Save timeouts</ActionButton>
+    </template>
+  </SectionCard>
 
   <SectionCard title="Secondary listening ports" description="Extra ports that hosts listen on. Set them in the General tab of a host.">
     <DataTable :columns="['Address', 'Hosts']" :rows="listeners === undefined ? undefined : listeners ?? []" :error="listenersError" empty="No secondary port">
       <template #default="{ row }">
-        <TableCell>{{ row.address }}</TableCell>
+        <TableCell class="font-mono font-medium">{{ row.address }}</TableCell>
         <TableCell>
           <div class="flex flex-wrap gap-1">
             <Badge v-for="domain in row.domains" :key="domain" variant="secondary">{{ domain }}</Badge>

@@ -23,7 +23,7 @@ async function detect() {
 </script>
 
 <template>
-  <TextField v-model="address" :label="label ?? 'Target address'" placeholder="192.168.0.101:8000" required :disabled="disabled" @change="detect">
+  <TextField v-model="address" :label="label ?? 'Target address'" placeholder="192.168.0.101:8000" class="font-mono" required :disabled="disabled" @change="detect">
     {{ checking ? 'Checking whether the target uses TLS...' : 'IP address or domain name with port, such as 192.168.0.101:8000 or example.com' }}
   </TextField>
   <SwitchField v-model="tls" label="Target uses TLS" description="The target only accepts HTTPS connections" :disabled="disabled" />

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { PencilIcon, PlusIcon, Trash2Icon } from '@lucide/vue'
+import { GlobeIcon, PencilIcon, PlusIcon, ServerIcon, ShieldBanIcon, ShieldCheckIcon, Trash2Icon } from '@lucide/vue'
 import { computed, reactive, ref } from 'vue'
+import FlowStrip from '@/components/common/FlowStrip.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -65,10 +66,21 @@ async function remove() {
       </div>
       <div class="flex gap-2 sm:mt-7">
         <Button variant="outline" :disabled="!rule" @click="edit(true)"><PencilIcon data-icon="inline-start" /> Edit</Button>
-        <Button variant="outline" :disabled="!rule || selected === 'default'" @click="remove"><Trash2Icon data-icon="inline-start" /> Delete</Button>
+        <Button variant="outline" class="text-destructive hover:text-destructive" :disabled="!rule || selected === 'default'" @click="remove"><Trash2Icon data-icon="inline-start" /> Delete</Button>
       </div>
     </div>
   </SectionCard>
+
+  <FlowStrip
+    v-if="rule"
+    :label="`What ${rule.Name} does with a visitor`"
+    :nodes="[
+      { icon: GlobeIcon, title: 'Visitors', note: 'all countries' },
+      { icon: ShieldBanIcon, title: 'Blacklist', note: rule.BlacklistEnabled ? 'blocks its entries' : 'off, blocks nobody', active: rule.BlacklistEnabled },
+      { icon: ShieldCheckIcon, title: 'Whitelist', note: rule.WhitelistEnabled ? 'only lets in its entries' : 'off, lets everyone in', active: rule.WhitelistEnabled },
+      { icon: ServerIcon, title: 'Hosts', note: 'with this rule' },
+    ]"
+  />
 
   <Tabs default-value="blacklist">
     <TabsList>
@@ -76,9 +88,9 @@ async function remove() {
       <TabsTrigger value="whitelist">Whitelist</TabsTrigger>
       <TabsTrigger value="quickban">Quick ban</TabsTrigger>
     </TabsList>
-    <TabsContent value="blacklist" class="flex flex-col gap-4"><AccessList kind="blacklist" :rule="selected" @changed="reload" /></TabsContent>
-    <TabsContent value="whitelist" class="flex flex-col gap-4"><AccessList kind="whitelist" :rule="selected" @changed="reload" /></TabsContent>
-    <TabsContent value="quickban" class="flex flex-col gap-4"><QuickBan :rule="selected" :enabled="!!rule?.BlacklistEnabled" /></TabsContent>
+    <TabsContent value="blacklist" class="flex flex-col gap-5"><AccessList kind="blacklist" :rule="selected" @changed="reload" /></TabsContent>
+    <TabsContent value="whitelist" class="flex flex-col gap-5"><AccessList kind="whitelist" :rule="selected" @changed="reload" /></TabsContent>
+    <TabsContent value="quickban" class="flex flex-col gap-5"><QuickBan :rule="selected" :enabled="!!rule?.BlacklistEnabled" /></TabsContent>
   </Tabs>
 
   <FormDialog v-model:open="open" :title="editing ? 'Edit access rule' : 'New access rule'" :action="editing ? 'Save' : 'Create'" :submit="submit">

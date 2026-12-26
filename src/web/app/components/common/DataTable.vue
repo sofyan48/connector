@@ -4,8 +4,8 @@ import { Table, TableBody, TableEmpty, TableHead, TableHeader, TableRow } from '
 
 /** A table with loading, error and empty states. The slot renders the cells of a row. */
 defineProps<{
-  /** Column names. An empty name is a column of buttons. */
-  columns: string[]
+  /** Column names. An empty name is a column of buttons, a hidden one is only read out. */
+  columns: (string | { hidden: string })[]
   rows?: T[] | null
   rowKey?: (row: T, index: number) => string | number
   empty?: string
@@ -19,7 +19,8 @@ defineSlots<{ default: (props: { row: T, index: number }) => unknown }>()
     <TableHeader>
       <TableRow>
         <TableHead v-for="(column, index) in columns" :key="index" :class="{ 'w-0': !column }">
-          <span :class="{ 'sr-only': !column }">{{ column || 'Actions' }}</span>
+          <span v-if="typeof column === 'string'" :class="{ 'sr-only': !column }">{{ column || 'Actions' }}</span>
+          <span v-else class="sr-only">{{ column.hidden }}</span>
         </TableHead>
       </TableRow>
     </TableHeader>

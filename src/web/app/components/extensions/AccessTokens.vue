@@ -49,7 +49,7 @@ async function revoke(token: AccessToken) {
     <template #action><Button size="sm" @click="open = true"><PlusIcon data-icon="inline-start" /> Create token</Button></template>
     <DataTable :columns="['Name', 'Created', 'Expires', 'Last used', '']" :rows="tokens" :row-key="row => row.ID" empty="No token">
       <template #default="{ row }">
-        <TableCell class="font-medium break-words whitespace-normal">{{ row.Name }}</TableCell>
+        <TableCell class="font-semibold break-words whitespace-normal">{{ row.Name }}</TableCell>
         <TableCell>{{ formatTime(row.Created) }}</TableCell>
         <TableCell>{{ formatTime(row.Expires, 'Never') }} <Badge v-if="row.Expired" variant="destructive">Expired</Badge></TableCell>
         <TableCell>{{ formatTime(row.LastUsed, 'Never') }}</TableCell>
@@ -63,7 +63,7 @@ async function revoke(token: AccessToken) {
     <Dialog :open="!!created" @update:open="created = ''">
       <DialogContent>
         <DialogHeader><DialogTitle>Copy the token now</DialogTitle><DialogDescription>It cannot be shown again.</DialogDescription></DialogHeader>
-        <code class="bg-muted rounded-lg p-3 text-sm break-all">{{ created }}</code>
+        <code class="ink rounded-xl p-4 text-[0.8125rem] break-all">{{ created }}</code>
         <DialogFooter>
           <Button variant="outline" @click="copyText(created)"><CopyIcon data-icon="inline-start" /> Copy</Button>
           <Button @click="created = ''">Done</Button>

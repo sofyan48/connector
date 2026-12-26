@@ -3,6 +3,7 @@ import { DownloadIcon, RefreshCwIcon } from '@lucide/vue'
 import { useStorage } from '@vueuse/core'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import IconButton from '@/components/common/IconButton.vue'
+import InkPanel from '@/components/common/InkPanel.vue'
 import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
@@ -12,7 +13,6 @@ import RankedCard from '@/components/stats/RankedCard.vue'
 import RankedDialog from '@/components/stats/RankedDialog.vue'
 import TrendChart from '@/components/stats/TrendChart.vue'
 import { Button } from '@/components/ui/button'
-import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -141,22 +141,22 @@ const tabs = ['Overview', 'Clients', 'Visitors', 'Upstreams']
   <Skeleton v-else-if="!data" class="h-96" />
   <Notice v-else-if="!data.Current.TotalRequest" title="No requests in this period">Select a longer period, or check that traffic goes through Connector.</Notice>
   <template v-else>
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Card v-for="card in cards" :key="card.label" size="sm">
-        <CardHeader>
-          <CardDescription>{{ card.label }}</CardDescription>
-          <CardTitle class="text-2xl tabular-nums" :title="card.value?.toLocaleString('en')">{{ card.text }}</CardTitle>
-        </CardHeader>
-        <CardFooter class="text-muted-foreground text-xs">{{ card.note }}</CardFooter>
-      </Card>
-    </div>
-    <div class="grid gap-4 *:min-w-0 xl:grid-cols-2">
+    <InkPanel aria-label="Totals">
+      <dl class="grid gap-x-7 gap-y-6 @md:grid-cols-2 @4xl:grid-cols-4">
+        <div v-for="card in cards" :key="card.label" class="flex flex-col gap-1 @4xl:not-first:border-l @4xl:not-first:pl-7">
+          <dt class="text-muted-foreground">{{ card.label }}</dt>
+          <dd class="text-[2.5rem] leading-tight font-semibold tracking-[-0.03em] tabular-nums" :title="card.value?.toLocaleString('en')">{{ card.text }}</dd>
+          <dd class="text-muted-foreground text-[0.8125rem]">{{ card.note }}</dd>
+        </div>
+      </dl>
+    </InkPanel>
+    <div class="grid gap-5 *:min-w-0 xl:grid-cols-2">
       <SectionCard title="Requests" description="Blocked by access rules, rate limits, exploit checks, CAPTCHA or mTLS">
         <TrendChart :points="data.Trend ?? []" :label="pointLabel" :format="formatCount" :series="[{ key: 'Total', label: 'Total', color: 'var(--chart-1)' }, { key: 'Blocked', label: 'Blocked', color: 'var(--chart-2)' }]" />
       </SectionCard>
       <SectionCard title="Response time" description="From forwarding a request until the upstream sends its headers">
         <template v-if="data.Latency.Count">
-          <TrendChart :points="data.Trend ?? []" :label="pointLabel" :format="formatMs" :series="[{ key: 'AvgMs', label: 'Average', color: 'var(--chart-1)' }, { key: 'P95Ms', label: 'P95', color: 'var(--chart-2)' }]" />
+          <TrendChart :points="data.Trend ?? []" :label="pointLabel" :format="formatMs" :series="[{ key: 'AvgMs', label: 'Average', color: 'var(--chart-1)' }, { key: 'P95Ms', label: 'P95', color: 'var(--chart-3)' }]" />
         </template>
         <p v-else class="text-muted-foreground text-sm">No upstream response time was recorded in this period</p>
       </SectionCard>
@@ -164,7 +164,7 @@ const tabs = ['Overview', 'Clients', 'Visitors', 'Upstreams']
 
     <Tabs default-value="Overview">
       <TabsList><TabsTrigger v-for="tab in tabs" :key="tab" :value="tab">{{ tab }}</TabsTrigger></TabsList>
-      <TabsContent value="Overview" class="grid gap-4 *:min-w-0 md:grid-cols-2 xl:grid-cols-3">
+      <TabsContent value="Overview" class="grid gap-5 *:min-w-0 md:grid-cols-2 xl:grid-cols-3">
         <RankedCard title="Hosts" description="Proxy rules" :list="data.Applications" :label="ruleName" />
         <RankedCard title="Domains" :list="data.Domains" />
         <RankedCard title="Endpoints" :list="data.Endpoints" :label="decodePath" custom @all="openEndpoints" />
@@ -172,19 +172,19 @@ const tabs = ['Overview', 'Clients', 'Visitors', 'Upstreams']
         <RankedCard title="Status codes" :list="data.StatusCodes" :label="statusLabel" />
         <RankedCard title="Methods" :list="data.Methods" />
         <SectionCard v-if="data.Latency.Count" title="Response time percentiles">
-          <dl class="grid grid-cols-2 gap-4">
-            <div v-for="[name, value] in latency" :key="name"><dt class="text-muted-foreground text-sm">{{ name }}</dt><dd class="text-xl font-semibold tabular-nums">{{ formatMs(value) }}</dd></div>
+          <dl class="grid grid-cols-2 gap-5">
+            <div v-for="[name, value] in latency" :key="name"><dt class="text-muted-foreground text-sm">{{ name }}</dt><dd class="text-2xl font-semibold tracking-tight tabular-nums">{{ formatMs(value) }}</dd></div>
           </dl>
         </SectionCard>
         <RankedCard title="File types" :list="data.FileTypes" />
       </TabsContent>
-      <TabsContent value="Clients" class="grid gap-4 *:min-w-0 md:grid-cols-2">
+      <TabsContent value="Clients" class="grid gap-5 *:min-w-0 md:grid-cols-2">
         <RankedCard title="Devices" :list="clients.devices" />
         <RankedCard title="Browsers" :list="clients.browsers" />
         <RankedCard title="Operating systems" :list="clients.systems" />
         <RankedCard title="System versions" :list="clients.versions" />
       </TabsContent>
-      <TabsContent value="Visitors" class="grid gap-4 *:min-w-0 md:grid-cols-2 xl:grid-cols-3">
+      <TabsContent value="Visitors" class="grid gap-5 *:min-w-0 md:grid-cols-2 xl:grid-cols-3">
         <RankedCard title="Countries" description="Estimated by DB-IP, may not be accurate" :list="data.Countries" :label="countryLabel" />
         <RankedCard title="Client addresses" :list="data.ClientIPs" />
         <RankedCard title="Sources" description="By the Referer header" :list="sources" />
@@ -192,7 +192,7 @@ const tabs = ['Overview', 'Clients', 'Visitors', 'Upstreams']
         <RankedCard title="Visitors" description="Returning visitors were seen on 2 or more days, including the previous period" :list="visitors" />
         <RankedCard title="IP versions" description="Unique client addresses" :list="versions" />
       </TabsContent>
-      <TabsContent value="Upstreams" class="grid gap-4 *:min-w-0 md:grid-cols-2">
+      <TabsContent value="Upstreams" class="grid gap-5 *:min-w-0 md:grid-cols-2">
         <RankedCard title="Upstreams" :list="data.Upstreams" :limit="10" />
         <RankedCard title="Forward types" :list="data.ForwardTypes" :limit="10" />
       </TabsContent>

@@ -1,9 +1,8 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap');
-
 @import "tailwindcss";
 /* Bundled, as the admin panel has to work without internet access */
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 @import "tw-animate-css";
 @import "shadcn-vue/tailwind.css";
 
@@ -11,20 +10,26 @@
 
 @theme inline {
     --font-sans: 'Geist Variable', sans-serif;
+    --font-mono: 'Geist Mono Variable', ui-monospace, Menlo, monospace;
     --font-heading: var(--font-sans);
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
     --color-chart-5: var(--chart-5);
     --color-chart-4: var(--chart-4);
     --color-chart-3: var(--chart-3);
     --color-chart-2: var(--chart-2);
     --color-chart-1: var(--chart-1);
+    --color-field: var(--field);
+    --color-ink: var(--ink);
+    --color-info: var(--info);
+    --color-info-soft: var(--info-soft);
+    --color-success-soft: var(--success-soft);
+    --color-warning-soft: var(--warning-soft);
+    --color-destructive-soft: var(--destructive-soft);
+    --color-violet: var(--violet);
+    --color-violet-soft: var(--violet-soft);
+    --color-mark-success: var(--mark-success);
+    --color-mark-warning: var(--mark-warning);
+    --color-mark-destructive: var(--mark-destructive);
+    --color-mark-off: var(--mark-off);
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -49,84 +54,132 @@
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-2xl: calc(var(--radius) * 1.6);
+    --radius-3xl: calc(var(--radius) * 2);
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: #18232f;
-    --card: oklch(1 0 0);
-    --card-foreground: #18232f;
-    --popover: oklch(1 0 0);
-    --popover-foreground: #18232f;
-    --primary: #1d5fa8;
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: #edf2f7;
-    --secondary-foreground: #18232f;
-    --muted: #f1f5f8;
-    --muted-foreground: #566474;
-    --accent: #edf2f7;
-    --accent-foreground: #18232f;
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: #dfe5eb;
-    --input: #d3dbe3;
-    --ring: #5b93cf;
-    --chart-1: #1d5fa8;
-    --chart-2: #7a5bb5;
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --map-land: #dde6ee;
-    --success: #17653f;
-    --warning: #8a5300;
     --radius: 0.625rem;
-    --sidebar: #f6f8fa;
-    --sidebar-foreground: #18232f;
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: #e6edf4;
-    --sidebar-accent-foreground: #1d5fa8;
-    --sidebar-border: #dfe5eb;
-    --sidebar-ring: oklch(0.708 0 0);
+    --ink: #0b1926;
+    --ink-raised: #15293b;
+    --ink-line: #24394d;
+    --background: #edf2f6;
+    --foreground: #0f1f2e;
+    --card: #ffffff;
+    --card-foreground: #0f1f2e;
+    --popover: #ffffff;
+    --popover-foreground: #0f1f2e;
+    --primary: #1a5fb4;
+    --primary-foreground: #ffffff;
+    --secondary: #edf2f6;
+    --secondary-foreground: #43586b;
+    --muted: #edf2f6;
+    --muted-foreground: #506378;
+    --accent: #edf2f6;
+    --accent-foreground: #0f1f2e;
+    --border: #d9e2ea;
+    --input: #cfdae4;
+    --field: #f6f9fb;
+    --ring: #3f8fdc;
+    --info: #1a5fb4;
+    --info-soft: #e2edf9;
+    --success: #0d6843;
+    --success-soft: #dbf2e6;
+    --warning: #855000;
+    --warning-soft: #fbeed4;
+    --destructive: #b02923;
+    --destructive-soft: #fce6e4;
+    --violet: #6549ad;
+    --violet-soft: #ece7f9;
+    --chart-1: #1a5fb4;
+    --chart-2: #7a5bb5;
+    --chart-3: #e09a26;
+    --chart-4: #74bbf9;
+    --chart-5: #8296a9;
+    --mark-success: #2ba673;
+    --mark-warning: #e09a26;
+    --mark-destructive: #d6453d;
+    --mark-off: #8296a9;
+    --map-land: #b9cbdc;
 }
 
 .dark {
-    --map-land: #2a3643;
-    --success: #8fdbb0;
-    --warning: #f2c879;
-    --background: #10161d;
-    --foreground: #e8eef4;
-    --card: #161e27;
-    --card-foreground: #e8eef4;
-    --popover: #161e27;
-    --popover-foreground: #e8eef4;
-    --primary: #a9d1f3;
-    --primary-foreground: #13202d;
-    --secondary: #202b37;
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: #202b37;
-    --muted-foreground: #9babba;
-    --accent: #202b37;
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: #2a3643;
-    --input: #344252;
-    --ring: #5b93cf;
-    --chart-1: #a9d1f3;
-    --chart-2: #c3aef0;
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: #0c1117;
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: #1b2530;
-    --sidebar-accent-foreground: #a9d1f3;
-    --sidebar-border: #232e3a;
-    --sidebar-ring: oklch(0.556 0 0);
+    --ink: #060c12;
+    --ink-raised: #132231;
+    --ink-line: #22364a;
+    --background: #0f1922;
+    --foreground: #e8f0f7;
+    --card: #172430;
+    --card-foreground: #e8f0f7;
+    --popover: #172430;
+    --popover-foreground: #e8f0f7;
+    --primary: #8cc6fb;
+    --primary-foreground: #0b1926;
+    --secondary: #24333f;
+    --secondary-foreground: #c3d1de;
+    --muted: #22313e;
+    --muted-foreground: #a0b3c5;
+    --accent: #22313e;
+    --accent-foreground: #e8f0f7;
+    --border: #283a4a;
+    --input: #33475a;
+    --field: #111c26;
+    --ring: #74bbf9;
+    --info: #9bcdfb;
+    --info-soft: #1b3a57;
+    --success: #86dcb0;
+    --success-soft: #173a2c;
+    --warning: #f3c777;
+    --warning-soft: #40321a;
+    --destructive: #ff9d96;
+    --destructive-soft: #482422;
+    --violet: #c5b4f5;
+    --violet-soft: #322a4f;
+    --chart-1: #4f9be6;
+    --chart-2: #a48df0;
+    --chart-3: #e09a26;
+    --chart-4: #8cc6fb;
+    --chart-5: #5b7084;
+    --mark-success: #2ba673;
+    --mark-warning: #e09a26;
+    --mark-destructive: #d6453d;
+    --mark-off: #5b7084;
+    --map-land: #36506a;
+}
+
+/* A dark panel in both themes. Everything inside follows these colours. */
+.ink {
+    --background: var(--ink);
+    --foreground: #eaf2f9;
+    --card: var(--ink-raised);
+    --card-foreground: #eaf2f9;
+    --popover: var(--ink);
+    --popover-foreground: #eaf2f9;
+    --primary: #74bbf9;
+    --primary-foreground: #0b1926;
+    --secondary: var(--ink-raised);
+    --secondary-foreground: #eaf2f9;
+    --muted: var(--ink-raised);
+    --muted-foreground: #a3b8cb;
+    --accent: var(--ink-raised);
+    --accent-foreground: #eaf2f9;
+    --border: var(--ink-line);
+    --input: var(--ink-line);
+    --field: var(--ink-raised);
+    --ring: #74bbf9;
+    --chart-1: #74bbf9;
+    --chart-2: #b9a5f3;
+    --info: #9bcdfb;
+    --info-soft: #1b3a57;
+    --success: #86dcb0;
+    --success-soft: #173a2c;
+    --warning: #f3c777;
+    --warning-soft: #40321a;
+    --destructive: #ff9d96;
+    --destructive-soft: #482422;
+    --violet: #c5b4f5;
+    --violet-soft: #322a4f;
 }
 
 @layer base {
@@ -136,5 +189,15 @@
   body {
     @apply bg-background text-foreground;
     @apply font-sans;
+    }
+  .ink {
+    color-scheme: dark;
+    @apply bg-ink text-foreground;
+    }
+  code {
+    @apply font-mono text-[0.93em];
+    }
+  summary {
+    @apply cursor-pointer rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50;
     }
 }

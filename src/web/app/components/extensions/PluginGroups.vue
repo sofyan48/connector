@@ -34,8 +34,8 @@ async function assign(id: string, on: boolean) {
       <template #default="{ row }">
         <TableCell class="whitespace-normal">
           <div class="flex items-center gap-3">
-            <img :src="pluginIcon(row.Spec.id)" alt="" class="size-8">
-            <div><p class="font-medium">{{ row.Spec.name }}</p><p class="text-muted-foreground text-xs">{{ row.Spec.description }}</p></div>
+            <img :src="pluginIcon(row.Spec.id)" alt="" class="size-9 rounded-lg">
+            <div><p class="font-medium">{{ row.Spec.name }}</p><p class="text-muted-foreground text-[0.8125rem]">{{ row.Spec.description }}</p></div>
           </div>
         </TableCell>
         <TableCell><Switch :model-value="!!assigned?.includes(row.Spec.id)" :aria-label="`Assign ${row.Spec.name} to ${tag}`" @update:model-value="on => assign(row.Spec.id, on)" /></TableCell>

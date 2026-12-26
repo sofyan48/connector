@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { PlusIcon } from '@lucide/vue'
+import { GlobeIcon, LandmarkIcon, PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import ActionButton from '@/components/common/ActionButton.vue'
 import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
+import FlowStrip from '@/components/common/FlowStrip.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -194,7 +195,36 @@ async function obtain() {
   </PageHeader>
   <Notice v-if="settingsError" kind="error">{{ settingsError }}</Notice>
 
-  <Columns>
+  <FlowStrip
+    label="How a certificate is issued"
+    :nodes="[
+      { icon: GlobeIcon, title: 'Your domain', note: 'leads to this server' },
+      { icon: RefreshCwIcon, title: 'Connector', note: 'asks and proves control', active: true },
+      { icon: LandmarkIcon, title: cas.find(ca => ca.value === settings.ca)?.label ?? settings.ca, note: 'signs the certificate' },
+    ]"
+  />
+
+  <Columns aside>
+    <SectionCard title="Automatic renewal" description="Checked every day. Certificates are renewed before they expire.">
+      <SwitchField v-model="settings.enabled" label="Renew certificates automatically" :description="savedEmail || !loaded ? undefined : 'Save your email first'" :disabled="!settings.enabled && !savedEmail" @update:model-value="setAutoRenew" />
+      <SwitchField v-model="renewAll" label="All certificates" :description="renewAll ? 'Turn off to choose which ones to renew' : 'Select the certificates to renew below'" />
+      <Notice v-if="renewAll && filesError" kind="error">{{ filesError }}</Notice>
+      <DataTable v-if="!renewAll" :columns="['Renew', 'Certificate', 'Domains', 'Status']" :rows="files" :error="filesError" :row-key="row => row.file" empty="No certificate yet">
+        <template #default="{ row }">
+          <TableCell>
+            <Checkbox :model-value="selected.includes(row.file)" :aria-label="`Renew ${row.file}`" @update:model-value="on => selected = on ? [...selected, row.file] : selected.filter(f => f !== row.file)" />
+          </TableCell>
+          <TableCell class="font-semibold">{{ row.file }}</TableCell>
+          <TableCell class="font-mono text-[0.8125rem] whitespace-normal">{{ row.names.join(', ') }}</TableCell>
+          <TableCell><Badge :variant="row.expired ? 'destructive' : 'success'">{{ row.expired ? 'Expired' : 'Valid' }}</Badge></TableCell>
+        </template>
+      </DataTable>
+      <template #footer>
+        <ActionButton :disabled="!files" :action="savePolicy">Save</ActionButton>
+        <ActionButton variant="outline" :action="renewNow">Check and renew now</ActionButton>
+      </template>
+    </SectionCard>
+
     <SectionCard title="Certificate authority" description="Used for new certificates and for renewals.">
       <TextField v-model="settings.email" type="email" label="Email" placeholder="webmaster@example.com" description="The CA can send notices about expiring certificates to it" />
       <SelectField v-model="settings.ca" label="Preferred authority" :options="cas" />
@@ -208,26 +238,6 @@ async function obtain() {
       </div>
       <template #footer>
         <ActionButton :disabled="!loaded" :action="saveSettings">Save</ActionButton>
-      </template>
-    </SectionCard>
-
-    <SectionCard title="Automatic renewal" description="Checked every day. Certificates are renewed before they expire.">
-      <SwitchField v-model="settings.enabled" label="Renew certificates automatically" :description="savedEmail || !loaded ? undefined : 'Save your email first'" :disabled="!settings.enabled && !savedEmail" @update:model-value="setAutoRenew" />
-      <SwitchField v-model="renewAll" label="All certificates" :description="renewAll ? 'Turn off to choose which ones to renew' : 'Select the certificates to renew below'" />
-      <Notice v-if="renewAll && filesError" kind="error">{{ filesError }}</Notice>
-      <DataTable v-if="!renewAll" :columns="['Renew', 'Certificate', 'Domains', 'Status']" :rows="files" :error="filesError" :row-key="row => row.file" empty="No certificate yet">
-        <template #default="{ row }">
-          <TableCell>
-            <Checkbox :model-value="selected.includes(row.file)" :aria-label="`Renew ${row.file}`" @update:model-value="on => selected = on ? [...selected, row.file] : selected.filter(f => f !== row.file)" />
-          </TableCell>
-          <TableCell class="font-medium">{{ row.file }}</TableCell>
-          <TableCell class="whitespace-normal">{{ row.names.join(', ') }}</TableCell>
-          <TableCell><Badge :variant="row.expired ? 'destructive' : 'success'">{{ row.expired ? 'Expired' : 'Valid' }}</Badge></TableCell>
-        </template>
-      </DataTable>
-      <template #footer>
-        <ActionButton :disabled="!files" :action="savePolicy">Save</ActionButton>
-        <ActionButton variant="outline" :action="renewNow">Check and renew now</ActionButton>
       </template>
     </SectionCard>
   </Columns>

@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { DownloadIcon, RefreshCwIcon, StarIcon, Trash2Icon, UploadIcon } from '@lucide/vue'
+import { BadgeCheckIcon, CircleCheckIcon, DownloadIcon, FileWarningIcon, RefreshCwIcon, StarIcon, Trash2Icon, UploadIcon } from '@lucide/vue'
 import { reactive, ref } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
 import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
+import ExpiryBar from '@/components/common/ExpiryBar.vue'
 import FileField from '@/components/common/FileField.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import IconButton from '@/components/common/IconButton.vue'
+import IconTile from '@/components/common/IconTile.vue'
 import ListPager from '@/components/common/ListPager.vue'
 import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -113,22 +115,20 @@ function mergeCertificates() {
     <DataTable :columns="['Name', 'Domain', 'Expires', 'Updated', '']" :rows="certificates.rows" :error="certificates.error" :row-key="row => row.Filename" :empty="certificates.search ? 'No certificate matches your search' : 'No certificate. Request one with ACME or upload your own.'">
       <template #default="{ row }">
         <TableCell>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="font-medium">{{ row.Filename }}</span>
-            <Badge v-if="row.IsFallback" variant="secondary">Fallback</Badge>
-            <Badge v-if="row.UseDNS" variant="outline">DNS challenge</Badge>
+          <div class="flex items-center gap-3">
+            <IconTile small :icon="row.RemainingDays > 30 ? BadgeCheckIcon : FileWarningIcon" :tone="row.RemainingDays <= 0 ? 'destructive' : row.RemainingDays <= 30 ? 'warning' : 'success'" />
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span class="font-semibold">{{ row.Filename }}</span>
+              <Badge v-if="row.IsFallback" variant="info">Fallback</Badge>
+              <Badge v-if="row.UseDNS" variant="violet">DNS challenge</Badge>
+            </div>
           </div>
         </TableCell>
-        <TableCell>{{ row.Domain }}</TableCell>
+        <TableCell class="font-mono text-[0.8125rem]">{{ row.Domain }}</TableCell>
         <TableCell>
-          <div class="flex items-center gap-2">
-            {{ row.ExpireDate }}
-            <Badge :variant="row.RemainingDays <= 0 ? 'destructive' : row.RemainingDays <= 30 ? 'warning' : 'success'">
-              {{ row.RemainingDays <= 0 ? 'Expired' : `${row.RemainingDays} days` }}
-            </Badge>
-          </div>
+          <ExpiryBar :days="row.RemainingDays" :date="row.ExpireDate" />
         </TableCell>
-        <TableCell>{{ row.LastModifiedDate }}</TableCell>
+        <TableCell class="text-muted-foreground text-[0.8125rem]">{{ row.LastModifiedDate }}</TableCell>
         <TableCell>
           <div class="flex justify-end">
             <ActionButton variant="ghost" size="sm" :action="() => renew(row)">
@@ -151,7 +151,7 @@ function mergeCertificates() {
         {{ fallback.DefaultPubExists ? 'The private key is missing.' : fallback.DefaultPriExists ? 'The certificate is missing.' : 'There is no fallback certificate.' }}
         Upload one, or use one of the certificates above.
       </Notice>
-      <p v-else-if="fallback" class="text-sm">A fallback certificate and its private key are installed.</p>
+      <p v-else-if="fallback" class="bg-success-soft text-success flex items-center gap-3 rounded-xl px-4 py-3.5"><CircleCheckIcon class="size-4.5 shrink-0" /> A fallback certificate and its private key are installed.</p>
       <template #footer>
         <Button variant="outline" @click="upload(true)">Upload fallback certificate</Button>
       </template>

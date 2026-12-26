@@ -30,8 +30,8 @@ async function toggle(client: Client) {
     <SearchInput v-model="clients.search" placeholder="Search addresses" />
     <DataTable :columns="['IP address', 'Requests', 'Country', '']" :rows="clients.rows" :error="clients.error" :row-key="row => row.IpAddr" :empty="clients.search ? 'No client matches your search' : 'No client with that many requests today'">
       <template #default="{ row }">
-        <TableCell>{{ row.IpAddr }}</TableCell>
-        <TableCell class="tabular-nums">{{ row.Count.toLocaleString() }}</TableCell>
+        <TableCell class="font-mono font-medium">{{ row.IpAddr }}</TableCell>
+        <TableCell class="font-medium tabular-nums">{{ row.Count.toLocaleString() }}</TableCell>
         <TableCell>{{ row.CountryCode ? countryName(row.CountryCode) : 'LAN or reserved' }}</TableCell>
         <TableCell>
           <Button size="sm" :variant="row.Banned ? 'outline' : 'destructive'" :disabled="!enabled" @click="toggle(row)">{{ row.Banned ? 'Unban' : 'Ban' }}</Button>

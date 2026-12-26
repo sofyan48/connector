@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ContainerIcon } from '@lucide/vue'
+import { BadgeCheckIcon, ContainerIcon, GlobeIcon, ServerIcon, ShieldCheckIcon, SlidersHorizontalIcon } from '@lucide/vue'
 import { computed, reactive, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
-import Disclosure from '@/components/common/Disclosure.vue'
+import FlowStrip from '@/components/common/FlowStrip.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import SelectField from '@/components/common/SelectField.vue'
@@ -15,7 +15,6 @@ import NewHostHelp from '@/components/hosts/NewHostHelp.vue'
 import TargetFields from '@/components/hosts/TargetFields.vue'
 import WafRules from '@/components/hosts/WafRules.vue'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
 import { confirm } from '@/composables/useConfirm'
 import { useResource } from '@/composables/useResource'
@@ -66,6 +65,17 @@ const { data: accessRules } = useResource(() => api.get<AccessRule[]>('/api/acce
 const { data: docker } = useResource(() => api.get<boolean>('/api/docker/available'))
 const { data: tlsEnabled } = useResource(() => api.get<boolean>('/api/cert/tls'))
 const name = computed(() => splitList(form.names)[0] ?? '')
+
+const preview = computed(() => [
+  { icon: GlobeIcon, title: 'Visitor', note: name.value || 'mydomain.com' },
+  {
+    icon: ShieldCheckIcon,
+    title: 'Connector',
+    note: [tlsEnabled.value ? 'HTTPS' : 'HTTP', form.bauth && 'login', form.blockCommonExploits && 'exploits blocked', form.rate && 'rate limit'].filter(Boolean).join(', '),
+    active: true,
+  },
+  { icon: ServerIcon, title: 'Upstream', note: form.address ? `${form.address}${form.tls ? ', TLS' : ''}` : '192.168.0.101:8000' },
+])
 
 async function validateWaf(rules: WAFRule[]) {
   await api.post('/api/proxy/waf/validate', { rules: JSON.stringify(rules) })
@@ -137,29 +147,34 @@ function pick(container: string, target: string) {
 <template>
   <PageHeader title="New Proxy Rule" description="Add more proxy rules to serve more sites from their own domain or subdomain." />
 
-  <!-- Same height, until the advanced settings make the form much longer than the help -->
-  <div class="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]" :class="{ 'items-start': advancedOpen }">
-    <form ref="formElement" @submit.prevent="create">
-      <SectionCard title="Domain and target" class="h-full">
-        <template v-if="docker" #action>
-          <Button type="button" variant="outline" size="sm" @click="pickerOpen = true">
-            <ContainerIcon data-icon="inline-start" /> Pick from Docker
-          </Button>
-        </template>
-        <TextField v-model="form.names" label="Matching keyword / domain" required autofocus placeholder="mydomain.com">
-          Subdomains and wildcards are supported, such as s1.mydomain.com or *.test.mydomain.com. Separate aliases with commas.
-        </TextField>
-        <TargetFields v-model:address="form.address" v-model:tls="form.tls" v-model:skip-verify="form.skipVerify" label="Target IP address or domain name with port" />
+  <div class="grid items-start gap-5 *:min-w-0 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
+    <div class="flex flex-col gap-5 max-lg:contents">
+      <form id="new-host" ref="formElement" class="flex flex-col gap-5" @submit.prevent="create">
+        <SectionCard title="Domain and target">
+          <template v-if="docker" #action>
+            <Button type="button" variant="outline" size="sm" @click="pickerOpen = true">
+              <ContainerIcon data-icon="inline-start" /> Pick from Docker
+            </Button>
+          </template>
+          <TextField v-model="form.names" label="Matching keyword / domain" required autofocus placeholder="mydomain.com" class="font-mono">
+            Subdomains and wildcards are supported, such as s1.mydomain.com or *.test.mydomain.com. Separate aliases with commas.
+          </TextField>
+          <TargetFields v-model:address="form.address" v-model:tls="form.tls" v-model:skip-verify="form.skipVerify" label="Target IP address or domain name with port" />
+        </SectionCard>
 
-        <Disclosure v-model:open="advancedOpen" title="Advanced settings">
-          <div class="flex flex-col gap-5 pt-4">
+        <SectionCard title="Advanced settings" description="Everything here can also be changed later">
+          <template #action>
+            <Button type="button" variant="outline" size="sm" :aria-expanded="advancedOpen" @click="advancedOpen = !advancedOpen">{{ advancedOpen ? 'Hide' : 'Show' }}</Button>
+          </template>
+          <template v-if="advancedOpen" #default>
             <SwitchField v-model="form.stickysess" label="Sticky session" description="Keep sending a client to the same upstream, once there is more than one" />
             <SwitchField v-model="form.enableUtm" label="Uptime monitor" description="Check the upstream and switch to another if it is offline" />
             <TextField v-if="form.enableUtm" v-model="form.utmURI" label="Health check path (optional)" placeholder="/" autocomplete="off" description="Such as /identity for Plex, or /healthz" />
             <TextField v-model="form.tags" label="Tags" placeholder="mediaserver, management" description="Separate tags with commas" />
-
-            <Separator />
-            <h3 class="font-medium">Security</h3>
+          </template>
+        </SectionCard>
+        <template v-if="advancedOpen">
+          <SectionCard title="Security">
             <SwitchField v-model="form.skipOriginCheck" label="Skip WebSocket origin check" description="Allow cross-origin WebSocket requests. Usually not a security concern." />
             <SwitchField v-model="form.enableWebSocket" label="Allow WebSocket" description="If off, WebSocket requests get error 403" />
             <template v-if="form.enableWebSocket">
@@ -175,28 +190,37 @@ function pick(container: string, target: string) {
               <h4 class="text-sm font-medium">Custom WAF rules</h4>
               <WafRules :rules="wafRules" :save="validateWaf" />
             </div>
-
-            <Separator />
-            <h3 class="font-medium">Access control</h3>
+          </SectionCard>
+          <SectionCard title="Access control">
             <SelectField v-model="form.access" label="Access rule" :options="(accessRules ?? [{ ID: 'default', Name: 'Default' }]).map(rule => ({ value: rule.ID, label: rule.Name }))" description="Filters visitors with the blacklist and whitelist of the rule" />
             <SwitchField v-model="form.bauth" label="Require Basic Auth" description="Visitors have to log in. Other login methods can be selected after the host is created." />
             <CredentialList v-if="form.bauth" v-model="credentials" />
             <SwitchField v-model="form.rate" label="Require rate limit" description="Requests over the limit get error 429" />
             <TextField v-if="form.rate" v-model="form.ratenum" type="number" min="1" max="1000" label="Requests per second for each IP" />
-
-            <Separator />
-            <h3 class="font-medium">Logging</h3>
+          </SectionCard>
+          <SectionCard title="Logging">
             <SwitchField v-model="form.disableLog" label="Disable request logging" description="Recommended for sites with a lot of traffic. Also disables statistics." />
             <SwitchField v-if="!form.disableLog" v-model="form.dStatisticCollection" label="Disable statistics" description="Keep the request log, but collect no statistics" />
-          </div>
-        </Disclosure>
+          </SectionCard>
+        </template>
+      </form>
+      <NewHostHelp class="max-lg:order-last" />
+    </div>
 
-        <Button type="submit" class="self-start" :disabled="pending">
+    <div class="flex flex-col gap-5 lg:sticky lg:top-8">
+      <FlowStrip label="Your new rule" :nodes="preview" vertical>
+        <p class="text-muted-foreground text-pretty">Point the DNS record of {{ name || 'the domain' }} to this server before you open it.</p>
+        <Button type="submit" form="new-host" :disabled="pending">
           <Spinner v-if="pending" data-icon="inline-start" /> Create host
         </Button>
+      </FlowStrip>
+      <SectionCard title="After you create it">
+        <ul class="flex flex-col gap-3 [&_svg]:mt-0.5 [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:text-info">
+          <li v-if="tlsEnabled" class="flex gap-2.5"><BadgeCheckIcon /> Connector asks if you want a certificate for the domain.</li>
+          <li class="flex gap-2.5"><SlidersHorizontalIcon /> Open the host to add more upstreams, headers or a login.</li>
+        </ul>
       </SectionCard>
-    </form>
-    <NewHostHelp />
+    </div>
   </div>
   <DockerPicker v-model:open="pickerOpen" @pick="pick" />
 </template>

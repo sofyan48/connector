@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { GlobeIcon, ServerIcon, UserKeyIcon } from '@lucide/vue'
 import { computed, reactive } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
 import Columns from '@/components/common/Columns.vue'
+import FlowStrip from '@/components/common/FlowStrip.vue'
 import Notice from '@/components/common/Notice.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
+import StatusBadge from '@/components/common/StatusBadge.vue'
 import SwitchField from '@/components/common/SwitchField.vue'
 import TextField from '@/components/common/TextField.vue'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/composables/useConfirm'
 import { useResource } from '@/composables/useResource'
@@ -77,12 +79,20 @@ const headers = [
 </script>
 
 <template>
+  <FlowStrip
+    label="Visitors without a session log in first"
+    :nodes="[
+      { icon: GlobeIcon, title: 'Visitor', note: 'opens one of your hosts' },
+      { icon: UserKeyIcon, title: 'Login gateway', note: form.ssoRedirectURL || 'no login address yet', active: true },
+      { icon: ServerIcon, title: 'Upstream', note: 'gets the user in headers' },
+    ]"
+  />
   <Columns>
     <SectionCard title="Login gateway" description="The login page of the user system built into Connector.">
       <template #action>
-        <Badge v-if="gatewayState" :variant="gatewayState.gatewayEnabled && gatewayState.isRunning ? 'success' : 'secondary'">
+        <StatusBadge v-if="gatewayState" :variant="gatewayState.gatewayEnabled && gatewayState.isRunning ? 'success' : 'secondary'">
           {{ !gatewayState.gatewayEnabled ? 'Disabled' : gatewayState.isRunning ? `Running on port ${gatewayState.gatewayPort}` : 'Stopped' }}
-        </Badge>
+        </StatusBadge>
       </template>
       <Notice v-if="gatewayError" kind="error">{{ gatewayError }}</Notice>
       <SwitchField v-model="gateway.gatewayEnabled" label="Enable the gateway" description="Sessions stay active until they expire, even when it is disabled" />

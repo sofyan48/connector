@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import { FolderIcon, GlobeIcon, HardDriveIcon } from '@lucide/vue'
 import { reactive } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
+import FlowStrip from '@/components/common/FlowStrip.vue'
+import InkPanel from '@/components/common/InkPanel.vue'
 import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
+import StatusBadge from '@/components/common/StatusBadge.vue'
 import SwitchField from '@/components/common/SwitchField.vue'
 import TextField from '@/components/common/TextField.vue'
-import { Badge } from '@/components/ui/badge'
 import { confirm } from '@/composables/useConfirm'
 import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
@@ -48,15 +51,28 @@ async function saveCredentials() {
   if (form.password.length < 8) return run(async () => { throw new Error('The password needs at least 8 characters') })
   await change('webdav/setCustomCredentials', { username: form.username, password: form.password }, 'Credentials updated')
 }
+const clients = [
+  ['Windows', 'Use WinSCP, or map this network drive in File Explorer.', '\\\\webdav.example.com@SSL\\'],
+  ['macOS', 'Press Cmd + K in Finder and enter this address.', 'https://webdav.example.com'],
+  ['Linux', 'Connect with your file manager, or run this command.', 'mount -t davfs https://webdav.example.com /mnt/webdav'],
+]
 </script>
 
 <template>
   <PageHeader title="Static web server" description="Serves HTML, CSS and other files from a folder of this server" />
   <Notice v-if="error" kind="error">{{ error }}</Notice>
   <template v-if="data">
-    <div class="grid gap-4 *:min-w-0 xl:grid-cols-2">
+    <FlowStrip
+      label="How a file reaches a visitor"
+      :nodes="[
+        { icon: GlobeIcon, title: 'Host or Default Site', note: 'with this server as target' },
+        { icon: HardDriveIcon, title: 'Static web server', note: data.Running ? `127.0.0.1:${data.ListeningPort}` : 'stopped', active: true },
+        { icon: FolderIcon, title: 'Document root', note: `${data.WebRoot}/html/` },
+      ]"
+    />
+    <div class="grid gap-5 *:min-w-0 xl:grid-cols-2">
       <SectionCard title="Web server">
-        <template #action><Badge :variant="data.Running ? 'success' : 'secondary'">{{ data.Running ? `Running on port ${data.ListeningPort}` : 'Stopped' }}</Badge></template>
+        <template #action><StatusBadge :variant="data.Running ? 'success' : 'secondary'">{{ data.Running ? `Running on port ${data.ListeningPort}` : 'Stopped' }}</StatusBadge></template>
         <SwitchField :model-value="data.Running" label="Enable the static web server" @update:model-value="toggle" />
         <SwitchField :model-value="data.EnableDirectoryListing" label="Directory listing" description="List the files of folders without an index file" @update:model-value="on => change('setDirList', { enable: on }, 'Directory listing updated')" />
         <SwitchField :model-value="!data.DisableListenToAllInterface" label="Listen on all interfaces" description="When off, only this server and your proxy hosts can reach it" @update:model-value="on => change('disableListenAllInterface', { disable: !on }, 'Interfaces updated')" />
@@ -65,7 +81,7 @@ async function saveCredentials() {
         <template #footer><ActionButton :action="savePort">Save port</ActionButton></template>
       </SectionCard>
       <SectionCard title="WebDAV" description="Manage the files of the web server with a WebDAV client. Only listens on 127.0.0.1.">
-        <template #action><Badge :variant="data.WebDAVRunning ? 'success' : 'secondary'">{{ data.WebDAVRunning ? `Running on port ${data.WebDAVPort}` : 'Stopped' }}</Badge></template>
+        <template #action><StatusBadge :variant="data.WebDAVRunning ? 'success' : 'secondary'">{{ data.WebDAVRunning ? `Running on port ${data.WebDAVPort}` : 'Stopped' }}</StatusBadge></template>
         <SwitchField :model-value="data.EnableWebDAV" label="Enable the WebDAV server" @update:model-value="toggleDav" />
         <TextField v-model="form.davPort" type="number" min="1" max="65535" label="Port" />
         <SwitchField :model-value="data.UseCustomCredentials" label="Custom credentials" description="Instead of the admin account of Connector" @update:model-value="on => change('webdav/setUseCustomCredentials', { enable: on }, on ? 'Custom credentials enabled. Set the username and password now.' : 'WebDAV uses the admin account')" />
@@ -77,14 +93,17 @@ async function saveCredentials() {
         <template #footer><ActionButton :action="() => change('webdav/setPort', { port: form.davPort }, 'WebDAV port updated')">Save port</ActionButton></template>
       </SectionCard>
     </div>
-    <SectionCard title="Connect to WebDAV" description="The server shares the whole www folder: html has your files, templates has the pages of Connector.">
-      <ol class="flex list-decimal flex-col gap-3 pl-5 text-sm">
-        <li><RouterLink class="underline" :to="{ path: '/hosts/new', query: { target: `127.0.0.1:${data.WebDAVPort}` } }">Add a host</RouterLink>, such as webdav.example.com, with the target 127.0.0.1:{{ data.WebDAVPort }}. Use HTTPS, as clients send the password.</li>
-        <li><strong>Windows:</strong> use WinSCP, or map the network drive <code>\\webdav.example.com@SSL\</code> in File Explorer.</li>
-        <li><strong>macOS:</strong> press Cmd + K in Finder and enter <code>https://webdav.example.com</code>.</li>
-        <li><strong>Linux:</strong> connect with your file manager, or run <code>mount -t davfs https://webdav.example.com /mnt/webdav</code>.</li>
-        <li>Log in with {{ data.UseCustomCredentials ? 'the custom credentials' : 'your Connector admin account' }}.</li>
-      </ol>
-    </SectionCard>
+    <InkPanel title="Connect to WebDAV" description="The server shares the whole www folder: html has your files, templates has the pages of Connector.">
+      <p>
+        First <RouterLink class="text-primary underline underline-offset-4" :to="{ path: '/hosts/new', query: { target: `127.0.0.1:${data.WebDAVPort}` } }">add a host</RouterLink>, such as webdav.example.com, with the target 127.0.0.1:{{ data.WebDAVPort }}. Use HTTPS, as clients send the password. Then log in with {{ data.UseCustomCredentials ? 'the custom credentials' : 'your Connector admin account' }}.
+      </p>
+      <dl class="grid gap-3.5 @3xl:grid-cols-3">
+        <div v-for="[system, text, address] in clients" :key="system" class="bg-card flex flex-col gap-2 rounded-xl border p-4.5">
+          <dt class="text-[0.9375rem] font-semibold">{{ system }}</dt>
+          <dd class="text-muted-foreground">{{ text }}</dd>
+          <dd class="text-primary font-mono text-[0.8125rem] wrap-anywhere">{{ address }}</dd>
+        </div>
+      </dl>
+    </InkPanel>
   </template>
 </template>

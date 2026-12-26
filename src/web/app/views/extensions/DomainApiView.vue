@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { CopyIcon, RefreshCwIcon, Trash2Icon } from '@lucide/vue'
+import { RefreshCwIcon, Trash2Icon } from '@lucide/vue'
 import { reactive } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
+import CodePanel from '@/components/common/CodePanel.vue'
 import Columns from '@/components/common/Columns.vue'
+import ConnectionWire from '@/components/common/ConnectionWire.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import IconButton from '@/components/common/IconButton.vue'
 import Notice from '@/components/common/Notice.vue'
@@ -16,7 +18,7 @@ import { Badge } from '@/components/ui/badge'
 import { TableCell } from '@/components/ui/table'
 import { confirm } from '@/composables/useConfirm'
 import { useResource } from '@/composables/useResource'
-import { copyText, run } from '@/lib/action'
+import { run } from '@/lib/action'
 import { api } from '@/lib/api'
 
 interface Domain { domain: string, upstream: string, status: string, error?: string, certificate_expires?: string }
@@ -75,20 +77,19 @@ curl -X PUT -H "Authorization: Bearer <token>" -d '{"target": "https://www.examp
 
   <SectionCard title="Domains">
     <template #action><IconButton :icon="RefreshCwIcon" label="Refresh" :pending="loading" @click="reload" /></template>
-    <DataTable :columns="['Domain', 'Upstream', 'Status', 'Certificate expires', '']" :rows="data && (data.Domains ?? [])" :row-key="row => row.domain" empty="No domain">
+    <DataTable :columns="['Domain', { hidden: 'Direction' }, 'Upstream', 'Status', 'Certificate expires', '']" :rows="data && (data.Domains ?? [])" :row-key="row => row.domain" empty="No domain">
       <template #default="{ row }">
-        <TableCell class="font-medium">{{ row.domain }}</TableCell>
-        <TableCell>{{ row.upstream }}</TableCell>
-        <TableCell class="whitespace-normal"><Badge :variant="statusVariants[row.status] ?? 'warning'">{{ row.status }}</Badge><p v-if="row.error" class="text-destructive mt-1 text-xs">{{ row.error }}</p></TableCell>
+        <TableCell class="font-semibold">{{ row.domain }}</TableCell>
+        <TableCell class="w-1/6"><ConnectionWire :state="row.status === 'active' ? 'ok' : row.status === 'failed' ? 'error' : 'warning'" /></TableCell>
+        <TableCell class="font-mono text-[0.8125rem]">{{ row.upstream }}</TableCell>
+        <TableCell class="whitespace-normal"><Badge :variant="statusVariants[row.status] ?? 'warning'">{{ row.status }}</Badge><p v-if="row.error" class="text-destructive mt-1 text-[0.8125rem]">{{ row.error }}</p></TableCell>
         <TableCell>{{ row.certificate_expires ? new Date(row.certificate_expires).toLocaleDateString() : '–' }}</TableCell>
         <TableCell><IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row)" /></TableCell>
       </template>
     </DataTable>
   </SectionCard>
 
-  <SectionCard title="Usage" description="The API is part of this management interface. Reach it through a private network, and do not open the management port to the internet.">
-    <template #action><IconButton :icon="CopyIcon" label="Copy" @click="copyText(example)" /></template>
-    <pre class="bg-muted overflow-x-auto rounded-lg p-3 text-xs">{{ example }}</pre>
-    <p class="text-muted-foreground text-sm">Your application must check that a customer owns a domain before adding it. For subdomains of your own domain, use one host such as *.app.example.com with a wildcard certificate instead, as the API refuses domains that another host already serves.</p>
-  </SectionCard>
+  <CodePanel title="Usage" description="The API is part of this management interface. Reach it through a private network, and do not open the management port to the internet." :code="example">
+    <p class="text-muted-foreground">Your application must check that a customer owns a domain before adding it. For subdomains of your own domain, use one host such as *.app.example.com with a wildcard certificate instead, as the API refuses domains that another host already serves.</p>
+  </CodePanel>
 </template>

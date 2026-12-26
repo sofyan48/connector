@@ -22,6 +22,7 @@ import {
   ScanEyeIcon,
   ScrollTextIcon,
   ServerIcon,
+  SettingsIcon,
   ShieldBanIcon,
   ShieldCheckIcon,
   StoreIcon,
@@ -35,17 +36,22 @@ import {
 export interface NavItem {
   title: string
   icon: Component
+  /** Shown instead of the icon, such as the one of a plugin */
+  image?: string
   /** Route of the page */
   to: string
 }
 
 export interface NavGroup {
-  title?: string
+  title: string
+  icon: Component
   items: NavItem[]
 }
 
 export const navigation: NavGroup[] = [
   {
+    title: 'Home',
+    icon: HouseIcon,
     items: [
       { title: 'Dashboard', icon: LayoutDashboardIcon, to: '/' },
       { title: 'Quick Start', icon: RocketIcon, to: '/quick-start' },
@@ -53,6 +59,7 @@ export const navigation: NavGroup[] = [
   },
   {
     title: 'Gateway',
+    icon: LogInIcon,
     items: [
       { title: 'Ingress', icon: LogInIcon, to: '/ingress' },
       { title: 'Default Site', icon: HouseIcon, to: '/default-site' },
@@ -60,6 +67,7 @@ export const navigation: NavGroup[] = [
   },
   {
     title: 'Proxy',
+    icon: GlobeIcon,
     items: [
       { title: 'Hosts', icon: GlobeIcon, to: '/hosts' },
       { title: 'New Proxy Rule', icon: CirclePlusIcon, to: '/hosts/new' },
@@ -70,6 +78,7 @@ export const navigation: NavGroup[] = [
   },
   {
     title: 'Certificates',
+    icon: BadgeCheckIcon,
     items: [
       { title: 'TLS / SSL', icon: BadgeCheckIcon, to: '/certificates' },
       { title: 'ACME', icon: RefreshCwIcon, to: '/acme' },
@@ -78,6 +87,7 @@ export const navigation: NavGroup[] = [
   },
   {
     title: 'Security',
+    icon: ShieldCheckIcon,
     items: [
       { title: 'Access Control', icon: ShieldBanIcon, to: '/access' },
       { title: 'Trusted Proxy', icon: ShieldCheckIcon, to: '/trusted-proxies' },
@@ -88,6 +98,7 @@ export const navigation: NavGroup[] = [
   },
   {
     title: 'Monitoring',
+    icon: ChartColumnIcon,
     items: [
       { title: 'Statistics', icon: ChartColumnIcon, to: '/statistics' },
       { title: 'Uptime', icon: HeartPulseIcon, to: '/uptime' },
@@ -97,6 +108,7 @@ export const navigation: NavGroup[] = [
   },
   {
     title: 'Tools',
+    icon: TerminalIcon,
     items: [
       { title: 'Network Tools', icon: TerminalIcon, to: '/network-tools' },
       { title: 'Interfaces', icon: NetworkIcon, to: '/interfaces' },
@@ -105,6 +117,7 @@ export const navigation: NavGroup[] = [
   },
   {
     title: 'Extensions',
+    icon: BlocksIcon,
     items: [
       { title: 'Plugins', icon: BlocksIcon, to: '/plugins' },
       { title: 'App Store', icon: StoreIcon, to: '/app-store' },
@@ -114,6 +127,7 @@ export const navigation: NavGroup[] = [
   },
   {
     title: 'Settings',
+    icon: SettingsIcon,
     items: [
       { title: 'Error Pages', icon: FileWarningIcon, to: '/error-pages' },
       { title: 'Utilities', icon: WrenchIcon, to: '/utilities' },

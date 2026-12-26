@@ -29,9 +29,9 @@ const tickLabel = (index: number | Date) => {
 
 <template>
   <div class="flex min-w-0 flex-col gap-3">
-    <ul class="flex flex-wrap gap-4 text-sm">
+    <ul class="flex flex-wrap gap-x-5 gap-y-1 text-sm">
       <li v-for="line in series" :key="line.key" class="flex items-center gap-1.5">
-        <span class="h-0.5 w-4 rounded" :style="{ background: line.color }" /> {{ line.label }}
+        <span aria-hidden="true" class="h-0.75 w-3.5 rounded-full" :style="{ background: line.color }" /> {{ line.label }}
       </li>
     </ul>
     <ChartContainer :config="config" class="aspect-auto h-56">

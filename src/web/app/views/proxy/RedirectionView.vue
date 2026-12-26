@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PencilIcon, PlusIcon, Trash2Icon } from '@lucide/vue'
 import { reactive, ref } from 'vue'
+import ConnectionWire from '@/components/common/ConnectionWire.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import IconButton from '@/components/common/IconButton.vue'
@@ -87,24 +88,25 @@ const link = (url: string) => /^https?:/.test(url) ? url : `https://${url}`
   <Card>
     <CardContent class="flex min-w-0 flex-col gap-4">
       <SearchInput v-model="rules.search" placeholder="Search redirections" />
-      <DataTable :columns="['On', 'From', 'To', 'Options', 'Status', '']" :rows="rules.rows" :error="rules.error" :row-key="row => row.RedirectURL" :empty="rules.search ? 'No redirection matches your search' : 'No redirection'">
+      <DataTable :columns="['From', { hidden: 'Direction' }, 'To', 'Status', 'Options', 'On', '']" :rows="rules.rows" :error="rules.error" :row-key="row => row.RedirectURL" :empty="rules.search ? 'No redirection matches your search' : 'No redirection'">
         <template #default="{ row }">
+          <TableCell class="max-w-xs break-all whitespace-normal">
+            <a :href="link(row.RedirectURL)" target="_blank" rel="noopener" class="font-mono text-[0.8125rem] font-medium hover:underline">{{ row.RedirectURL }}</a>
+          </TableCell>
+          <TableCell class="w-1/6"><ConnectionWire :state="row.Enabled ? 'ok' : 'off'" /></TableCell>
+          <TableCell class="max-w-xs font-mono text-[0.8125rem] break-all whitespace-normal">{{ row.TargetURL }}</TableCell>
+          <TableCell>{{ codes.find(code => code.value === row.StatusCode)?.label ?? row.StatusCode }}</TableCell>
+          <TableCell>
+            <div class="flex flex-wrap gap-1.5">
+              <Badge v-if="row.Owner" variant="violet">Domain API</Badge>
+              <Badge v-if="row.ForwardChildpath" variant="secondary">Keeps path</Badge>
+              <Badge v-if="row.RequireExactMatch" variant="secondary">Exact match</Badge>
+              <Badge v-if="row.DeviceType === 'desktop' || row.DeviceType === 'mobile'" variant="secondary">{{ row.DeviceType === 'desktop' ? 'Desktop only' : 'Mobile only' }}</Badge>
+            </div>
+          </TableCell>
           <TableCell>
             <Switch :model-value="row.Enabled" :aria-label="`Enable ${row.RedirectURL}`" @update:model-value="on => toggle(row, on)" />
           </TableCell>
-          <TableCell class="max-w-xs break-all whitespace-normal">
-            <a :href="link(row.RedirectURL)" target="_blank" rel="noopener" class="font-medium hover:underline">{{ row.RedirectURL }}</a>
-          </TableCell>
-          <TableCell class="max-w-xs break-all whitespace-normal">{{ row.TargetURL }}</TableCell>
-          <TableCell>
-            <div class="flex flex-wrap gap-1">
-              <Badge v-if="row.Owner" variant="secondary">Domain API</Badge>
-              <Badge v-if="row.ForwardChildpath" variant="outline">Keeps path</Badge>
-              <Badge v-if="row.RequireExactMatch" variant="outline">Exact match</Badge>
-              <Badge v-if="row.DeviceType === 'desktop' || row.DeviceType === 'mobile'" variant="outline">{{ row.DeviceType === 'desktop' ? 'Desktop only' : 'Mobile only' }}</Badge>
-            </div>
-          </TableCell>
-          <TableCell>{{ codes.find(code => code.value === row.StatusCode)?.label ?? row.StatusCode }}</TableCell>
           <TableCell>
             <div class="flex justify-end">
               <IconButton :icon="PencilIcon" label="Edit" @click="edit(row)" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MaximizeIcon, RefreshCwIcon, RotateCwSquareIcon, ScanIcon, ZoomInIcon, ZoomOutIcon } from '@lucide/vue'
+import { CloudIcon, MaximizeIcon, RefreshCwIcon, RotateCwSquareIcon, ScanIcon, ZoomInIcon, ZoomOutIcon } from '@lucide/vue'
 import { useElementSize, useFullscreen, useStorage } from '@vueuse/core'
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import IconButton from '@/components/common/IconButton.vue'
@@ -16,12 +16,12 @@ interface Node { key: string, x: number, y: number, title: string, note: string,
 const { data, error, loading, reload } = useResource(async () => (await api.get<{ proxies: Proxy[] | null }>('/api/stats/trafficmap')).proxies ?? [])
 
 // Vertical draws the internet at the top.
-const orientation = useStorage('connector_trafficflow_orientation', 'vertical')
-const vertical = computed(() => orientation.value !== 'horizontal')
-const width = 170
-const height = 54
-const gap = 14
-const radius = 32
+const orientation = useStorage('connector_trafficflow_layout', 'horizontal')
+const vertical = computed(() => orientation.value === 'vertical')
+const width = 190
+const height = 56
+const gap = 16
+const radius = 44
 
 const diagram = computed(() => {
   const proxies = [...data.value ?? []].sort((a, b) => b.requestCount - a.requestCount)
@@ -42,14 +42,14 @@ const diagram = computed(() => {
   const span = (count: number) => Math.max(count * (breadth + gap) - gap, 0)
   const total = Math.max(span(proxies.length), span(origins.length), 100)
   const across = (index: number, count: number) => (total - span(count)) / 2 + index * (breadth + gap) + breadth / 2
-  const hostStart = 2 * radius + 80
-  const serverStart = hostStart + length + 90
+  const hostStart = 2 * radius + 110
+  const serverStart = hostStart + length + 110
 
   const edges: { key: string, path: string, width: number, color: string, flowing: boolean, duration: string }[] = []
   function connect(key: string, from: [number, number], to: [number, number], count: number, max: number, color: string) {
     const [a, b, c, d] = [point(...from), point((from[0] + to[0]) / 2, from[1]), point((from[0] + to[0]) / 2, to[1]), point(...to)]
     const share = count / Math.max(max, 1)
-    edges.push({ key, path: `M${a.x} ${a.y}C${b.x} ${b.y} ${c.x} ${c.y} ${d.x} ${d.y}`, width: 1.2 + Math.sqrt(share) * 8.8, color, flowing: count > 0, duration: `${2.4 - share * 1.7}s` })
+    edges.push({ key, path: `M${a.x} ${a.y}C${b.x} ${b.y} ${c.x} ${c.y} ${d.x} ${d.y}`, width: 2.5 + Math.sqrt(share) * 20, color, flowing: count > 0, duration: `${2.4 - share * 1.7}s` })
   }
   const maxHost = Math.max(...proxies.map(proxy => proxy.requestCount), 1)
   const maxServer = Math.max(...[...servers.values()].map(server => server.requestCount), 1)
@@ -60,7 +60,7 @@ const diagram = computed(() => {
     connect(`host:${proxy.domain}`, [2 * radius, total / 2], [hostStart, center], proxy.disabled ? 0 : proxy.requestCount, maxHost, 'var(--chart-1)')
     for (const upstream of proxy.upstreams ?? []) {
       const off = upstream.inactive || proxy.disabled
-      connect(`${proxy.domain} ${upstream.origin}`, [hostStart + length, center], [serverStart, across(origins.indexOf(upstream.origin), origins.length)], off ? 0 : Math.min(proxy.requestCount, upstream.requestCount), maxServer, off ? 'var(--border)' : 'var(--chart-2)')
+      connect(`${proxy.domain} ${upstream.origin}`, [hostStart + length, center], [serverStart, across(origins.indexOf(upstream.origin), origins.length)], off ? 0 : Math.min(proxy.requestCount, upstream.requestCount), maxServer, off ? 'var(--mark-off)' : 'var(--chart-1)')
     }
     const count = proxy.upstreams?.length ?? 0
     return { key: proxy.domain, ...node(hostStart, index, proxies.length), title: proxy.domain, note: proxy.disabled ? 'Disabled' : count ? `${count} upstream${count === 1 ? '' : 's'}` : 'No upstream', count: `${formatCount(proxy.requestCount)} requests`, off: proxy.disabled }
@@ -69,7 +69,7 @@ const diagram = computed(() => {
     key: server.origin, ...node(serverStart, index, origins.length), title: server.origin, note: server.inactive ? 'Inactive' : server.requireTLS ? 'TLS' : '', count: `${formatCount(server.requestCount)} requests`, off: server.inactive,
   }))
   const size = point(serverStart + length, total)
-  return { hosts, upstreams, edges, internet: point(radius, total / 2), width: size.x, height: size.y }
+  return { hosts, upstreams, edges, total: proxies.reduce((sum, proxy) => sum + proxy.requestCount, 0), internet: point(radius, total / 2), width: size.x, height: size.y }
 })
 
 const root = useTemplateRef('root')
@@ -131,16 +131,16 @@ const shorten = (text: string, length: number) => text.length > length ? `${text
   <Card>
     <CardHeader>
       <CardTitle><h2>Traffic flow</h2></CardTitle>
-      <CardDescription>From the internet to your upstream servers</CardDescription>
+      <CardDescription>From the internet to {{ data ? `${diagram.hosts.length} proxy host${diagram.hosts.length === 1 ? '' : 's'} and ${diagram.upstreams.length} upstream server${diagram.upstreams.length === 1 ? '' : 's'}` : 'your upstream servers' }}</CardDescription>
       <CardAction class="flex">
         <IconButton :icon="RefreshCwIcon" label="Refresh" :pending="loading" @click="reload" />
       </CardAction>
     </CardHeader>
     <CardContent class="flex-1">
-      <div ref="root" class="bg-card relative h-full min-h-112">
+      <div ref="root" class="bg-card relative h-full min-h-104">
         <div
           ref="canvas"
-          class="bg-muted/40 focus-visible:ring-ring absolute inset-0 cursor-grab touch-pan-y overflow-hidden rounded-lg border outline-none select-none focus-visible:ring-2 active:cursor-grabbing"
+          class="bg-field focus-visible:ring-ring absolute inset-0 cursor-grab touch-pan-y overflow-hidden rounded-xl border outline-none select-none focus-visible:ring-2 active:cursor-grabbing"
           tabindex="0"
           role="group"
           aria-label="Traffic diagram. Move it with the arrow keys."
@@ -153,22 +153,26 @@ const shorten = (text: string, length: number) => text.length > length ? `${text
           <svg v-else-if="data" class="size-full">
             <g :transform="`translate(${view.x} ${view.y}) scale(${view.zoom})`">
               <g v-for="edge in diagram.edges" :key="edge.key" fill="none" :stroke="edge.color">
-                <path :d="edge.path" :stroke-width="edge.width" opacity="0.3" />
-                <path v-if="edge.flowing" :d="edge.path" :stroke-width="Math.max(edge.width * 0.5, 1.2)" class="flow" :style="{ animationDuration: edge.duration }" />
+                <path :d="edge.path" :stroke-width="edge.width" opacity="0.38" />
+                <path v-if="edge.flowing" :d="edge.path" :stroke-width="2" class="flow" :style="{ animationDuration: edge.duration }" />
               </g>
-              <circle :cx="diagram.internet.x" :cy="diagram.internet.y" r="32" fill="var(--primary)" />
-              <text :x="diagram.internet.x" :y="diagram.internet.y" text-anchor="middle" dominant-baseline="central" fill="var(--primary-foreground)" class="text-xs font-medium">Internet</text>
-              <g v-for="node in [...diagram.hosts.map(n => ({ ...n, color: 'var(--chart-1)' })), ...diagram.upstreams.map(n => ({ ...n, color: 'var(--chart-2)' }))]" :key="node.color + node.key" :transform="`translate(${node.x} ${node.y})`" :opacity="node.off ? 0.5 : 1">
+              <g :transform="`translate(${diagram.internet.x} ${diagram.internet.y})`" text-anchor="middle">
+                <rect x="-44" y="-44" width="88" height="88" rx="16" fill="var(--ink)" />
+                <CloudIcon x="-12" y="-32" width="24" height="24" color="#74bbf9" />
+                <text y="9" fill="#eaf2f9" class="text-[13px] font-semibold">Internet</text>
+                <text y="27" fill="#a3b8cb" class="text-[11px]">{{ formatCount(diagram.total) }} requests</text>
+              </g>
+              <g v-for="node in [...diagram.hosts.map(n => ({ ...n, server: false })), ...diagram.upstreams.map(n => ({ ...n, server: true }))]" :key="`${node.server} ${node.key}`" :transform="`translate(${node.x} ${node.y})`" :opacity="node.off ? 0.5 : 1">
                 <title>{{ node.title }}</title>
-                <rect width="170" height="54" rx="8" fill="var(--card)" :stroke="node.color" />
-                <text x="10" y="21" fill="var(--foreground)" class="text-xs font-medium">{{ shorten(node.title, 23) }}</text>
-                <text x="10" y="41" fill="var(--muted-foreground)" class="text-[11px]">{{ node.count }}</text>
-                <text x="160" y="41" text-anchor="end" fill="var(--muted-foreground)" class="text-[11px]">{{ node.note }}</text>
+                <rect width="190" height="56" rx="10" fill="var(--card)" stroke="var(--border)" />
+                <text x="12" y="23" fill="var(--foreground)" class="text-[12.5px]" :class="node.server ? 'font-mono' : 'font-semibold'">{{ shorten(node.title, node.server ? 22 : 26) }}</text>
+                <text x="12" y="42" fill="var(--muted-foreground)" class="text-[11px]">{{ node.count }}</text>
+                <text x="178" y="42" text-anchor="end" fill="var(--muted-foreground)" class="text-[11px]">{{ node.note }}</text>
               </g>
             </g>
           </svg>
         </div>
-        <div class="bg-card absolute top-2 right-2 flex rounded-lg border p-0.5">
+        <div class="bg-card absolute top-3 right-3 flex rounded-lg border p-0.5">
           <IconButton :icon="ZoomOutIcon" label="Zoom out" @click="zoomBy(1 / 1.2)" />
           <IconButton :icon="ZoomInIcon" label="Zoom in" @click="zoomBy(1.2)" />
           <IconButton :icon="ScanIcon" label="Fit the diagram" @click="reset" />
@@ -182,7 +186,9 @@ const shorten = (text: string, length: number) => text.length > length ? `${text
 
 <style scoped>
 .flow {
-  stroke-dasharray: 8 12;
+  stroke-dasharray: 4 16;
+  stroke-linecap: round;
+  opacity: 0.55;
   animation: flow linear infinite;
 }
 @keyframes flow {
