@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -179,6 +180,102 @@ func TestOAuthFlow(tt *testing.T) {
 	t.expect("after reuse", second.Access, 401)
 	if after := t.refresh(second.Refresh); after.Error != "invalid_grant" || len(t.server.Connections()) != 0 {
 		t.Error("connection not revoked after the reuse of a refresh token")
+	}
+}
+
+// Claude identifies itself, so the user does not have to enter a client ID
+func TestOAuthClaudeClientID(tt *testing.T) {
+	t := newOAuthTest(tt)
+	w := httptest.NewRecorder()
+	t.server.handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, testOrigin+authServerPath, nil))
+	metadata := struct {
+		Supported bool     `json:"client_id_metadata_document_supported"`
+		Methods   []string `json:"token_endpoint_auth_methods_supported"`
+	}{}
+	if err := json.Unmarshal(w.Body.Bytes(), &metadata); err != nil || !metadata.Supported || !slices.Contains(metadata.Methods, "none") {
+		t.Fatalf("Claude would ask for a client ID: %s", w.Body)
+	}
+
+	code := func() string {
+		t.Helper()
+		query := t.query()
+		query.Set("client_id", claudeClientID)
+		match := consentField.FindStringSubmatch(t.authorize(http.MethodGet, query, "alice-id").Body.String())
+		if match == nil {
+			t.Fatal("no consent page")
+		}
+		w := t.authorize(http.MethodPost, url.Values{"consent": {match[1]}, "decision": {"allow"}, "lifetime": {"30"}}, "alice-id")
+		location, _ := url.Parse(w.Header().Get("Location"))
+		return location.Query().Get("code")
+	}
+	exchange := func(clientID string) tokenAnswer {
+		return t.token(url.Values{"client_id": {clientID}, "grant_type": {"authorization_code"}, "code": {code()},
+			"redirect_uri": {oauthRedirectURI}, "code_verifier": {testVerifier}})
+	}
+	tokens := exchange(claudeClientID)
+	t.expect("access token", tokens.Access, 200)
+	tokens = t.token(url.Values{"client_id": {claudeClientID}, "grant_type": {"refresh_token"}, "refresh_token": {tokens.Refresh}})
+	t.expect("refreshed", tokens.Access, 200)
+	if got := exchange(t.server.ClientID()); got.Error != "invalid_grant" {
+		t.Errorf("code of another client: got %+v", got)
+	}
+
+	//Only the document of Claude is accepted, and it cannot redirect elsewhere
+	for key, value := range map[string]string{"client_id": "https://evil.example/client", "redirect_uri": "https://evil.example"} {
+		query := t.query()
+		query.Set("client_id", claudeClientID)
+		query.Set(key, value)
+		if w := t.authorize(http.MethodGet, query, "alice-id"); w.Code != 400 {
+			t.Errorf("%s=%q: got %d", key, value, w.Code)
+		}
+	}
+}
+
+// Claude Code signs in through a random port on the machine of the user
+func TestOAuthClaudeCode(tt *testing.T) {
+	t := newOAuthTest(tt)
+	open := func(clientID string, redirect string) *httptest.ResponseRecorder {
+		query := t.query()
+		query.Set("client_id", clientID)
+		query.Set("redirect_uri", redirect)
+		return t.authorize(http.MethodGet, query, "alice-id")
+	}
+	for _, origin := range []string{"http://localhost:3118", "http://127.0.0.1:65535", "http://localhost"} {
+		redirect := origin + "/callback"
+		page := open(claudeCodeClientID, redirect)
+		match := consentField.FindStringSubmatch(page.Body.String())
+		if match == nil || !strings.Contains(page.Body.String(), "Connect Claude Code") {
+			t.Fatalf("%s: no consent page: %d %s", redirect, page.Code, page.Body)
+		}
+		//Browsers also apply form-action to the redirect
+		if policy := page.Header().Get("Content-Security-Policy"); !strings.Contains(policy, "form-action 'self' "+origin+";") {
+			t.Errorf("%s: the browser would block the redirect: %s", redirect, policy)
+		}
+		w := t.authorize(http.MethodPost, url.Values{"consent": {match[1]}, "decision": {"allow"}, "lifetime": {"30"}}, "alice-id")
+		location, _ := url.Parse(w.Header().Get("Location"))
+		if w.Code != http.StatusSeeOther || !strings.HasPrefix(location.String(), redirect+"?") {
+			t.Fatalf("unexpected redirect: %d %s", w.Code, location)
+		}
+		tokens := t.token(url.Values{"client_id": {claudeCodeClientID}, "grant_type": {"authorization_code"},
+			"code": {location.Query().Get("code")}, "redirect_uri": {redirect}, "code_verifier": {testVerifier}})
+		t.expect(redirect, tokens.Access, 200)
+		tokens = t.token(url.Values{"client_id": {claudeCodeClientID}, "grant_type": {"refresh_token"}, "refresh_token": {tokens.Refresh}})
+		t.expect(redirect+" refreshed", tokens.Access, 200)
+	}
+
+	for _, redirect := range []string{
+		"", "https://evil.example/callback", "http://localhost.evil.example/callback", "http://localhost@evil.example/callback",
+		"http://a@localhost:3118/callback", "http://localhost:3118/other", "http://localhost:3118/callback?x", "http://localhost:3118/callback#x",
+		"http://localhost:99999/callback", "http://localhost:/callback", "https://localhost:3118/callback", "http://192.168.1.2:3118/callback", oauthRedirectURI,
+	} {
+		if w := open(claudeCodeClientID, redirect); w.Code != 400 {
+			t.Errorf("redirect %q: got %d", redirect, w.Code)
+		}
+	}
+	for _, clientID := range []string{claudeClientID, t.server.ClientID()} {
+		if w := open(clientID, "http://localhost:3118/callback"); w.Code != 400 {
+			t.Errorf("client %q can redirect to localhost: got %d", clientID, w.Code)
+		}
 	}
 }
 
