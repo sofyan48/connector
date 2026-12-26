@@ -346,7 +346,7 @@ To set it up, open **Extensions > MCP** in the management interface:
 2. Enter a domain, e.g. `mcp.example.com`, when Connector offers to create a proxy host for it. It needs a valid certificate. Claude connects from the internet and only supports port 443.
 3. Choose how clients sign in:
    - **Access token**: create a token and send it in the header `Authorization: Bearer <token>`.
-   - **OAuth**: users sign in with Connector Auth and approve the connection. This needs a second public proxy host for the Connector Auth gateway. Enter the client ID shown on the page in Claude, without a secret.
+   - **OAuth**: users sign in with Connector Auth and approve the connection. This needs a second public proxy host for the Connector Auth gateway. Enter the client ID shown on the page in Claude, without a secret. No access token is needed. Each user chooses how long the connection lasts: 1 to 90 days, or until disconnected.
 4. Add `https://mcp.example.com/mcp` as a custom connector in Claude.
 
 Tokens and connections can be revoked on the same page at any time.

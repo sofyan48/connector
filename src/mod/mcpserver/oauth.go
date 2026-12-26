@@ -13,6 +13,9 @@ package mcpserver
 	domain. The metadata and token endpoints are on the domain of the MCP endpoint,
 	where only the servers of Anthropic need access.
 
+	The user chooses on the consent page how long the connection lasts. That end is part
+	of the connection, so refreshing cannot move it.
+
 	Tokens are random and only their hashes are stored.
 */
 
@@ -61,6 +64,22 @@ const (
 	maxStateParamBytes = 4096
 )
 
+// lifetimeOption is how long a user can let a connection last
+type lifetimeOption struct {
+	Value    string
+	Label    string
+	Duration time.Duration //0 to renew it for as long as it is used
+	Default  bool
+}
+
+var lifetimeOptions = []lifetimeOption{
+	{Value: "1", Label: "1 day", Duration: 24 * time.Hour},
+	{Value: "7", Label: "7 days", Duration: 7 * 24 * time.Hour},
+	{Value: "30", Label: "30 days", Duration: 30 * 24 * time.Hour, Default: true},
+	{Value: "90", Label: "90 days", Duration: 90 * 24 * time.Hour},
+	{Value: "renew", Label: "Until disconnected (renews automatically)"},
+}
+
 // OAuthSettings of the endpoint
 type OAuthSettings struct {
 	Enabled   bool
@@ -86,6 +105,7 @@ type grant struct {
 	UserID   string
 	Created  time.Time
 	LastUsed time.Time
+	Ends     time.Time //No token is valid after this. Zero if it renews for as long as it is used
 	Access   []issuedToken
 	Refresh  []issuedToken
 }
@@ -97,6 +117,7 @@ type GrantInfo struct {
 	Created  int64
 	LastUsed int64
 	Expires  int64 //If it is not used until then
+	Ends     int64 //Even if it is used, 0 if it renews automatically
 }
 
 type authorizeRequest struct {
@@ -114,7 +135,8 @@ type pendingConsent struct {
 
 type pendingCode struct {
 	pendingConsent
-	grantID string //Set once the code was used
+	ends    time.Time //Of the connection, zero if it renews automatically
+	grantID string    //Set once the code was used
 }
 
 type oauthServer struct {
@@ -225,6 +247,9 @@ body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; display
 main { max-width: 26em; padding: 2em; line-height: 1.5; }
 h1 { font-size: 1.4em; margin: 0 0 0.6em; }
 code { word-break: break-all; }
+label { display: block; font-weight: 600; margin-bottom: 0.3em; }
+select { font: inherit; width: 100%; padding: 0.5em; }
+small { display: block; margin-top: 0.5em; }
 button { font: inherit; padding: 0.6em 1.4em; margin: 1em 0.5em 0 0; border: 1px solid #888; border-radius: 0.4em; cursor: pointer; }
 button.allow { background: #1d6fd1; border-color: #1d6fd1; color: white; }
 </style>
@@ -241,6 +266,11 @@ button.allow { background: #1d6fd1; border-color: #1d6fd1; color: white; }
 <p>It cannot change anything. Only allow this if you are connecting Claude right now.</p>
 <form method="post" action="{{.Action}}">
 <input type="hidden" name="consent" value="{{.Token}}">
+<label for="lifetime">Stay connected for</label>
+<select id="lifetime" name="lifetime">
+{{range .Lifetimes}}<option value="{{.Value}}"{{if .Default}} selected{{end}}>{{.Label}}</option>
+{{end}}</select>
+<small>After that, you have to sign in again. Any connection also ends after {{.IdleDays}} days without use, and can be disconnected on the MCP page of Connector.</small>
 <button class="allow" name="decision" value="allow">Allow</button>
 <button name="decision" value="deny">Deny</button>
 </form>
@@ -253,6 +283,9 @@ button.allow { background: #1d6fd1; border-color: #1d6fd1; color: white; }
 
 type consentPageData struct {
 	Title, Message, Username, Resource, Token, Action string
+
+	Lifetimes []lifetimeOption
+	IdleDays  int
 }
 
 func servePage(w http.ResponseWriter, status int, data consentPageData) {
@@ -364,6 +397,9 @@ func (o *oauthServer) showConsent(w http.ResponseWriter, r *http.Request, settin
 		Resource: settings.PublicURL,
 		Token:    token,
 		Action:   r.URL.Path,
+
+		Lifetimes: lifetimeOptions,
+		IdleDays:  int(refreshTokenLifetime / (24 * time.Hour)),
 	})
 }
 
@@ -387,20 +423,33 @@ func (o *oauthServer) answerConsent(w http.ResponseWriter, r *http.Request, sett
 		o.redirectToClient(w, r, consent.request, settings.PublicURL, url.Values{"error": {"access_denied"}})
 		return
 	}
+	//Never fall back to a default, the user has to get what was chosen
+	chosen := slices.IndexFunc(lifetimeOptions, func(option lifetimeOption) bool {
+		return option.Value == r.PostFormValue("lifetime")
+	})
+	if chosen < 0 {
+		serveErrorPage(w, http.StatusBadRequest, "The duration is not valid. Please connect again from Claude.")
+		return
+	}
+	lifetime := lifetimeOptions[chosen]
+	var ends time.Time
+	if lifetime.Duration > 0 {
+		ends = o.now().Add(lifetime.Duration)
+	}
 	code := newSecret("")
 	o.mutex.Lock()
 	o.dropExpired()
 	full := len(o.codes) >= maxPending
 	if !full {
 		consent.expires = o.now().Add(codeLifetime)
-		o.codes[apitoken.Hash(code)] = pendingCode{pendingConsent: consent}
+		o.codes[apitoken.Hash(code)] = pendingCode{pendingConsent: consent, ends: ends}
 	}
 	o.mutex.Unlock()
 	if full {
 		o.redirectToClient(w, r, consent.request, settings.PublicURL, url.Values{"error": {"temporarily_unavailable"}})
 		return
 	}
-	o.log(fmt.Sprintf("User %q allowed a client to connect", username), nil)
+	o.log(fmt.Sprintf("User %q allowed a client to connect, duration: %s", username, lifetime.Label), nil)
 	o.redirectToClient(w, r, consent.request, settings.PublicURL, url.Values{"code": {code}})
 }
 
@@ -442,13 +491,13 @@ func (o *oauthServer) serveToken(w http.ResponseWriter, r *http.Request, setting
 		return
 	}
 
-	var access, refresh string
+	var tokens tokenPair
 	var err error
 	switch form.Get("grant_type") {
 	case "authorization_code":
-		access, refresh, err = o.exchangeCode(settings, clientID, form.Get("code"), form.Get("redirect_uri"), form.Get("code_verifier"))
+		tokens, err = o.exchangeCode(settings, clientID, form.Get("code"), form.Get("redirect_uri"), form.Get("code_verifier"))
 	case "refresh_token":
-		access, refresh, err = o.refresh(settings, form.Get("refresh_token"))
+		tokens, err = o.refresh(settings, form.Get("refresh_token"))
 	default:
 		oauthError(w, http.StatusBadRequest, "unsupported_grant_type", "only authorization_code and refresh_token are supported")
 		return
@@ -462,12 +511,17 @@ func (o *oauthServer) serveToken(w http.ResponseWriter, r *http.Request, setting
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"access_token":  access,
+		"access_token":  tokens.access,
 		"token_type":    "Bearer",
-		"expires_in":    int(accessTokenLifetime / time.Second),
-		"refresh_token": refresh,
+		"expires_in":    int(tokens.lifetime / time.Second),
+		"refresh_token": tokens.refresh,
 		"scope":         oauthScope,
 	})
+}
+
+type tokenPair struct {
+	access, refresh string
+	lifetime        time.Duration //Of the access token
 }
 
 var errInvalidGrant = errors.New("invalid grant")
@@ -480,51 +534,51 @@ func (o *oauthServer) userAllowed(settings OAuthSettings, userID string) (string
 	return o.sso.UsernameOf(userID)
 }
 
-func (o *oauthServer) exchangeCode(settings OAuthSettings, clientID string, code string, redirectURI string, verifier string) (string, string, error) {
+func (o *oauthServer) exchangeCode(settings OAuthSettings, clientID string, code string, redirectURI string, verifier string) (tokenPair, error) {
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
 	hash := apitoken.Hash(code)
 	pending, ok := o.codes[hash]
 	if !ok || !o.now().Before(pending.expires) {
-		return "", "", errInvalidGrant
+		return tokenPair{}, errInvalidGrant
 	}
 	if pending.grantID != "" {
 		//Used twice, so the code was stolen. It is unknown who came first
 		o.log("An authorization code was used twice, its connection is revoked", nil)
 		o.removeGrant(pending.grantID)
 		delete(o.codes, hash)
-		return "", "", errInvalidGrant
+		return tokenPair{}, errInvalidGrant
 	}
 	challenge := sha256.Sum256([]byte(verifier))
 	encoded := base64.RawURLEncoding.EncodeToString(challenge[:])
 	if pending.request.ClientID != clientID || pending.request.RedirectURI != redirectURI ||
 		subtle.ConstantTimeCompare([]byte(encoded), []byte(pending.request.Challenge)) != 1 {
 		delete(o.codes, hash)
-		return "", "", errInvalidGrant
+		return tokenPair{}, errInvalidGrant
 	}
 	if _, allowed := o.userAllowed(settings, pending.userID); !allowed {
 		delete(o.codes, hash)
-		return "", "", errInvalidGrant
+		return tokenPair{}, errInvalidGrant
 	}
 
 	o.dropExpired()
 	if len(o.grants) >= maxGrants {
-		return "", "", fmt.Errorf("more than %d connections, revoke some first", maxGrants)
+		return tokenPair{}, fmt.Errorf("more than %d connections, revoke some first", maxGrants)
 	}
 	now := o.now()
-	g := &grant{ID: hash[:12], UserID: pending.userID, Created: now, LastUsed: now}
+	g := &grant{ID: hash[:12], UserID: pending.userID, Created: now, LastUsed: now, Ends: pending.ends}
 	o.grants[g.ID] = g
 	pending.grantID = g.ID
 	o.codes[hash] = pending
-	access, refresh := o.issue(g)
+	tokens := o.issue(g)
 	if err := o.saveLocked(); err != nil {
 		delete(o.grants, g.ID)
-		return "", "", err
+		return tokenPair{}, err
 	}
-	return access, refresh, nil
+	return tokens, nil
 }
 
-func (o *oauthServer) refresh(settings OAuthSettings, secret string) (string, string, error) {
+func (o *oauthServer) refresh(settings OAuthSettings, secret string) (tokenPair, error) {
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
 	hash := apitoken.Hash(secret)
@@ -535,34 +589,45 @@ func (o *oauthServer) refresh(settings OAuthSettings, secret string) (string, st
 			if token.Hash != hash {
 				continue
 			}
-			if !now.Before(token.Expires) {
-				return "", "", errInvalidGrant
+			if !now.Before(token.Expires) || g.ended(now) {
+				return tokenPair{}, errInvalidGrant
 			}
 			if !token.Used.IsZero() && now.Sub(token.Used) > refreshReuseGrace {
 				o.log(fmt.Sprintf("An old refresh token was used again, the connection %s is revoked", g.ID), nil)
 				o.removeGrant(g.ID)
-				return "", "", errInvalidGrant
+				return tokenPair{}, errInvalidGrant
 			}
 			if _, allowed := o.userAllowed(settings, g.UserID); !allowed {
-				return "", "", errInvalidGrant
+				return tokenPair{}, errInvalidGrant
 			}
 			if token.Used.IsZero() {
 				token.Used = now
 			}
 			g.LastUsed = now
-			access, refresh := o.issue(g) //Moves the tokens, do not use token below
+			tokens := o.issue(g) //Moves the tokens, do not use token below
 			if err := o.saveLocked(); err != nil {
 				o.log("Unable to save the connections", err)
 			}
-			return access, refresh, nil
+			return tokens, nil
 		}
 	}
-	return "", "", errInvalidGrant
+	return tokenPair{}, errInvalidGrant
 }
 
-// issue adds a pair of tokens to a grant. The mutex must be held
-func (o *oauthServer) issue(g *grant) (access string, refresh string) {
+// ended returns whether the duration chosen by the user is over
+func (g *grant) ended(now time.Time) bool {
+	return !g.Ends.IsZero() && !now.Before(g.Ends)
+}
+
+// issue adds a pair of tokens to a grant, which never outlive it. The mutex must be held
+func (o *oauthServer) issue(g *grant) tokenPair {
 	now := o.now()
+	limit := func(lifetime time.Duration) time.Duration {
+		if g.Ends.IsZero() {
+			return lifetime
+		}
+		return min(lifetime, g.Ends.Sub(now))
+	}
 	add := func(tokens []issuedToken, secret string, lifetime time.Duration) []issuedToken {
 		tokens = slices.DeleteFunc(tokens, func(token issuedToken) bool { return !now.Before(token.Expires) })
 		if len(tokens) >= maxTokensPerGrant {
@@ -570,10 +635,10 @@ func (o *oauthServer) issue(g *grant) (access string, refresh string) {
 		}
 		return append(tokens, issuedToken{Hash: apitoken.Hash(secret), Expires: now.Add(lifetime)})
 	}
-	access, refresh = newSecret(accessTokenPrefix), newSecret(refreshTokenPrefix)
-	g.Access = add(g.Access, access, accessTokenLifetime)
-	g.Refresh = add(g.Refresh, refresh, refreshTokenLifetime)
-	return access, refresh
+	tokens := tokenPair{newSecret(accessTokenPrefix), newSecret(refreshTokenPrefix), limit(accessTokenLifetime)}
+	g.Access = add(g.Access, tokens.access, tokens.lifetime)
+	g.Refresh = add(g.Refresh, tokens.refresh, limit(refreshTokenLifetime))
+	return tokens
 }
 
 // verify returns the connection and user of an access token and whether the rate limit allows the request
@@ -593,7 +658,7 @@ func (o *oauthServer) verify(secret string) (id string, username string, allowed
 			continue
 		}
 		username, ok := o.userAllowed(settings, g.UserID)
-		if !ok {
+		if !ok || g.ended(now) {
 			return "", "", false, apitoken.ErrInvalid
 		}
 		limiter := o.limiters[g.UserID]
@@ -645,7 +710,7 @@ func (o *oauthServer) dropExpired() {
 		}
 	}
 	for id, g := range o.grants {
-		if !now.Before(g.expires()) {
+		if !now.Before(g.expires()) || g.ended(now) {
 			delete(o.grants, id)
 		}
 	}
@@ -682,7 +747,11 @@ func (o *oauthServer) list() []GrantInfo {
 		if !ok {
 			username = "(deleted user)"
 		}
-		infos = append(infos, GrantInfo{g.ID, username, g.Created.Unix(), g.LastUsed.Unix(), g.expires().Unix()})
+		info := GrantInfo{ID: g.ID, Username: username, Created: g.Created.Unix(), LastUsed: g.LastUsed.Unix(), Expires: g.expires().Unix()}
+		if !g.Ends.IsZero() {
+			info.Ends = g.Ends.Unix()
+		}
+		infos = append(infos, info)
 	}
 	sort.Slice(infos, func(i, j int) bool {
 		if infos[i].Created != infos[j].Created {

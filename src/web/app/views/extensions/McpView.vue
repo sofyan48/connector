@@ -24,7 +24,7 @@ import { useResource } from '@/composables/useResource'
 import { copyText, run } from '@/lib/action'
 import { api } from '@/lib/api'
 
-interface Connection { ID: string, Username: string, Created: number, LastUsed: number, Expires: number }
+interface Connection { ID: string, Username: string, Created: number, LastUsed: number, Expires: number, Ends: number }
 interface McpState {
   Settings: { Enabled: boolean, Port: number, MaskClientIPs: boolean, OAuth: { Enabled: boolean, PublicURL: string, UserIDs: string[] | null } }
   Path: string
@@ -77,7 +77,7 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
       <SwitchField v-model="form.enabled" label="Enable the MCP endpoint" />
       <SwitchField v-model="form.mask" label="Mask client addresses" description="Only send the network of a visitor to the AI client, such as 203.0.113.0/24" />
       <TextField v-model="form.port" type="number" min="1" max="65535" label="Port" description="Only listens on 127.0.0.1" />
-      <SwitchField v-model="form.oauth" label="Sign in with Connector Auth (OAuth)" description="Users connect the AI client by signing in. Access tokens keep working." />
+      <SwitchField v-model="form.oauth" label="Sign in with Connector Auth (OAuth)" description="Users connect the AI client by signing in and choose how long it stays connected. They need no access token. Existing tokens keep working." />
       <template v-if="form.oauth">
         <TextField v-model="form.publicURL" type="url" label="Public URL of the MCP endpoint" placeholder="https://mcp.example.com" />
         <div class="flex flex-col gap-3">
@@ -108,7 +108,10 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
       <StepList class="[&_a]:underline [&_p]:text-muted-foreground [&_p]:-mt-1.5">
         <StepItem title="Serve it over HTTPS"><p>The domain needs a valid certificate and port 443. Leave SSO, basic auth and CAPTCHA off for its host, as the token protects it.</p></StepItem>
         <StepItem title="Limit who can reach it"><p>Recommended: give the host its own access rule that only allows the <a href="https://platform.claude.com/docs/en/api/ip-addresses" target="_blank" rel="noopener noreferrer">outbound addresses of Anthropic</a>. All users of Claude share them, so the token is still needed.</p></StepItem>
-        <StepItem title="Add the connector in Claude"><p>Add a custom connector with the URL <code>https://{{ data.Hosts[0] ?? 'mcp.example.com' }}{{ data.Path }}</code> and the request header <code>Authorization</code> with the value <code>Bearer &lt;token&gt;</code>. To sign in instead, choose OAuth and enter the client ID without a secret.</p></StepItem>
+        <StepItem title="Add the connector in Claude">
+          <p v-if="data.Settings.OAuth.Enabled">Add a custom connector with the URL <code>https://{{ data.Hosts[0] ?? 'mcp.example.com' }}{{ data.Path }}</code>, choose OAuth and enter the client ID without a secret. No access token or <code>Authorization</code> header is needed. After signing in, choose how long Claude stays connected.</p>
+          <p v-else>Add a custom connector with the URL <code>https://{{ data.Hosts[0] ?? 'mcp.example.com' }}{{ data.Path }}</code> and the request header <code>Authorization</code> with the value <code>Bearer &lt;token&gt;</code>. To sign in instead, turn on OAuth in the settings.</p>
+        </StepItem>
         <StepItem title="Publish the login page, for signing in"><p>Signing in also needs a public host for the Connector Auth gateway. Do not limit that one to the addresses of Anthropic, as your browser opens it.</p></StepItem>
       </StepList>
       <Notice kind="warning">Tool calls are written to the system log. Security events contain text sent by attackers, so be careful in chats with connectors that can change or send something.</Notice>
@@ -116,12 +119,13 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
   </Columns>
 
   <SectionCard title="Connections" description="Users who signed in">
-    <DataTable :columns="['User', 'Connected', 'Last used', 'Expires if unused', '']" :rows="data && (data.Connections ?? [])" :row-key="row => row.ID" empty="No connection">
+    <DataTable :columns="['User', 'Connected', 'Last used', 'Expires if unused', 'Sign in again', '']" :rows="data && (data.Connections ?? [])" :row-key="row => row.ID" empty="No connection">
       <template #default="{ row }">
         <TableCell class="font-semibold">{{ row.Username }}</TableCell>
         <TableCell>{{ formatTime(row.Created) }}</TableCell>
         <TableCell>{{ formatTime(row.LastUsed) }}</TableCell>
         <TableCell>{{ formatTime(row.Expires) }}</TableCell>
+        <TableCell>{{ row.Ends ? formatTime(row.Ends) : 'Renews automatically' }}</TableCell>
         <TableCell><IconButton :icon="Trash2Icon" label="Disconnect" destructive @click="disconnect(row)" /></TableCell>
       </template>
     </DataTable>

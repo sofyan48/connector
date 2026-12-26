@@ -99,9 +99,11 @@ curl https://mcp.example.com/mcp \
 <ol>
 <li>Set up the <a href="zorxauth.html">Connector Auth</a> gateway with a public host and an https login address. Do not limit this host to the addresses of Anthropic, as the browser of the user opens it.</li>
 <li>Under <b>Extensions &gt; MCP</b>, turn on <b>Sign in with Connector Auth (OAuth)</b>, enter the public URL, e.g. <code>https://mcp.example.com</code>, and select the users who may connect.</li>
-<li>In Claude, choose OAuth for the custom connector. Enter the client ID that is shown on the page, without a secret.</li>
+<li>In Claude, choose OAuth for the custom connector. Enter the client ID that is shown on the page, without a secret. Leave out the <code>Authorization</code> header, no access token is needed.</li>
+<li>Sign in and choose how long Claude stays connected: 1, 7, 30 or 90 days, or until disconnected.</li>
 </ol>
-<p>This only works with Claude on claude.ai. Other clients need an access token. A connection ends after 30 days without use, and at once when you remove the user or disconnect it on the page.</p>
+<p>This only works with Claude on claude.ai. Other clients need an access token.</p>
+<p>Claude renews its access on its own until the chosen time is over, then the user has to sign in again. With "Until disconnected" there is no such end. Any connection ends after 30 days without use, and at once when you remove the user or disconnect it on the page. Connections made before this choice existed renew automatically. Disconnect them to choose a duration.</p>
 <h2 id="tools">Tools</h2>
 <div class="table"><table><thead><tr><th>Tool</th><th>Returns</th></tr></thead><tbody>
 <tr><td><code>get_status</code></td><td>Version, uptime, number of hosts, requests of today, state of the scan protection and number of banned sources</td></tr>

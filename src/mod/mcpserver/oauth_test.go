@@ -101,7 +101,12 @@ func (t *oauthTest) consentToken() string {
 
 func (t *oauthTest) code() string {
 	t.Helper()
-	w := t.authorize(http.MethodPost, url.Values{"consent": {t.consentToken()}, "decision": {"allow"}}, "alice-id")
+	return t.codeFor("30")
+}
+
+func (t *oauthTest) codeFor(lifetime string) string {
+	t.Helper()
+	w := t.authorize(http.MethodPost, url.Values{"consent": {t.consentToken()}, "decision": {"allow"}, "lifetime": {lifetime}}, "alice-id")
 	location, _ := url.Parse(w.Header().Get("Location"))
 	if w.Code != http.StatusSeeOther || !strings.HasPrefix(location.String(), oauthRedirectURI+"?") ||
 		location.Query().Get("state") != "st&te" || location.Query().Get("iss") != testOrigin {
@@ -114,6 +119,7 @@ type tokenAnswer struct {
 	Access  string `json:"access_token"`
 	Refresh string `json:"refresh_token"`
 	Error   string `json:"error"`
+	Expires int    `json:"expires_in"`
 }
 
 func (t *oauthTest) token(form url.Values) tokenAnswer {
@@ -283,7 +289,7 @@ func TestOAuthConsent(tt *testing.T) {
 		t.Error("the consent page can be framed")
 	}
 	allow := func(token string, user string) *httptest.ResponseRecorder {
-		return t.authorize(http.MethodPost, url.Values{"consent": {token}, "decision": {"allow"}}, user)
+		return t.authorize(http.MethodPost, url.Values{"consent": {token}, "decision": {"allow"}, "lifetime": {"30"}}, user)
 	}
 	if w := allow("forged", "alice-id"); w.Code != 400 {
 		t.Errorf("forged consent: got %d", w.Code)
@@ -340,6 +346,51 @@ func TestOAuthMetadataAndSettings(tt *testing.T) {
 		t.sso.url = ssoURL
 		if t.server.SetSettings(settings) == nil {
 			t.Errorf("enabled with sign in URL %q", ssoURL)
+		}
+	}
+}
+
+func TestOAuthLifetime(tt *testing.T) {
+	t := newOAuthTest(tt)
+	tokens := t.exchange(t.codeFor("1"))
+	end := t.now.Add(24 * time.Hour)
+	if got := t.server.Connections()[0]; got.Ends != end.Unix() || got.Expires != end.Unix() || tokens.Expires != 3600 {
+		t.Errorf("unexpected connection %+v, expires in %d", got, tokens.Expires)
+	}
+	t.now = end.Add(-10 * time.Minute)
+	t.reopen() //The end is kept
+	tokens = t.refresh(tokens.Refresh)
+	if tokens.Expires != 600 || t.server.Connections()[0].Ends != end.Unix() {
+		t.Errorf("refreshing moved the end, expires in %d", tokens.Expires)
+	}
+	t.now = end.Add(-time.Second)
+	t.expect("before the end", tokens.Access, 200)
+	t.now = end
+	t.expect("after the end", tokens.Access, 401)
+	if t.refresh(tokens.Refresh).Error != "invalid_grant" || len(t.server.Connections()) != 0 {
+		t.Error("connection continues after its end")
+	}
+
+	//Renewed for as long as it is used, but not longer
+	tokens = t.exchange(t.codeFor("renew"))
+	for range 10 {
+		t.now = t.now.Add(refreshTokenLifetime - time.Hour)
+		if tokens = t.refresh(tokens.Refresh); tokens.Error != "" {
+			t.Fatal("connection was not renewed")
+		}
+	}
+	if got := t.server.Connections()[0].Ends; got != 0 {
+		t.Errorf("renewed connection ends at %d", got)
+	}
+	t.now = t.now.Add(refreshTokenLifetime)
+	if t.refresh(tokens.Refresh).Error != "invalid_grant" {
+		t.Error("unused connection was renewed")
+	}
+
+	for _, lifetime := range []string{"", "0", "-1", "3650", "RENEW", "30 "} {
+		w := t.authorize(http.MethodPost, url.Values{"consent": {t.consentToken()}, "decision": {"allow"}, "lifetime": {lifetime}}, "alice-id")
+		if w.Code != 400 || w.Header().Get("Location") != "" {
+			t.Errorf("lifetime %q: got %d", lifetime, w.Code)
 		}
 	}
 }
