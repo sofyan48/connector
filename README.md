@@ -78,7 +78,7 @@ Connector provides basic authentication system for standalone mode. To use it in
 
 ### Standalone Mode
 
-Standalone mode is the default mode for Connector. This allows a single account to manage your reverse proxy server just like a basic home router. This mode is suitable for new owners to homelabs or makers starting growing their web services into multiple servers. The wiki of Zoraxy has a full [Getting Started guide](https://github.com/tobychui/zoraxy/wiki/Getting-Started).
+Standalone mode is the default mode for Connector. This allows a single account to manage your reverse proxy server just like a basic home router. This mode is suitable for new owners to homelabs or makers starting growing their web services into multiple servers. After the first start, open **Quick Start** in the management interface for a step by step setup.
 
 #### Linux
 
@@ -175,15 +175,11 @@ If you already have an upstream reverse proxy server in place with permission ma
 
 ## Screenshots
 
-![](img/screenshots/1.png)
+![Dashboard with requests, network traffic and upstream status](img/screenshots/dashboard.jpg)
 
-![](img/screenshots/2.png)
+![List of proxy hosts](img/screenshots/hosts.jpg)
 
-The screenshots show Zoraxy, there are more in [its wiki](https://github.com/tobychui/zoraxy/wiki/Screenshots).
-
-## FAQ
-
-The wiki of Zoraxy has a page with [Frequently-Asked-Questions](https://github.com/tobychui/zoraxy/wiki/FAQ---Frequently-Asked-Questions)!
+![Security settings of a host](img/screenshots/security.jpg)
 
 ## Global Area Network Controller
 
@@ -342,7 +338,7 @@ Connector would not exist without Zoraxy. You can donate to its authors here:
 
 ## License
 
-Connector is free software under the [GNU Affero General Public License v3](LICENSE), like Zoraxy. It comes without any warranty.
+Connector is free software under the [GNU Affero General Public License v3](LICENSE). It comes without any warranty.
 
 - Copyright (C) 2021-2026 tobychui and the Zoraxy contributors
 - Copyright (C) 2026 sofyan48 for the modifications since December 2026
