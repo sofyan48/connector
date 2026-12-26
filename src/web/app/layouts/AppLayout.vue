@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LogOutIcon, PlusIcon, SearchIcon, UserIcon } from '@lucide/vue'
+import { LogOutIcon, SearchIcon, UserIcon } from '@lucide/vue'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -65,12 +65,6 @@ async function onLogout() {
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button as-child>
-            <RouterLink to="/hosts/new" aria-label="Add host">
-              <PlusIcon data-icon="inline-start" />
-              <span class="hidden sm:inline">Add host</span>
-            </RouterLink>
-          </Button>
         </div>
       </header>
       <div class="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6">

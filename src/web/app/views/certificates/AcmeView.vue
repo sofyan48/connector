@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { PlusIcon } from '@lucide/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import ActionButton from '@/components/common/ActionButton.vue'
 import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
+import FormDialog from '@/components/common/FormDialog.vue'
 import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
@@ -12,6 +14,7 @@ import SwitchField from '@/components/common/SwitchField.vue'
 import TextField from '@/components/common/TextField.vue'
 import SetupCheck from '@/components/certificates/SetupCheck.vue'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { TableCell } from '@/components/ui/table'
 import { useResource } from '@/composables/useResource'
@@ -28,6 +31,8 @@ const cas = [
 ]
 
 const settings = reactive({ enabled: false, email: '', ca: cas[0]!.value, url: '', skipTLS: false, kid: '', hmac: '' })
+/** Requests and renewals need an email address, so they look at the stored one */
+const savedEmail = ref('')
 const { data: loaded, error: settingsError } = useResource(async () => {
   const [enabled, email, ca] = await Promise.all([
     api.get<boolean>('/api/acme/autoRenew/enable'),
@@ -35,9 +40,7 @@ const { data: loaded, error: settingsError } = useResource(async () => {
     api.get<PreferredCA>('/api/acme/autoRenew/ca'),
   ])
   Object.assign(settings, { enabled, email, ca: ca.name || cas[0]!.value, url: ca.url, skipTLS: ca.skipTLS })
-  request.ca = settings.ca
-  request.caURL = settings.url
-  request.skipTLS = settings.skipTLS
+  savedEmail.value = email
   return true
 })
 async function setAutoRenew(enable?: boolean) {
@@ -50,10 +53,14 @@ async function saveEAB(ca: string, url: string, kid: string, hmac: string) {
   const acmeDirectoryURL = ca === 'custom' ? url.trim() : eabDirectories[ca]
   if (acmeDirectoryURL) await api.get('/api/acme/autoRenew/setEAB', { kid: kid.trim(), hmacEncoded: hmac.trim(), acmeDirectoryURL })
 }
+async function saveEmail(email: string) {
+  await api.post('/api/acme/autoRenew/email', { set: email.trim() })
+  savedEmail.value = email.trim()
+}
 async function saveSettings() {
   await run(async () => {
     if (settings.ca === 'custom' && !settings.url.trim()) throw new Error('Enter the URL of the ACME server')
-    await api.post('/api/acme/autoRenew/email', { set: settings.email.trim() })
+    await saveEmail(settings.email)
     await api.post('/api/acme/autoRenew/ca', { set: settings.ca, customURL: settings.ca === 'custom' ? settings.url.trim() : '', skipTLS: settings.ca === 'custom' && settings.skipTLS })
     if (settings.ca !== cas[0]!.value) await saveEAB(settings.ca, settings.url, settings.kid, settings.hmac)
     Object.assign(settings, { kid: '', hmac: '' })
@@ -85,7 +92,10 @@ async function renewNow() {
   reload()
 }
 
+const requestOpen = ref(false)
+const checkOpen = ref(false)
 const request = reactive({
+  email: '',
   domains: '',
   filename: '',
   ca: cas[0]!.value,
@@ -129,17 +139,26 @@ const detectedName = computed(() => {
   return common.length > 1 ? common.reverse().join('.') : ''
 })
 
+const severalDomains = computed(() => splitList(request.domains).length > 1)
+
+function openRequest() {
+  Object.assign(request, { email: '', domains: '', filename: '', ca: settings.ca, caURL: settings.url, skipTLS: settings.skipTLS, kid: '', hmac: '' })
+  requestOpen.value = true
+}
 async function obtain() {
   const done = await run(async () => {
     const domains = splitList(request.domains)
-    const filename = (request.filename.trim() || detectedName.value).replaceAll('*', '_')
+    const filename = ((severalDomains.value && request.filename.trim()) || detectedName.value).replaceAll('*', '_')
     if (!domains.length) throw new Error('Enter at least one domain')
     if (!filename) throw new Error('Enter the matching rule, as these domains have nothing in common')
-    if (!settings.email.trim()) throw new Error('Set your ACME email first')
     if (!request.dns && domains.some(domain => domain.includes('*'))) throw new Error('Wildcard domains need a DNS challenge')
     const custom = request.ca === 'custom'
     if (custom && !request.caURL.trim()) throw new Error('Enter the URL of the ACME server')
 
+    if (!savedEmail.value) {
+      await saveEmail(request.email)
+      settings.email = savedEmail.value
+    }
     if (request.ca !== cas[0]!.value) await saveEAB(request.ca, request.caURL, request.kid, request.hmac)
     // Connector keeps the credentials it has when none are entered
     const texts = fields.data.value?.filter(field => field.type === 'string') ?? []
@@ -153,7 +172,7 @@ async function obtain() {
     await api.post('/api/acme/obtainCert', {
       domains: domains.join(','),
       filename,
-      email: settings.email.trim(),
+      email: savedEmail.value,
       ca: request.ca,
       caURL: custom ? request.caURL.trim() : '',
       skipTLS: custom && request.skipTLS,
@@ -164,58 +183,21 @@ async function obtain() {
     }, acmeTimeout)
   }, 'Certificate installed')
   if (done) reload()
+  return done
 }
 </script>
 
 <template>
-  <PageHeader title="ACME" description="Get certificates from a public certificate authority and renew them automatically." />
+  <PageHeader title="ACME" description="Get certificates from a public certificate authority and renew them automatically.">
+    <Button variant="outline" @click="checkOpen = true">Check your setup</Button>
+    <Button :disabled="!loaded" @click="openRequest"><PlusIcon data-icon="inline-start" /> Get certificate</Button>
+  </PageHeader>
   <Notice v-if="settingsError" kind="error">{{ settingsError }}</Notice>
 
   <Columns>
-    <SectionCard title="Request a certificate" description="Connector proves that it owns the domain, over port 80 and 443 or with a DNS record.">
-      <TextField v-model="request.domains" label="Domains" placeholder="app.example.com, www.example.com" description="Separate several domains with commas" />
-      <TextField v-model="request.filename" label="Matching rule (optional)" :placeholder="detectedName || 'example.com'" description="Name of the certificate, usually the part that all domains share" />
-      <SelectField v-model="request.ca" label="Certificate authority" :options="cas" />
-      <template v-if="request.ca === 'custom'">
-        <TextField v-model="request.caURL" label="ACME server URL" placeholder="https://example.com/acme/directory" />
-        <SwitchField v-model="request.skipTLS" label="Ignore certificate errors of the server" description="Not recommended" />
-      </template>
-      <div v-if="request.ca !== cas[0]!.value" class="grid gap-5 @sm:grid-cols-2">
-        <TextField v-model="request.kid" label="EAB key ID" autocomplete="off" description="Leave empty to keep the stored one" />
-        <TextField v-model="request.hmac" label="EAB HMAC key" type="password" autocomplete="new-password" description="Leave empty to keep the stored one" />
-      </div>
-      <SwitchField v-model="request.dns" label="DNS challenge" description="Needed for wildcard domains and servers that are not reachable from the internet" />
-      <template v-if="request.dns">
-        <SelectField v-model="provider" label="DNS provider" :options="providers ?? []" description="Credentials are stored for each matching rule. Leave them empty to keep the stored ones." />
-        <Notice v-if="fields.error.value" kind="error">{{ fields.error.value }}</Notice>
-        <template v-for="field in fields.data.value?.filter(f => !f.advanced)" :key="field.key">
-          <SwitchField v-if="field.type === 'bool'" :model-value="credentials[field.key] === true" :label="field.key" @update:model-value="on => credentials[field.key] = !!on" />
-          <TextField v-else :model-value="String(credentials[field.key] ?? '')" :label="field.key" autocomplete="off" spellcheck="false" @update:model-value="value => credentials[field.key] = value ?? ''" />
-        </template>
-        <details>
-          <summary class="cursor-pointer text-sm font-medium">Advanced DNS options</summary>
-          <div class="mt-4 flex flex-col gap-5">
-            <div class="grid gap-5 @sm:grid-cols-2">
-              <TextField v-for="field in fields.data.value?.filter(f => f.advanced)" :key="field.key" type="number" min="1" :model-value="String(credentials[field.key] ?? '')" :label="field.type === 'time.Duration' ? `${field.key} (seconds)` : field.key" @update:model-value="value => credentials[field.key] = value ?? ''" />
-            </div>
-            <TextField v-model="request.dnsServers" label="Name servers (optional)" placeholder="ns.example.com" />
-            <SwitchField v-model="request.skipRecursive" label="Skip the check of recursive name servers" description="Connector waits until the record is visible on the name servers above, or on public ones. Some CAs need this." />
-            <SwitchField v-model="request.skipAuthoritative" label="Skip the check of authoritative name servers" description="For networks that block direct DNS queries to the internet" />
-          </div>
-        </details>
-      </template>
-      <template #footer>
-        <ActionButton :disabled="!loaded" :action="obtain">Get certificate</ActionButton>
-        <p class="text-muted-foreground text-sm">This can take a few minutes.</p>
-      </template>
-    </SectionCard>
-
-    <SetupCheck />
-
-    <SectionCard title="Automatic renewal">
-      <SwitchField v-model="settings.enabled" label="Renew certificates automatically" description="Checked every day. Certificates are renewed before they expire." @update:model-value="setAutoRenew" />
+    <SectionCard title="Certificate authority" description="Used for new certificates and for renewals.">
       <TextField v-model="settings.email" type="email" label="Email" placeholder="webmaster@example.com" description="The CA can send notices about expiring certificates to it" />
-      <SelectField v-model="settings.ca" label="Preferred certificate authority" :options="cas" />
+      <SelectField v-model="settings.ca" label="Preferred authority" :options="cas" />
       <template v-if="settings.ca === 'custom'">
         <TextField v-model="settings.url" label="ACME server URL" placeholder="https://example.com/acme/directory" />
         <SwitchField v-model="settings.skipTLS" label="Ignore certificate errors of the server" description="Not recommended" />
@@ -229,11 +211,13 @@ async function obtain() {
       </template>
     </SectionCard>
 
-    <SectionCard title="Certificates to renew">
-      <SwitchField v-model="renewAll" label="Renew all supported certificates" description="Turn off to choose them yourself" />
-      <DataTable :columns="[...(renewAll ? [] : ['Renew']), 'Certificate', 'Domains', 'Status']" :rows="files" :error="filesError" :row-key="row => row.file" empty="No certificate yet">
+    <SectionCard title="Automatic renewal" description="Checked every day. Certificates are renewed before they expire.">
+      <SwitchField v-model="settings.enabled" label="Renew certificates automatically" :description="savedEmail || !loaded ? undefined : 'Save your email first'" :disabled="!settings.enabled && !savedEmail" @update:model-value="setAutoRenew" />
+      <SwitchField v-model="renewAll" label="All certificates" :description="renewAll ? 'Turn off to choose which ones to renew' : 'Select the certificates to renew below'" />
+      <Notice v-if="renewAll && filesError" kind="error">{{ filesError }}</Notice>
+      <DataTable v-if="!renewAll" :columns="['Renew', 'Certificate', 'Domains', 'Status']" :rows="files" :error="filesError" :row-key="row => row.file" empty="No certificate yet">
         <template #default="{ row }">
-          <TableCell v-if="!renewAll">
+          <TableCell>
             <Checkbox :model-value="selected.includes(row.file)" :aria-label="`Renew ${row.file}`" @update:model-value="on => selected = on ? [...selected, row.file] : selected.filter(f => f !== row.file)" />
           </TableCell>
           <TableCell class="font-medium">{{ row.file }}</TableCell>
@@ -247,4 +231,40 @@ async function obtain() {
       </template>
     </SectionCard>
   </Columns>
+
+  <FormDialog v-model:open="requestOpen" wide title="Get certificate" description="The authority checks that the domains lead to this server, over port 80 and 443 or with a DNS record. This can take a few minutes." action="Get certificate" :submit="obtain">
+    <TextField v-model="request.domains" label="Domains" required placeholder="app.example.com, www.example.com" description="Separate several domains with commas" />
+    <TextField v-if="severalDomains" v-model="request.filename" label="Matching rule" :placeholder="detectedName || 'example.com'" description="Name of the certificate, usually the part that all domains share. Found automatically if empty." />
+    <TextField v-if="!savedEmail" v-model="request.email" type="email" required label="Email" placeholder="webmaster@example.com" description="The authority needs it. It is stored for later requests." />
+    <SelectField v-model="request.ca" label="Certificate authority" :options="cas" />
+    <template v-if="request.ca === 'custom'">
+      <TextField v-model="request.caURL" label="ACME server URL" placeholder="https://example.com/acme/directory" />
+      <SwitchField v-model="request.skipTLS" label="Ignore certificate errors of the server" description="Not recommended" />
+    </template>
+    <div v-if="request.ca !== cas[0]!.value" class="grid gap-5 @sm:grid-cols-2">
+      <TextField v-model="request.kid" label="EAB key ID" autocomplete="off" description="Leave empty to keep the stored one" />
+      <TextField v-model="request.hmac" label="EAB HMAC key" type="password" autocomplete="new-password" description="Leave empty to keep the stored one" />
+    </div>
+    <SwitchField v-model="request.dns" label="DNS challenge" description="Needed for wildcard domains and servers that are not reachable from the internet" />
+    <template v-if="request.dns">
+      <SelectField v-model="provider" label="DNS provider" :options="providers ?? []" description="Credentials are stored for each matching rule. Leave them empty to keep the stored ones." />
+      <Notice v-if="fields.error.value" kind="error">{{ fields.error.value }}</Notice>
+      <template v-for="field in fields.data.value?.filter(f => !f.advanced)" :key="field.key">
+        <SwitchField v-if="field.type === 'bool'" :model-value="credentials[field.key] === true" :label="field.key" @update:model-value="on => credentials[field.key] = !!on" />
+        <TextField v-else :model-value="String(credentials[field.key] ?? '')" :label="field.key" autocomplete="off" spellcheck="false" @update:model-value="value => credentials[field.key] = value ?? ''" />
+      </template>
+      <details>
+        <summary class="cursor-pointer text-sm font-medium">Advanced DNS options</summary>
+        <div class="mt-4 flex flex-col gap-5">
+          <div class="grid gap-5 @sm:grid-cols-2">
+            <TextField v-for="field in fields.data.value?.filter(f => f.advanced)" :key="field.key" type="number" min="1" :model-value="String(credentials[field.key] ?? '')" :label="field.type === 'time.Duration' ? `${field.key} (seconds)` : field.key" @update:model-value="value => credentials[field.key] = value ?? ''" />
+          </div>
+          <TextField v-model="request.dnsServers" label="Name servers (optional)" placeholder="ns.example.com" />
+          <SwitchField v-model="request.skipRecursive" label="Skip the check of recursive name servers" description="Connector waits until the record is visible on the name servers above, or on public ones. Some CAs need this." />
+          <SwitchField v-model="request.skipAuthoritative" label="Skip the check of authoritative name servers" description="For networks that block direct DNS queries to the internet" />
+        </div>
+      </details>
+    </template>
+  </FormDialog>
+  <SetupCheck v-model:open="checkOpen" />
 </template>
