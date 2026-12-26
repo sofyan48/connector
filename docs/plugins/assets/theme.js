@@ -1,12 +1,18 @@
 /* Things to do before body loads */
-function restoreDarkMode(){
-    if (localStorage.getItem("darkMode") === "enabled") {
-        $("html").addClass("is-dark");
-        $("html").removeClass("is-white");
-    } else {
-        $("html").removeClass("is-dark");
-        $("html").addClass("is-white");
+// Follows the system until the user selects a theme with the button
+function isDarkMode(){
+    let saved = localStorage.getItem("darkMode");
+    if (saved === null) {
+        return window.matchMedia("(prefers-color-scheme: dark)").matches;
     }
+    return saved === "enabled";
+}
+
+function restoreDarkMode(){
+    let dark = isDarkMode();
+    // Without one of these classes, Tocas uses the theme of the system
+    $("html").toggleClass("is-dark", dark);
+    $("html").toggleClass("is-light", !dark);
 }
 restoreDarkMode();
 
@@ -36,16 +42,10 @@ function updateElementToTheme(isDarkTheme=false){
 /* Things to do after body loads */
 $(document).ready(function(){
     $("#darkModeToggle").on("click", function() {
-        $("html").toggleClass("is-dark");
-        $("html").toggleClass("is-white");
-        if ($("html").hasClass("is-dark")) {
-            localStorage.setItem("darkMode", "enabled");
-            updateElementToTheme(true);
-        } else {
-            localStorage.setItem("darkMode", "disabled");
-            updateElementToTheme(false);
-        }
+        localStorage.setItem("darkMode", isDarkMode() ? "disabled" : "enabled");
+        restoreDarkMode();
+        updateElementToTheme(isDarkMode());
     });
 
-    updateElementToTheme(localStorage.getItem("darkMode") === "enabled");
+    updateElementToTheme(isDarkMode());
 });

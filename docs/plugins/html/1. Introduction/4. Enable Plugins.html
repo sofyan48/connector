@@ -163,20 +163,32 @@
                 </h1>
                 <p>
                   <p class="ts-text">
-                    Last Update: 25/05/2025
+                    Last Update: 26/12/2026
                   </p>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <p>
                   <p class="ts-text">
-                    To enable and assign a plugin to a certain HTTP Proxy Rule, you will need to do the following steps
+                    To enable a plugin and assign it to a host, follow these steps. Only router plugins can be assigned to hosts.
                   </p>
                 </p>
-                <h2 id="1-create-a-tag-for-your-http-proxy-rules">
-                  1. Create a tag for your HTTP Proxy Rules
+                <h2 id="1-add-a-tag-to-your-hosts">
+                  1. Add a tag to your hosts
                 </h2>
                 <p>
-                  Let say you want to enable debugger on some of your HTTP Proxy Rules. You can do that by first creating a tag in the tag editor. In the example below, we will be using the tag &ldquo;debug&rdquo;. After adding the tag to the HTTP Proxy rule, you will see something like this.
+                  Let&rsquo;s say you want to use the Plugin Debugger on some of your hosts. Open
+                  <span class="ts-text is-heavy">
+                    Proxy &gt; Hosts
+                  </span>
+                  , edit a host, and add a tag in its
+                  <span class="ts-text is-heavy">
+                    General
+                  </span>
+                  tab. The example below uses the tag &ldquo;debug&rdquo; for
+                  <span class="ts-text is-code">
+                    a.localhost
+                  </span>
+                  .
                 </p>
                 <p>
                   <div class="ts-image is-rounded" style="max-width: 800px">
@@ -184,11 +196,19 @@
                   </div>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="2-enable-plugin">
-                  2. Enable Plugin
+                <h2 id="2-start-the-plugin">
+                  2. Start the plugin
                 </h2>
                 <p>
-                  Click on the &ldquo;Enable&rdquo; button on the plugin which you want to enable
+                  Open
+                  <span class="ts-text is-heavy">
+                    Extensions &gt; Plugins
+                  </span>
+                  and select
+                  <span class="ts-text is-heavy">
+                    Start
+                  </span>
+                  next to the plugin. Its status changes to &ldquo;Running&rdquo;.
                 </p>
                 <p>
                   <div class="ts-image is-rounded" style="max-width: 800px">
@@ -196,12 +216,15 @@
                   </div>
                 </p>
                 <div class="ts-divider has-top-spaced-large"></div>
-                <h2 id="3-assign-plugin-to-http-proxy-rule">
-                  3. Assign Plugin to HTTP Proxy Rule
+                <h2 id="3-assign-the-plugin-to-the-tag">
+                  3. Assign the plugin to the tag
                 </h2>
                 <p>
                   <p class="ts-text">
-                    Finally, select the tag that you just created in the dropdown menu
+                    On the same page, select the tag that you just added under
+                    <span class="ts-text is-heavy">
+                      Assign to hosts
+                    </span>
                   </p>
                 </p>
                 <p>
@@ -211,7 +234,7 @@
                 </p>
                 <p>
                   <p class="ts-text">
-                    Afterward, you will see the plugin is attached to the target tag
+                    Then turn on the switch of the plugin
                   </p>
                 </p>
                 <p>
@@ -221,7 +244,7 @@
                 </p>
                 <p>
                   <p class="ts-text">
-                    It means the plugin is enabled on the HTTP proxy rule
+                    The plugin now handles the requests of all hosts with this tag.
                   </p>
                 </p>
               </div>
