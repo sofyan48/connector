@@ -1,13 +1,13 @@
 ## Build Connector
 FROM docker.io/golang:1.27.3-alpine3.24 AS build-connector
-RUN mkdir -p /opt/zoraxy/source/ &&\
+RUN mkdir -p /opt/connector/source/ &&\
     mkdir -p /usr/local/bin/
 
 # If you build it yourself, run "make web" in the src directory first, as the admin panel is embedded into
 # the binary. Then add the src directory and the files LICENSE and NOTICE into the docker directory.
-COPY ./src/ /opt/zoraxy/source/
+COPY ./src/ /opt/connector/source/
 
-WORKDIR /opt/zoraxy/source/
+WORKDIR /opt/connector/source/
 
 RUN go mod tidy &&\
     go build -o /usr/local/bin/connector &&\
@@ -16,9 +16,9 @@ RUN go mod tidy &&\
 # Build entrypoint
 FROM docker.io/golang:1.27.3-alpine3.24 AS build-entrypoint
 
-COPY ./entrypoint.go /opt/zoraxy/entrypoint/
+COPY ./entrypoint.go /opt/connector/entrypoint/
 
-WORKDIR /opt/zoraxy/entrypoint/
+WORKDIR /opt/connector/entrypoint/
 
 RUN go build -o /usr/local/bin/connector-entrypoint entrypoint.go &&\
     chmod 755 /usr/local/bin/connector-entrypoint
@@ -52,11 +52,11 @@ COPY --from=build-entrypoint /usr/local/bin/connector-entrypoint /usr/local/bin/
 # The AGPL requires these to come with the program
 COPY ./LICENSE ./NOTICE /usr/share/doc/connector/
 
-# The folders keep the name of Zoraxy, so existing volumes continue to work
-RUN mkdir -p /opt/zoraxy/plugin/ &&\
+# The entrypoint also uses volumes at /opt/zoraxy/, the folder of earlier versions
+RUN mkdir -p /opt/connector/plugin/ &&\
     echo "tun" | tee -a /etc/modules # For ZeroTier
 
-WORKDIR /opt/zoraxy/config/
+WORKDIR /opt/connector/config/
 
 ENV TZ="Etc/UTC"
 ENV ZEROTIER="false"
@@ -71,21 +71,21 @@ ENV FASTGEOIP="false"
 ENV MDNS="true"
 ENV MDNSNAME="''"
 ENV NOAUTH="false"
-ENV PLUGIN="/opt/zoraxy/plugin/"
+ENV PLUGIN="/opt/connector/plugin/"
 ENV PORT="8000"
 ENV SSHLB="false"
 ENV UPDATE_GEOIP="false"
 ENV VERSION="false"
 ENV WEBROOT="./www"
 
-VOLUME [ "/opt/zoraxy/config/" ]
+VOLUME [ "/opt/connector/config/" ]
 
 LABEL org.opencontainers.image.title="Connector"
 LABEL org.opencontainers.image.description="HTTP reverse proxy, a modified version of Zoraxy"
 LABEL org.opencontainers.image.source="https://github.com/sofyan48/connector"
 LABEL org.opencontainers.image.licenses="AGPL-3.0-or-later"
 # The container picker finds its own container with this label
-LABEL com.imuslab.zoraxy.container-identifier="Zoraxy"
+LABEL io.github.sofyan48.connector.container-identifier="Connector"
 
 ENTRYPOINT [ "/usr/local/bin/connector-entrypoint" ]
 

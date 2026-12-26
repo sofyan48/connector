@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strconv"
 
-	plugin "example.com/zoraxy/restful-example/mod/zoraxy_plugin"
+	plugin "example.com/zoraxy/restful-example/mod/connector_plugin"
 )
 
 const (

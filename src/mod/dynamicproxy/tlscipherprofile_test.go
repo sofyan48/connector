@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/dynamicproxy"
 )
 
 func TestApplyTlsCipherProfile(t *testing.T) {

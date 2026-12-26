@@ -8,8 +8,8 @@ import (
 	"sort"
 	"time"
 
-	"imuslab.com/zoraxy/mod/info/logger"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/info/logger"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 // Create a new uptime monitor

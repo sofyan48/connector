@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"imuslab.com/zoraxy/mod/pathmatch"
+	"github.com/sofyan48/connector/mod/pathmatch"
 )
 
 /*
@@ -39,8 +39,8 @@ var googleRecaptchaV2Template string
 var googleRecaptchaV3Template string
 
 const (
-	CookieName             = "zoraxy_captcha_session"
-	VerifyPath             = "/.zoraxy/captcha/verify"
+	CookieName             = "connector_captcha_session"
+	VerifyPath             = "/.connector/captcha/verify"
 	DefaultSessionDuration = 3600 // 1 hour in seconds
 	CloudflareTurnstileAPI = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 	GoogleRecaptchaAPIv2v3 = "https://www.google.com/recaptcha/api/siteverify"

@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 // LogConfig represents the log rotation configuration

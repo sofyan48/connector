@@ -6,7 +6,7 @@ import (
 	"strconv"
 
 	"github.com/go-acme/lego/v5/challenge"
-	"imuslab.com/zoraxy/mod/acme/acmedns"
+	"github.com/sofyan48/connector/mod/acme/acmedns"
 )
 
 // Preprocessor function to get DNS challenge provider by name

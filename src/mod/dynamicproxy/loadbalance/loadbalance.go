@@ -7,9 +7,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/gorilla/sessions"
-	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
-	"imuslab.com/zoraxy/mod/geodb"
-	"imuslab.com/zoraxy/mod/info/logger"
+	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
+	"github.com/sofyan48/connector/mod/geodb"
+	"github.com/sofyan48/connector/mod/info/logger"
 )
 
 /*

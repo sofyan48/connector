@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"imuslab.com/zoraxy/mod/database/dbleveldb"
+	"github.com/sofyan48/connector/mod/database/dbleveldb"
 )
 
 func TestNewDB(t *testing.T) {

@@ -16,11 +16,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/alert"
-	"imuslab.com/zoraxy/mod/dynamicproxy/scanprotect"
-	"imuslab.com/zoraxy/mod/netutils"
-	"imuslab.com/zoraxy/mod/uptime"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/alert"
+	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
+	"github.com/sofyan48/connector/mod/netutils"
+	"github.com/sofyan48/connector/mod/uptime"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 // startAlerts must be called before the modules that report something

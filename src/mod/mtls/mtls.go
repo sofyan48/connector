@@ -23,7 +23,7 @@ import (
 	"sync"
 	"time"
 
-	"imuslab.com/zoraxy/mod/info/logger"
+	"github.com/sofyan48/connector/mod/info/logger"
 )
 
 const (

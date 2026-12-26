@@ -33,12 +33,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sofyan48/connector/mod/apitoken"
 	"golang.org/x/time/rate"
-	"imuslab.com/zoraxy/mod/apitoken"
 )
 
 const (
-	oauthScope       = "zoraxy:read"
+	oauthScope       = "connector:read"
 	oauthRedirectURI = "https://claude.ai/api/mcp/auth_callback"
 
 	protectedResourcePath = "/.well-known/oauth-protected-resource"

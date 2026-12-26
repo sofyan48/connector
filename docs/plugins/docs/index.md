@@ -27,7 +27,7 @@ Publish a plugin list of your own, see [Installing Plugin](1.%20Introduction/3.%
 
 ## Origin
 
-This documentation is a modified version of the plugin documentation of [Zoraxy](https://github.com/tobychui/zoraxy) by tobychui and its contributors. Connector keeps the plugin API of Zoraxy, so names such as `zoraxy_plugin` and `X-Zoraxy-Requestid` stay the same.
+This documentation is a modified version of the plugin documentation of [Zoraxy](https://github.com/tobychui/zoraxy) by tobychui and its contributors. Connector keeps the plugin API of Zoraxy, so names such as `connector_plugin` and `X-Connector-Requestid` stay the same.
 
 ## GNU Free Documentation License
 

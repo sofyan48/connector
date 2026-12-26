@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"imuslab.com/zoraxy/mod/info/logger"
+	"github.com/sofyan48/connector/mod/info/logger"
 )
 
 func newTestRouter(t *testing.T, address string, timeout time.Duration) *AuthRouter {

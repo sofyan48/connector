@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"imuslab.com/zoraxy/mod/access"
-	"imuslab.com/zoraxy/mod/database"
-	"imuslab.com/zoraxy/mod/info/logger"
+	"github.com/sofyan48/connector/mod/access"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/info/logger"
 )
 
 // newTestRateLimitRouter builds a minimal Router wired with a real access

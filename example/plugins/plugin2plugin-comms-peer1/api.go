@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"sync"
 
-	plugin "aroz.org/zoraxy/plugins/plugin2plugin-comms-peer1/mod/zoraxy_plugin"
-	"aroz.org/zoraxy/plugins/plugin2plugin-comms-peer1/mod/zoraxy_plugin/events"
+	plugin "aroz.org/zoraxy/plugins/plugin2plugin-comms-peer1/mod/connector_plugin"
+	"aroz.org/zoraxy/plugins/plugin2plugin-comms-peer1/mod/connector_plugin/events"
 )
 
 type Message struct {
@@ -35,7 +35,7 @@ func sendMessageToPeer(config *plugin.ConfigureSpec, message string) error {
 
 	// Make an API call to the peer plugin's endpoint
 	client := &http.Client{}
-	apiURL := fmt.Sprintf("http://localhost:%d/plugin/event/emit", config.ZoraxyPort)
+	apiURL := fmt.Sprintf("http://localhost:%d/plugin/event/emit", config.ConnectorPort)
 	payload := new(bytes.Buffer)
 	if err := json.NewEncoder(payload).Encode(event); err != nil {
 		return err

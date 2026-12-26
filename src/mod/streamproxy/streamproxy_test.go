@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"imuslab.com/zoraxy/mod/streamproxy"
+	"github.com/sofyan48/connector/mod/streamproxy"
 )
 
 func TestPort2Port(t *testing.T) {

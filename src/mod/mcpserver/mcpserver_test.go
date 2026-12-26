@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"imuslab.com/zoraxy/mod/apitoken"
-	"imuslab.com/zoraxy/mod/database"
-	"imuslab.com/zoraxy/mod/database/dbinc"
-	"imuslab.com/zoraxy/mod/info/logger"
+	"github.com/sofyan48/connector/mod/apitoken"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/database/dbinc"
+	"github.com/sofyan48/connector/mod/info/logger"
 )
 
 func newTestServer(t *testing.T) (*Server, func() *Server) {

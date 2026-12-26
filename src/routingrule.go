@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/dynamicproxy"
 )
 
 /*

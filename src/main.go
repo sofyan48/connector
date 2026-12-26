@@ -47,11 +47,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/gorilla/csrf"
-	"imuslab.com/zoraxy/mod/auth"
-	"imuslab.com/zoraxy/mod/domainapi"
-	"imuslab.com/zoraxy/mod/geodb"
-	"imuslab.com/zoraxy/mod/update"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/auth"
+	"github.com/sofyan48/connector/mod/domainapi"
+	"github.com/sofyan48/connector/mod/geodb"
+	"github.com/sofyan48/connector/mod/update"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 /* SIGTERM handler, do shutdown sequences before closing */

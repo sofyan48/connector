@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"imuslab.com/zoraxy/mod/database"
-	"imuslab.com/zoraxy/mod/database/dbinc"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/database/dbinc"
 )
 
 // Saves after the midnight reset must not overwrite the previous day

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/domainsniff"
-	"imuslab.com/zoraxy/mod/dynamicproxy/permissionpolicy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/domainsniff"
+	"github.com/sofyan48/connector/mod/dynamicproxy/permissionpolicy"
 )
 
 // Tunnel settings for generic HTTP protocol upgrades, see upgrade.go

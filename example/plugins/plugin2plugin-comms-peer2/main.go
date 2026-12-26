@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	plugin "aroz.org/zoraxy/plugins/plugin2plugin-comms-peer2/mod/zoraxy_plugin"
+	plugin "aroz.org/zoraxy/plugins/plugin2plugin-comms-peer2/mod/connector_plugin"
 )
 
 // Notes:

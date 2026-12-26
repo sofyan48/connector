@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/sshprox"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/sshprox"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 /*

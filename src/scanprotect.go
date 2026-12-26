@@ -10,8 +10,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/scanprotect"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 const scanProtectionDBKey = "scanProtection"

@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"imuslab.com/zoraxy/mod/update/updateutil"
+	"github.com/sofyan48/connector/mod/update/updateutil"
 )
 
 func UpdateFrom314To315() error {

@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
+	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
 )
 
 // sharedServerName returns the ServerName baked into the proxy's shared

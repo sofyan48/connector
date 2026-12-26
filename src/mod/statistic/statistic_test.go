@@ -8,10 +8,10 @@ import (
 
 	"math/rand"
 
-	"imuslab.com/zoraxy/mod/database"
-	"imuslab.com/zoraxy/mod/database/dbinc"
-	"imuslab.com/zoraxy/mod/geodb"
-	"imuslab.com/zoraxy/mod/statistic"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/database/dbinc"
+	"github.com/sofyan48/connector/mod/geodb"
+	"github.com/sofyan48/connector/mod/statistic"
 )
 
 const test_db_path = "test_db"

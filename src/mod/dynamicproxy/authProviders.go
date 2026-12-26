@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"regexp"
 
-	"imuslab.com/zoraxy/mod/auth"
-	"imuslab.com/zoraxy/mod/netutils"
-	"imuslab.com/zoraxy/mod/pathmatch"
+	"github.com/sofyan48/connector/mod/auth"
+	"github.com/sofyan48/connector/mod/netutils"
+	"github.com/sofyan48/connector/mod/pathmatch"
 )
 
 /*

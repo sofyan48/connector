@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"strings"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy"
-	"imuslab.com/zoraxy/mod/mtls"
-	"imuslab.com/zoraxy/mod/tlscert"
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/mtls"
+	"github.com/sofyan48/connector/mod/tlscert"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 /*

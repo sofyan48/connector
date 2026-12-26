@@ -158,7 +158,7 @@
                     Dynamic Capture Example
                   </a>
                 </div>
-                <a class="item" href="../zoraxy_plugin API.html">
+                <a class="item" href="../connector_plugin API.html">
                   Library Reference
                 </a>
               </div>
@@ -282,11 +282,11 @@ ls
                   <p class="ts-text">
                     Locate the Connector plugin library from the Connector source code. You can find the
                     <span class="ts-text is-code">
-                      zoraxy_plugin
+                      connector_plugin
                     </span>
                     Go module under
                     <span class="ts-text is-code">
-                      src/mod/plugins/zoraxy_plugin
+                      src/mod/plugins/connector_plugin
                     </span>
                   </p>
                 </p>
@@ -294,7 +294,7 @@ ls
                   <p class="ts-text">
                     Copy the
                     <span class="ts-text is-code">
-                      zoraxy_plugin
+                      connector_plugin
                     </span>
                     folder from the Connector source code mod folder into the your plugin’s mod folder. Let assume you use the same mod folder name  as Connector as
                     <span class="ts-text is-code">
@@ -302,15 +302,15 @@ ls
                     </span>
                     , then your copied library path should be
                     <span class="ts-text is-code">
-                      plugins/helloworld/mod/zoraxy_plugin
+                      plugins/helloworld/mod/connector_plugin
                     </span>
                   </p>
                 </p>
                 <pre><code class="language-bash">mkdir ./mod
-cp -r ../../mod/plugins/zoraxy_plugin ./mod/
-ls ./mod/zoraxy_plugin/
+cp -r ../../mod/plugins/connector_plugin ./mod/
+ls ./mod/connector_plugin/
 # You should see something like this (might be different in future versions)
-# dev_webserver.go  dynamic_router.go  embed_webserver.go  events  README.txt  static_router.go  zoraxy_plugin.go
+# dev_webserver.go  dynamic_router.go  embed_webserver.go  events  README.txt  static_router.go  connector_plugin.go
 </code></pre>
                 <div class="ts-divider has-top-spaced-large"></div>
                 <h2 id="5-create-a-web-resources-folder">
@@ -344,7 +344,7 @@ touch index.html
 &lt;head&gt;
     &lt;meta charset=&quot;UTF-8&quot;&gt;
     &lt;!-- CSRF token, if your plugin need to make POST request to backend --&gt;
-    &lt;meta name=&quot;zoraxy.csrf.Token&quot; content=&quot;{{.csrfToken}}&quot;&gt;
+    &lt;meta name=&quot;connector.csrf.Token&quot; content=&quot;{{.csrfToken}}&quot;&gt;
     &lt;link rel=&quot;stylesheet&quot; href=&quot;/script/semantic/semantic.min.css&quot;&gt;
     &lt;script src=&quot;/script/jquery-3.6.0.min.js&quot;&gt;&lt;/script&gt;
     &lt;script src=&quot;/script/semantic/semantic.min.js&quot;&gt;&lt;/script&gt;
@@ -463,7 +463,7 @@ func main(){
                     </span>
                     . See
                     <span class="ts-text is-code">
-                      zoraxy_plugin.go
+                      connector_plugin.go
                     </span>
                     for more information.
                   </span>
@@ -494,7 +494,7 @@ func main(){
 	&quot;embed&quot;
 	&quot;fmt&quot;
 
-	plugin &quot;example.com/zoraxy/helloworld/mod/zoraxy_plugin&quot;
+	plugin &quot;example.com/zoraxy/helloworld/mod/connector_plugin&quot;
 )
 
 //go:embed www/*
@@ -638,7 +638,7 @@ import (
 	&quot;net/http&quot;
 	&quot;strconv&quot;
 
-	plugin &quot;example.com/zoraxy/helloworld/mod/zoraxy_plugin&quot;
+	plugin &quot;example.com/zoraxy/helloworld/mod/connector_plugin&quot;
 )
 
 const (

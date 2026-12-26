@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"imuslab.com/zoraxy/mod/utils"
+	"github.com/sofyan48/connector/mod/utils"
 )
 
 func GetCPUInfo(w http.ResponseWriter, r *http.Request) {

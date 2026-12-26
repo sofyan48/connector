@@ -8,8 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"imuslab.com/zoraxy/mod/dynamicproxy/errorpage"
-	"imuslab.com/zoraxy/mod/dynamicproxy/secevents"
+	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
+	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
 )
 
 // IpTable is a rate limiter implementation using sync.Map with atomic int64

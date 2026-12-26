@@ -7,20 +7,20 @@ import (
 	"sync"
 	"time"
 
-	"imuslab.com/zoraxy/mod/auth"
-	"imuslab.com/zoraxy/mod/database"
-	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
-	"imuslab.com/zoraxy/mod/info/logger"
-	zoraxyPlugin "imuslab.com/zoraxy/mod/plugins/zoraxy_plugin"
+	"github.com/sofyan48/connector/mod/auth"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
+	"github.com/sofyan48/connector/mod/info/logger"
+	connectorPlugin "github.com/sofyan48/connector/mod/plugins/connector_plugin"
 )
 
 //go:embed no_img.png
 var noImg []byte
 
 type Plugin struct {
-	RootDir string                   //The root directory of the plugin
-	Spec    *zoraxyPlugin.IntroSpect //The plugin specification
-	Enabled bool                     //Whether the plugin is enabled
+	RootDir string                      //The root directory of the plugin
+	Spec    *connectorPlugin.IntroSpect //The plugin specification
+	Enabled bool                        //Whether the plugin is enabled
 
 	//Runtime
 	AssignedPort      int                             //The assigned port for the plugin
@@ -43,11 +43,11 @@ type ManagerOptions struct {
 	LastSuccPluginSyncTime  int64                 //The last sync time for the plugin store URLs, used to check if the plugin store URLs need to be synced again
 
 	/* Runtime */
-	SystemConst  *zoraxyPlugin.RuntimeConstantValue //The system constant value
-	ZoraxyPort   int                                //The port of the Connector instance, used for API calls
-	CSRFTokenGen func(*http.Request) string         `json:"-"` //The CSRF token generator function
-	Database     *database.Database                 `json:"-"`
-	Logger       *logger.Logger                     `json:"-"`
+	SystemConst   *connectorPlugin.RuntimeConstantValue //The system constant value
+	ConnectorPort int                                   //The port of the Connector instance, used for API calls
+	CSRFTokenGen  func(*http.Request) string            `json:"-"` //The CSRF token generator function
+	Database      *database.Database                    `json:"-"`
+	Logger        *logger.Logger                        `json:"-"`
 
 	/* API Key Management */
 	APIKeyManager *auth.APIKeyManager `json:"-"` //The API key manager for the plugins

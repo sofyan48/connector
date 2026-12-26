@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"imuslab.com/zoraxy/mod/info/logger"
+	"github.com/sofyan48/connector/mod/info/logger"
 
-	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin/events"
+	"github.com/sofyan48/connector/mod/plugins/connector_plugin/events"
 )
 
 type ListenerID string

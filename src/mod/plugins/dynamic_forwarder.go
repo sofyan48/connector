@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
-	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin"
+	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
+	"github.com/sofyan48/connector/mod/plugins/connector_plugin"
 )
 
 // sniffClient asks plugins about requests. Every proxied request waits for the answer
@@ -51,7 +51,7 @@ func (p *Plugin) AcceptDynamicRoute() bool {
 type Denial struct {
 	Status int
 	Plugin string // ID of the plugin that denied the request, as a short token
-	Reason string // short token from X-Zoraxy-Deny-Reason, may be empty
+	Reason string // short token from X-Connector-Deny-Reason, may be empty
 }
 
 // maxDenyReasonLen caps the plugin-chosen reason that ends up in the access log.
@@ -109,7 +109,7 @@ func (p *Plugin) HandleDynamicRoute(w http.ResponseWriter, r *http.Request, clie
 	}
 
 	// Create an instance of CustomRequest with the original request's data
-	forwardReq := zoraxy_plugin.EncodeForwardRequestPayload(r, clientIP)
+	forwardReq := connector_plugin.EncodeForwardRequestPayload(r, clientIP)
 
 	// Encode the custom request object into JSON
 	jsonData, err := json.Marshal(forwardReq)
@@ -127,7 +127,7 @@ func (p *Plugin) HandleDynamicRoute(w http.ResponseWriter, r *http.Request, clie
 		return false, nil
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Zoraxy-RequestID", uniqueRequestID)
+	setPluginHeader(req.Header, "RequestID", uniqueRequestID)
 
 	resp, err := sniffClient.Do(req)
 	if r.Context().Err() != nil {
@@ -149,18 +149,18 @@ func (p *Plugin) HandleDynamicRoute(w http.ResponseWriter, r *http.Request, clie
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode == int(zoraxy_plugin.ControlStatusCode_DENY) {
+	if resp.StatusCode == int(connector_plugin.ControlStatusCode_DENY) {
 		// Plugin asked Connector to reject this request. Answer the client directly
 		// and do not forward the request anywhere.
 		status := http.StatusForbidden
-		if v, err := strconv.Atoi(resp.Header.Get("X-Zoraxy-Deny-Status")); err == nil && v >= 400 && v <= 599 {
+		if v, err := strconv.Atoi(getPluginHeader(resp.Header, "Deny-Status")); err == nil && v >= 400 && v <= 599 {
 			status = v
 		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.WriteHeader(status)
 		w.Write([]byte(http.StatusText(status)))
-		return true, &Denial{Status: status, Plugin: sanitizeDenyReason(p.Spec.ID), Reason: sanitizeDenyReason(resp.Header.Get("X-Zoraxy-Deny-Reason"))}
+		return true, &Denial{Status: status, Plugin: sanitizeDenyReason(p.Spec.ID), Reason: sanitizeDenyReason(getPluginHeader(resp.Header, "Deny-Reason"))}
 	}
 
 	if resp.StatusCode != http.StatusOK {
@@ -169,15 +169,13 @@ func (p *Plugin) HandleDynamicRoute(w http.ResponseWriter, r *http.Request, clie
 	}
 
 	p.dynamicRouteProxy.ServeHTTP(w, r, &dpcore.ResponseRewriteRuleSet{
-		UseTLS:       false,
-		OriginalHost: r.Host,
-		ProxyDomain:  "127.0.0.1:" + strconv.Itoa(p.AssignedPort),
-		NoCache:      true,
-		PathPrefix:   p.Spec.DynamicCaptureIngress,
-		AllowUpgrade: true,
-		UpstreamHeaders: [][]string{
-			{"X-Zoraxy-RequestID", uniqueRequestID},
-		},
+		UseTLS:          false,
+		OriginalHost:    r.Host,
+		ProxyDomain:     "127.0.0.1:" + strconv.Itoa(p.AssignedPort),
+		NoCache:         true,
+		PathPrefix:      p.Spec.DynamicCaptureIngress,
+		AllowUpgrade:    true,
+		UpstreamHeaders: pluginHeader("RequestID", uniqueRequestID),
 	})
 	return true, nil
 }

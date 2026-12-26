@@ -3,8 +3,8 @@ package main
 import (
 	"net/http"
 
-	"imuslab.com/zoraxy/mod/auth"
-	"imuslab.com/zoraxy/mod/netstat"
+	"github.com/sofyan48/connector/mod/auth"
+	"github.com/sofyan48/connector/mod/netstat"
 )
 
 /*
