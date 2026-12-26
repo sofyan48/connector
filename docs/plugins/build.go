@@ -149,18 +149,21 @@ func build() {
 					panic(err)
 				}
 
+				// Path from this page to the html folder, so the site works under any URL
+				rootURL := "./" + strings.Repeat("../", strings.Count(n.Filename, "/"))
+
 				// Generate the side menu HTML
-				sideMenuHTML, err := generateSideMenu(string(jsonData), n.Title)
+				sideMenuHTML, err := generateSideMenu(string(jsonData), n.Title, rootURL)
 				if err != nil {
 					panic(err)
 				}
 
 				templateBody := string(templateBytes)
 				// Replace placeholders in the template
-				htmlContent := strings.ReplaceAll(templateBody, "{{title}}", n.Title+" | Zoraxy Documentation")
+				htmlContent := strings.ReplaceAll(templateBody, "{{title}}", n.Title+" | Connector Documentation")
 				htmlContent = strings.ReplaceAll(htmlContent, "{{content}}", string(docContent))
 				htmlContent = strings.ReplaceAll(htmlContent, "{{sideMenu}}", sideMenuHTML)
-				htmlContent = strings.ReplaceAll(htmlContent, "{{root_url}}", *root_url)
+				htmlContent = strings.ReplaceAll(htmlContent, "{{root_url}}", rootURL)
 				//Add more if needed
 
 				//Beautify the HTML content

@@ -16,7 +16,7 @@ type MenuItem struct {
 	Filename string     `json:"filename,omitempty"`
 }
 
-func generateSideMenu(doctreeJson string, selectedTitle string) (string, error) {
+func generateSideMenu(doctreeJson string, selectedTitle string, rootURL string) (string, error) {
 	var root MenuItem
 	if err := json.Unmarshal([]byte(doctreeJson), &root); err != nil {
 		return "", err
@@ -27,7 +27,7 @@ func generateSideMenu(doctreeJson string, selectedTitle string) (string, error) 
 	<div class="ts-menu is-end-icon">`)
 
 	for _, item := range root.Files {
-		writeMenuItem(&buffer, item, selectedTitle)
+		writeMenuItem(&buffer, item, selectedTitle, rootURL)
 	}
 
 	buffer.WriteString(`
@@ -37,7 +37,7 @@ func generateSideMenu(doctreeJson string, selectedTitle string) (string, error) 
 	return buffer.String(), nil
 }
 
-func writeMenuItem(buffer *bytes.Buffer, item MenuItem, selectedTitle string) {
+func writeMenuItem(buffer *bytes.Buffer, item MenuItem, selectedTitle string, rootURL string) {
 	if item.Type == "file" {
 		activeClass := ""
 		if item.Title == selectedTitle {
@@ -49,7 +49,7 @@ func writeMenuItem(buffer *bytes.Buffer, item MenuItem, selectedTitle string) {
 		if item.Filename != "" {
 			filePath = fmt.Sprintf("%s/%s", item.Path, strings.ReplaceAll(item.Filename, ".md", ".html"))
 		}
-		urlPath := filepath.ToSlash(filepath.Clean(*root_url + filePath))
+		urlPath := filepath.ToSlash(filepath.Clean(rootURL + filePath))
 		buffer.WriteString(fmt.Sprintf(`
 		<a class="item%s" href="%s">
 			%s
@@ -65,7 +65,7 @@ func writeMenuItem(buffer *bytes.Buffer, item MenuItem, selectedTitle string) {
 			buffer.WriteString(`
 		<div class="ts-menu is-dense is-small is-horizontally-padded">`)
 			for _, subItem := range item.Files {
-				writeMenuItem(buffer, subItem, selectedTitle)
+				writeMenuItem(buffer, subItem, selectedTitle, rootURL)
 			}
 			buffer.WriteString(`
 		</div>`)

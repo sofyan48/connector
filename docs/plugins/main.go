@@ -12,8 +12,7 @@ import (
 
 /* Change this before deploying */
 var (
-	mode     = flag.String("m", "web", "Mode to run the application: 'web' or 'build'")
-	root_url = flag.String("root", "/html/", "Root URL for the web server")
+	mode = flag.String("m", "web", "Mode to run the application: 'web' or 'build'")
 
 	webserver_stop_chan = make(chan bool, 1)
 )
@@ -21,10 +20,6 @@ var (
 func main() {
 
 	flag.Parse()
-
-	if (*root_url)[0] != '/' {
-		*root_url = "/" + *root_url
-	}
 
 	switch *mode {
 	case "build":

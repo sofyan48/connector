@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta content="width=device-width, initial-scale=1.0" name="viewport">
+		<meta content="Connector, Domain API, REST API, custom domains, multi-tenant" name="keywords">
+		<meta content="How to add customer domains with automatic certificates from your own application" name="description">
+		<meta name="author" content="sofyan48">
+
+		<title>API Integration | Connector</title>
+		<meta name="description" content="How to add customer domains with automatic certificates from your own application">
+
+		<meta property="og:url" content="https://sofyan48.github.io/connector/api.html">
+		<meta property="og:type" content="website">
+		<meta property="og:title" content="Connector API Integration">
+		<meta property="og:description" content="How to add customer domains with automatic certificates from your own application">
+		<meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
+
+		<meta name="twitter:card" content="summary_large_image">
+		<meta property="twitter:domain" content="sofyan48.github.io">
+		<meta property="twitter:url" content="https://sofyan48.github.io/connector/api.html">
+		<meta name="twitter:title" content="Connector API Integration">
+		<meta name="twitter:description" content="How to add customer domains with automatic certificates from your own application">
+		<meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
+
+		<!-- JavaScript Libs & styles (copied from index.html for visual parity) -->
+		<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+		
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.js" integrity="sha512-gnoBksrDbaMnlE0rhhkcx3iwzvgBGz6mOEj4/Y5ZY09n55dYddx6+WYc72A55qEesV8VX2iMomteIwobeGK1BQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.css" integrity="sha512-3quBdRGJyLy79hzhDDcBzANW+mVqPctrGCfIPosHQtMKb3rKsCxfyslzwlz2wj1dT8A7UX+sEvDjaUv+WExQrA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+		<link href="favicon.png" rel="icon">
+		<link href="img/icon.png" rel="apple-touch-icon">
+
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+        <link href="main.css" rel="stylesheet">
+
+		<!-- AOS.js -->
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js" integrity="sha512-A7AYk1fGKX6S2SsHywmPkrnzTZHrgiVT7GcQkLGDe2ev0aWb8zejytzS8wjo7PGEXKqJOrjQ4oORtnimIRZBtw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" integrity="sha512-1cK78a1o+ht2JcaW6g8OXYwqpev9+6GqOkz9xmBN9iUUhIndKtxwILGWYOSibOKjLsEdjyjZvYDq/cZwNeak0w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+        <style>
+			body{ background: #F8F9F7; }
+			#doc{ padding: 3rem 0 5rem; }
+			#doc h1{ font-weight: 700; }
+			#doc h2{ margin-top: 2.6em; scroll-margin-top: 1em; }
+			#doc li{ margin-bottom: 0.4em; }
+			#doc pre{ background: #1b1c1d; color: #f3f3f3; padding: 1em 1.2em; border-radius: 0.5em; overflow-x: auto; line-height: 1.5; }
+			#doc pre code{ background: none; color: inherit; padding: 0; }
+			#doc code{ background: rgba(0,0,0,0.06); padding: 0.1em 0.35em; border-radius: 0.25em; overflow-wrap: anywhere; }
+			#doc pre code{ overflow-wrap: normal; }
+			#doc pre, #doc code{ font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 0.92em; }
+			#doc pre code{ font-size: 1em; }
+			@media (min-width: 768px){ #doc td code{ white-space: nowrap; } }
+			#doc .toc{ columns: 2; }
+			@media (max-width: 600px){ #doc .toc{ columns: 1; } }
+		</style>
+	</head>
+	<body>
+		<div id="backToTopBtn" class="ui big icon button" onclick="backToTop();">
+			 <i class="ui arrow up icon"></i>
+		</div>
+		<button id="rwdmenubtn" class="ui black big icon button"><i class="ui bars icon"></i></button>
+			<div id="mainmenu" class="ui segment">
+				<div class="ui container">
+						<div class="ui small stackable secondary menu">
+                            <div class="item">
+                                    <img class="ui tiny image" src="img/logo.png">
+                            </div>
+							<a class="item" href="index.html">
+								Home
+							</a>
+						</div>
+				</div>
+		</div>
+
+		<!-- Content -->
+<div id="doc" class="ui text container">
+<h1>API Integration</h1>
+<p>How to add customer domains with automatic certificates from your own application.</p>
+<ul class="toc">
+<li><a href="#overview">Overview</a></li>
+<li><a href="#setup">1. Set up Connector</a></li>
+<li><a href="#quickstart">2. Add the first domain</a></li>
+<li><a href="#status">3. Wait for the certificate</a></li>
+<li><a href="#examples">Example client</a></li>
+<li><a href="#domains">Domains</a></li>
+<li><a href="#redirects">Redirects</a></li>
+<li><a href="#errors">Errors</a></li>
+<li><a href="#limits">Limits</a></li>
+<li><a href="#security">Security</a></li>
+<li><a href="#more">Other interfaces</a></li>
+</ul>
+<h2 id="overview">Overview</h2>
+<p>The Domain API is for applications that serve the domains of their customers, for example a shop system where each customer uses an own domain. Your application sends a domain, and Connector</p>
+<ol>
+<li>creates a proxy host that forwards the domain to one of your upstreams,</li>
+<li>waits until the DNS records of the domain point to your server,</li>
+<li>obtains a certificate and renews it automatically.</li>
+</ol>
+<div class="ui info message">You do not need the API for subdomains of your own domain, such as <code>tenant.app.example.com</code>. Create one proxy host <code>*.app.example.com</code> with a wildcard certificate instead.</div>
+<h2 id="setup">1. Set up Connector</h2>
+<ol>
+<li>Under <b>Gateway &gt; Ingress</b>, listen on port 443 with TLS, and enable the HTTP server on port 80 and the redirect to HTTPS. Certificates cannot be obtained without them.</li>
+<li>Under <b>Certificates &gt; ACME</b>, set an email address.</li>
+<li>Open <b>Extensions &gt; Domain API</b> and enter
+<ul>
+<li><b>Allowed upstreams</b>: the addresses of your application, e.g. <code>http://10.0.0.5:3000</code>. The first one is the default.</li>
+<li><b>DNS targets</b>: the public IP addresses or hostnames of your server, e.g. <code>edge.example.com</code>. The domains of your customers must point to them.</li>
+</ul></li>
+<li>Enable the API and save.</li>
+<li>Create an access token for your application. It starts with <code>zdom_</code> and is only shown once.</li>
+</ol>
+<div class="ui warning message">The API uses the management port, 8000 by default. Let your application reach it through a private network, and do not open this port to the internet.</div>
+<h2 id="quickstart">2. Add the first domain</h2>
+<p>Every request needs the token in the <code>Authorization</code> header. Keep it on your server, never in a browser or an app.</p>
+<pre><code>export CONNECTOR_URL=http://10.0.0.2:8000
+export CONNECTOR_TOKEN=zdom_...
+
+curl -X PUT -H "Authorization: Bearer $CONNECTOR_TOKEN" \
+  $CONNECTOR_URL/api/v1/domains/customer.com</code></pre><p>The answer has the status code 201:</p><pre><code>{
+  "domain": "customer.com",
+  "upstream": "http://10.0.0.5:3000",
+  "status": "waiting_dns",
+  "dns_targets": [
+    "edge.example.com"
+  ],
+  "next_check": "2026-12-26T09:00:00Z",
+  "created": "2026-12-26T09:00:00Z"
+}</code></pre>
+<p>Requests reach your application with the original <code>Host</code> header, so it can tell the customers apart. The exception is an upstream with <code>https://</code> and a public hostname, which gets its own name in this header.</p>
+<p>Now ask your customer to create the DNS record. Show the values of <code>dns_targets</code>:</p>
+<table class="ui celled stackable table"><thead><tr><th>Domain of the customer</th><th>Record</th></tr></thead><tbody>
+<tr><td>Subdomain, e.g. <code>shop.customer.com</code></td><td><code>CNAME</code> to the hostname in <code>dns_targets</code></td></tr>
+<tr><td>Main domain, e.g. <code>customer.com</code></td><td><code>A</code> and <code>AAAA</code> to the IP addresses of your server, as most DNS providers do not allow a <code>CNAME</code> here</td></tr>
+</tbody></table>
+<p>All addresses of the domain must belong to your server. An old <code>AAAA</code> record that points elsewhere, or a CDN in front of the domain, keeps it in <code>waiting_dns</code>.</p>
+<h2 id="status">3. Wait for the certificate</h2>
+<p>Connector does not call your application when the status changes. Read it with <code>GET</code>, for example once per minute while the customer waits:</p>
+<pre><code>curl -H "Authorization: Bearer $CONNECTOR_TOKEN" \
+  $CONNECTOR_URL/api/v1/domains/customer.com</code></pre><table class="ui celled stackable table"><thead><tr><th>Status</th><th>Meaning</th><th>What to do</th></tr></thead><tbody>
+<tr><td><code>waiting_dns</code></td><td>The DNS records do not point to your server yet. Checked every minute in the first hour, then every 10 minutes, for 7 days</td><td>Show <code>error</code> and <code>dns_targets</code> to the customer</td></tr>
+<tr><td><code>issuing</code></td><td>The certificate is being obtained, or the domain waits for its turn. If <code>error</code> is set, it is tried again at <code>next_check</code></td><td>Wait. If <code>error</code> stays, check the setup of Connector</td></tr>
+<tr><td><code>active</code></td><td>The domain has a valid certificate. If <code>error</code> is set, its renewal has a problem</td><td>Done</td></tr>
+<tr><td><code>failed</code></td><td>Given up after 7 days without the DNS records, or after 8 failed orders</td><td>Fix the cause in <code>error</code>, then send <code>PUT</code> again</td></tr>
+</tbody></table>
+<p>When the customer says that the record is set, send <code>PUT</code> again to check the domain at once. This is not needed for the regular checks.</p>
+<h2 id="examples">Example client</h2>
+<p>Both clients add a domain and wait until it is active.</p>
+<div class="ui top attached tabular menu" id="exampleTabs"><a class="active item" data-tab="node">Node.js</a><a class="item" data-tab="python">Python</a></div>
+<div class="ui bottom attached active tab segment" data-tab="node"><pre><code>// Node.js 18 or higher
+const base = process.env.CONNECTOR_URL + '/api/v1'
+const token = process.env.CONNECTOR_TOKEN
+
+async function connector(method, path, body) {
+  const response = await fetch(base + path, {
+    method,
+    headers: { Authorization: `Bearer ${token}` },
+    body: body &amp;&amp; JSON.stringify(body),
+  })
+  if (response.status === 204) return null
+  const data = await response.json()
+  if (!response.ok) {
+    throw Object.assign(new Error(data.error.message), { code: data.error.code })
+  }
+  return data
+}
+
+const domainPath = name =&gt; '/domains/' + encodeURIComponent(name)
+const sleep = ms =&gt; new Promise(resolve =&gt; setTimeout(resolve, ms))
+
+async function addDomain(name) {
+  let domain = await connector('PUT', domainPath(name))
+  while (domain.status !== 'active') {
+    if (domain.status === 'failed') throw new Error(domain.error)
+    console.log(domain.status, domain.error ?? '')
+    await sleep(60_000)
+    domain = await connector('GET', domainPath(name))
+  }
+  return domain
+}
+
+addDomain('customer.com').then(console.log, console.error)</code></pre></div>
+<div class="ui bottom attached tab segment" data-tab="python"><pre><code># Only needs the standard library
+import json, os, time
+import urllib.error, urllib.request
+from urllib.parse import quote
+
+BASE = os.environ["CONNECTOR_URL"] + "/api/v1"
+TOKEN = os.environ["CONNECTOR_TOKEN"]
+
+
+class ConnectorError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def connector(method, path, body=None):
+    request = urllib.request.Request(
+        BASE + path,
+        method=method,
+        data=json.dumps(body).encode() if body else None,
+        headers={"Authorization": f"Bearer {TOKEN}"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            content = response.read()
+            return json.loads(content) if content else None
+    except urllib.error.HTTPError as error:
+        details = json.load(error)["error"]
+        raise ConnectorError(details["code"], details["message"]) from None
+
+
+def add_domain(name):
+    path = "/domains/" + quote(name, safe="")
+    domain = connector("PUT", path)
+    while domain["status"] != "active":
+        if domain["status"] == "failed":
+            raise RuntimeError(domain["error"])
+        print(domain["status"], domain.get("error", ""))
+        time.sleep(60)
+        domain = connector("GET", path)
+    return domain
+
+
+print(add_domain("customer.com"))</code></pre></div>
+<p>In a web application, do not wait inside a request. Store the domain, and let a background job read its status.</p>
+<h2 id="domains">Domains</h2>
+<table class="ui celled stackable table"><thead><tr><th>Request</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>PUT /api/v1/domains/{domain}</code></td><td>Adds the domain (201), or changes its upstream or checks it again (200)</td></tr>
+<tr><td><code>GET /api/v1/domains/{domain}</code></td><td>One domain (200)</td></tr>
+<tr><td><code>GET /api/v1/domains</code></td><td>All domains added with the API, as <code>{"domains": [...]}</code> (200)</td></tr>
+<tr><td><code>DELETE /api/v1/domains/{domain}</code></td><td>Removes the domain with its host, and its certificate if it was obtained for this domain (204, no body)</td></tr>
+</tbody></table>
+<p><code>PUT</code> has an optional body to select another one of the allowed upstreams. Without it, a new domain uses the first upstream, and an existing domain keeps its own.</p>
+<pre><code>{"upstream": "http://10.0.0.6:3000"}</code></pre><h3>Fields of a domain</h3><table class="ui celled stackable table"><thead><tr><th>Field</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>domain</code></td><td>Name in lowercase. International names are returned in their ASCII form, e.g. <code>xn--mnchen-3ya.de</code></td></tr>
+<tr><td><code>upstream</code></td><td>Address the requests are forwarded to</td></tr>
+<tr><td><code>status</code></td><td><code>waiting_dns</code>, <code>issuing</code>, <code>active</code> or <code>failed</code></td></tr>
+<tr><td><code>error</code></td><td>Reason why the domain is not ready, or why its renewal failed. Missing if there is none</td></tr>
+<tr><td><code>dns_targets</code></td><td>Addresses or hostnames that the domain must point to</td></tr>
+<tr><td><code>certificate_expires</code></td><td>End of the validity of the certificate. Missing until there is one</td></tr>
+<tr><td><code>next_check</code></td><td>Time of the next automatic check. Missing if none is planned</td></tr>
+<tr><td><code>created</code></td><td>Time when the domain was added</td></tr>
+</tbody></table><p>All times are in UTC, in the format of RFC 3339. Give full domain names, without wildcards, ports or IP addresses.</p>
+<h2 id="redirects">Redirects</h2>
+<p>Sends all visitors of a domain to another address, for example from an old domain to a new one. Turn on <b>Allow redirects</b> under <b>Extensions &gt; Domain API</b> first. It applies to all tokens.</p>
+<table class="ui celled stackable table"><thead><tr><th>Request</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>PUT /api/v1/redirects/{domain}</code></td><td>Creates (201) or replaces (200) the redirect of a domain</td></tr>
+<tr><td><code>GET /api/v1/redirects/{domain}</code></td><td>One redirect (200)</td></tr>
+<tr><td><code>GET /api/v1/redirects</code></td><td>All redirects created with the API, as <code>{"redirects": [...]}</code> (200)</td></tr>
+<tr><td><code>DELETE /api/v1/redirects/{domain}</code></td><td>Removes the redirect (204, no body)</td></tr>
+</tbody></table><pre><code>curl -X PUT -H "Authorization: Bearer $CONNECTOR_TOKEN" \
+  -d '{"target": "https://www.example.com", "status_code": 301}' \
+  $CONNECTOR_URL/api/v1/redirects/old-customer.com</code></pre><pre><code>{
+  "domain": "old-customer.com",
+  "target": "https://www.example.com",
+  "status_code": 301,
+  "keep_path": true,
+  "enabled": true
+}</code></pre><table class="ui celled stackable table"><thead><tr><th>Field</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>target</code></td><td>Required. Full address on another domain, starting with <code>http://</code> or <code>https://</code></td></tr>
+<tr><td><code>status_code</code></td><td><code>307</code> (temporary, default) or <code>301</code> (permanent). Browsers remember a 301, so test with 307 first</td></tr>
+<tr><td><code>keep_path</code></td><td>Append the path and query of the request to the target, <code>true</code> by default. Set it to <code>false</code> if the target has a query or fragment</td></tr>
+<tr><td><code>enabled</code></td><td>Only in answers. <code>false</code> if the administrator turned the redirect off</td></tr>
+</tbody></table>
+<ul>
+<li>A redirect covers the whole domain, but not its subdomains.</li>
+<li>A redirect does not obtain a certificate. For visitors that use HTTPS, also add the same name with <code>PUT /api/v1/domains/{domain}</code>. The redirect goes first. Remove both separately.</li>
+</ul>
+<h2 id="errors">Errors</h2>
+<p>Errors have a stable code for your application and a message for people:</p><pre><code>{
+  "error": {
+    "code": "conflict",
+    "message": "domain is already used by another proxy host or redirect"
+  }
+}</code></pre><table class="ui celled stackable table"><thead><tr><th>Status</th><th>Code</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>400</td><td><code>invalid_request</code></td><td>The domain, upstream or body is not valid. Unknown fields are refused too</td></tr>
+<tr><td>401</td><td><code>unauthorized</code></td><td>The token is missing, wrong, revoked or expired</td></tr>
+<tr><td>403</td><td><code>limit_reached</code></td><td>The maximum number of domains or redirects is reached</td></tr>
+<tr><td>403</td><td><code>redirects_disabled</code></td><td>Redirects are not allowed in the settings</td></tr>
+<tr><td>404</td><td><code>not_found</code></td><td>The domain, redirect or path does not exist</td></tr>
+<tr><td>404</td><td><code>disabled</code></td><td>The API is turned off</td></tr>
+<tr><td>405</td><td><code>method_not_allowed</code></td><td>The path does not support this method</td></tr>
+<tr><td>409</td><td><code>conflict</code></td><td>Another proxy host, also a wildcard, or a redirect of the administrator already uses the domain. DNS targets cannot be added either</td></tr>
+<tr><td>429</td><td><code>rate_limited</code></td><td>Too many requests. Wait for the seconds in the <code>Retry-After</code> header</td></tr>
+<tr><td>500</td><td><code>internal_error</code></td><td>See the system log of Connector</td></tr>
+</tbody></table>
+<h2 id="limits">Limits</h2>
+<table class="ui celled stackable table"><thead><tr><th>Limit</th><th>Value</th></tr></thead><tbody>
+<tr><td>Requests</td><td>10 per second for each token, with bursts of up to 50</td></tr>
+<tr><td>Domains</td><td>5000</td></tr>
+<tr><td>Redirects</td><td>1000</td></tr>
+<tr><td>Access tokens</td><td>20</td></tr>
+<tr><td>Upstreams and DNS targets</td><td>20 each</td></tr>
+<tr><td>Request body</td><td>4 KB</td></tr>
+<tr><td>New certificates</td><td>About 90 per hour, after a burst of 20. Further domains wait in the status <code>issuing</code></td></tr>
+</tbody></table>
+<h2 id="security">Security</h2>
+<div class="ui warning message"><b>Check who owns a domain before you add it.</b> Connector does not do this. Ask the customer to create a TXT record with a random value, for example, and add the domain when your application finds it.</div>
+<ul>
+<li>Use one token for each application, with an expiry date. Revoke it under <b>Extensions &gt; Domain API</b> if it leaks.</li>
+<li>A token can only change domains and redirects that were created with the API, and only use the allowed upstreams. It gives no access to other hosts or to the management interface.</li>
+<li>Remove a domain when the customer leaves, so its certificate is not renewed any more.</li>
+</ul>
+<h2 id="more">Other interfaces</h2>
+<ul>
+<li><a href="mcp.html">MCP endpoint</a>: lets AI clients read the state of Connector</li>
+<li><a href="alerts.html">Webhook alerts</a>: send problems to your webhook</li>
+<li><a href="plugins/html/index.html">Plugins</a>: add features to Connector itself</li>
+</ul>
+</div>
+
+        <!-- Footer -->
+        <div id="footer">
+            <div class="ui container">
+                <br><br>
+                <div class="ui stackable grid" style="height: 100%;">
+                    <div class="six wide column" style="height: 100%;">
+                        <a href="./index.html"><img src="img/logo_white.png" class="ui small image"></a>
+                        <p><span style="font-weight: 300;">Connector</span><br>
+                            A modified version of <a style="color: white;" href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a> © Toby Chui and contributors</p>
+                        
+                        <div class="bottom-attach">
+                        <br><br>
+                            <div class="ui breadcrumb" style="margin-top: 0.4em;">
+                                <div class="section"><a style="color: white;" href="https://sofyan48.github.io/connector" target="_blank">sofyan48.github.io/connector</a></div>
+                                <div class="divider"> / </div>
+                                <div class="section"><span class="year">now</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="three wide column">
+                        <div class="ui list">
+                            <div class="item title">Developer Tools
+                            </div>
+                            <div class="item"><a href="https://github.com/sofyan48/connector#readme" target="_blank">Documentation</a></div>
+                            <div class="item"><a href="https://github.com/sofyan48/connector" target="_blank">Source Code</a></div>
+                            <div class="item"><a href="https://github.com/aroz-online/zoraxy-official-plugins" target="_blank">Official Plugin List</a></div>
+                            <div class="item"><a href="./api.html">API Integration</a></div>
+                            <div class="item"><a href="./mcp.html">MCP for AI Clients</a></div>
+                            <div class="item"><a href="./alerts.html">Webhook Alerts</a></div>
+                        <div class="item"><a href="plugins/html/" target="_blank">Plugin Development Guide</a></div>
+                            <div class="item"><a href="./nginx2connector.html" target="_blank">Nginx to Connector Converter</a></div>
+                        </div>
+                    </div>	
+                    <div class="three wide column">
+                        <div class="ui list">
+                            <div class="item title">Related Projects
+                            </div>
+                            <div class="item"><a href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a></div>
+                            <div class="item"><a href="./zorxauth.html">Connector Auth</a></div>
+                        </div>
+                    </div>
+                    <div class="three wide column">
+                        <div class="ui list">
+                            <div class="item title">Related Links
+                            </div>
+                            <div class="item"><a href="https://github.com/sofyan48/connector#usage" target="_blank">Getting Started</a></div>
+                            <div class="item"><a href="https://github.com/sofyan48/connector/tree/main/docker" target="_blank">Connector Docker</a></div>
+                        <div class="item"><a href="https://github.com/sofyan48/connector/issues" target="_blank">Report a Problem</a></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <br><br><br><br>
+        </div>
+
+
+		<script>
+				AOS.init();
+				$('#exampleTabs .item').tab();
+				$(".year").text(new Date().getFullYear());
+		</script>
+		<script src="main.js" defer></script>
+	</body>
+</html>
+

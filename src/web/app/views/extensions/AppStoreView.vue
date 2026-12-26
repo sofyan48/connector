@@ -197,7 +197,7 @@ async function removeSource(source: Source) {
     <template #footer><ActionButton :disabled="!newSource.trim()" :action="addSource">Add source</ActionButton></template>
   </SectionCard>
   <p class="text-muted-foreground text-sm [&_a]:underline">
-    <a href="https://zoraxy.aroz.org/plugins/html/" target="_blank" rel="noopener noreferrer">Documentation for users and developers</a>,
+    <a href="https://sofyan48.github.io/connector/plugins/html/" target="_blank" rel="noopener noreferrer">Documentation for users and developers</a>,
     <a href="https://github.com/aroz-online/zoraxy-official-plugins/issues" target="_blank" rel="noopener noreferrer">request an app</a>
   </p>
   <PluginDetails v-if="selected" v-model:open="detailsOpen" :spec="selected.PluginIntroSpect" :extra="[['Category', category(selected)], ['Source', selected.Source], ['Platforms', Object.keys(selected.DownloadURLs ?? {}).join(', ')]]" />

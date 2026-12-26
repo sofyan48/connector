@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta content="width=device-width, initial-scale=1.0" name="viewport">
+		<meta content="Connector, alerts, webhook, Slack, Telegram, monitoring" name="keywords">
+		<meta content="How to receive problems of Connector in your own application or chat" name="description">
+		<meta name="author" content="sofyan48">
+
+		<title>Webhook Alerts | Connector</title>
+		<meta name="description" content="How to receive problems of Connector in your own application or chat">
+
+		<meta property="og:url" content="https://sofyan48.github.io/connector/alerts.html">
+		<meta property="og:type" content="website">
+		<meta property="og:title" content="Connector Webhook Alerts">
+		<meta property="og:description" content="How to receive problems of Connector in your own application or chat">
+		<meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
+
+		<meta name="twitter:card" content="summary_large_image">
+		<meta property="twitter:domain" content="sofyan48.github.io">
+		<meta property="twitter:url" content="https://sofyan48.github.io/connector/alerts.html">
+		<meta name="twitter:title" content="Connector Webhook Alerts">
+		<meta name="twitter:description" content="How to receive problems of Connector in your own application or chat">
+		<meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
+
+		<!-- JavaScript Libs & styles (copied from index.html for visual parity) -->
+		<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+		
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.js" integrity="sha512-gnoBksrDbaMnlE0rhhkcx3iwzvgBGz6mOEj4/Y5ZY09n55dYddx6+WYc72A55qEesV8VX2iMomteIwobeGK1BQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.css" integrity="sha512-3quBdRGJyLy79hzhDDcBzANW+mVqPctrGCfIPosHQtMKb3rKsCxfyslzwlz2wj1dT8A7UX+sEvDjaUv+WExQrA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+		<link href="favicon.png" rel="icon">
+		<link href="img/icon.png" rel="apple-touch-icon">
+
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+        <link href="main.css" rel="stylesheet">
+
+		<!-- AOS.js -->
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js" integrity="sha512-A7AYk1fGKX6S2SsHywmPkrnzTZHrgiVT7GcQkLGDe2ev0aWb8zejytzS8wjo7PGEXKqJOrjQ4oORtnimIRZBtw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" integrity="sha512-1cK78a1o+ht2JcaW6g8OXYwqpev9+6GqOkz9xmBN9iUUhIndKtxwILGWYOSibOKjLsEdjyjZvYDq/cZwNeak0w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+        <style>
+			body{ background: #F8F9F7; }
+			#doc{ padding: 3rem 0 5rem; }
+			#doc h1{ font-weight: 700; }
+			#doc h2{ margin-top: 2.6em; scroll-margin-top: 1em; }
+			#doc li{ margin-bottom: 0.4em; }
+			#doc pre{ background: #1b1c1d; color: #f3f3f3; padding: 1em 1.2em; border-radius: 0.5em; overflow-x: auto; line-height: 1.5; }
+			#doc pre code{ background: none; color: inherit; padding: 0; }
+			#doc code{ background: rgba(0,0,0,0.06); padding: 0.1em 0.35em; border-radius: 0.25em; overflow-wrap: anywhere; }
+			#doc pre code{ overflow-wrap: normal; }
+			#doc pre, #doc code{ font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 0.92em; }
+			#doc pre code{ font-size: 1em; }
+			@media (min-width: 768px){ #doc td code{ white-space: nowrap; } }
+			#doc .toc{ columns: 2; }
+			@media (max-width: 600px){ #doc .toc{ columns: 1; } }
+		</style>
+	</head>
+	<body>
+		<div id="backToTopBtn" class="ui big icon button" onclick="backToTop();">
+			 <i class="ui arrow up icon"></i>
+		</div>
+		<button id="rwdmenubtn" class="ui black big icon button"><i class="ui bars icon"></i></button>
+			<div id="mainmenu" class="ui segment">
+				<div class="ui container">
+						<div class="ui small stackable secondary menu">
+                            <div class="item">
+                                    <img class="ui tiny image" src="img/logo.png">
+                            </div>
+							<a class="item" href="index.html">
+								Home
+							</a>
+						</div>
+				</div>
+		</div>
+
+		<!-- Content -->
+<div id="doc" class="ui text container">
+<h1>Webhook Alerts</h1>
+<p>How to receive problems of Connector in your own application or chat.</p>
+<ul class="toc">
+<li><a href="#overview">Overview</a></li>
+<li><a href="#setup">1. Add a channel</a></li>
+<li><a href="#payload">2. Receive the message</a></li>
+<li><a href="#examples">Example receiver</a></li>
+<li><a href="#delivery">Delivery</a></li>
+<li><a href="#types">When alerts are sent</a></li>
+<li><a href="#settings">Settings</a></li>
+<li><a href="#chat">Slack and Telegram</a></li>
+<li><a href="#security">Security</a></li>
+<li><a href="#more">Other interfaces</a></li>
+</ul>
+<h2 id="overview">Overview</h2>
+<p>Connector sends a message when an upstream is down, a certificate has a problem, a scanner was banned or a login looks suspicious. A message goes to one or more channels, which are webhooks or Telegram chats.</p>
+<div class="ui info message">Alerts cannot be sent while Connector or its server is down. Use a monitor on another machine to notice that.</div>
+<h2 id="setup">1. Add a channel</h2>
+<ol>
+<li>Open <b>Monitoring &gt; Alerts</b> and select <b>Add channel</b>.</li>
+<li>Choose the type <b>Webhook</b> and enter its URL, starting with <code>http://</code> or <code>https://</code>.</li>
+<li>Select which alerts this channel receives, and save it.</li>
+<li>Select <b>Test</b>. The column <b>Last delivery</b> shows the result. This also works while the alerts are off.</li>
+<li>Turn on <b>Enable alerts</b> in the settings and save.</li>
+</ol>
+<h2 id="payload">2. Receive the message</h2>
+<p>The webhook gets a <code>POST</code> request with the content type <code>application/json</code>:</p>
+<pre><code>{
+  "node": "my-server",
+  "text": "[my-server]\n🔴 Upstream is down: example.com\nhttp://10.0.0.5:3000/ cannot be reached, 3 checks in a row failed.",
+  "alerts": [
+    {
+      "type": "upstream",
+      "status": "problem",
+      "title": "Upstream is down: example.com",
+      "message": "http://10.0.0.5:3000/ cannot be reached, 3 checks in a row failed.",
+      "time": "2026-12-26T09:01:30Z"
+    }
+  ]
+}</code></pre><table class="ui celled stackable table"><thead><tr><th>Field</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>node</code></td><td>Hostname of the server, to tell several nodes apart</td></tr>
+<tr><td><code>text</code></td><td>All alerts of the message as text for people</td></tr>
+<tr><td><code>alerts</code></td><td>One to 20 alerts. Alerts within 5 seconds are sent together</td></tr>
+<tr><td><code>type</code></td><td><code>upstream</code>, <code>certificate</code>, <code>scanner</code>, <code>login</code> or <code>test</code></td></tr>
+<tr><td><code>status</code></td><td><code>problem</code>, <code>resolved</code> or <code>info</code></td></tr>
+<tr><td><code>title</code></td><td>Short summary</td></tr>
+<tr><td><code>message</code></td><td>Details, can have several lines</td></tr>
+<tr><td><code>time</code></td><td>When it happened, in the format of RFC 3339</td></tr>
+</tbody></table>
+<p>Use <code>type</code> and <code>status</code> in your code. The texts are for people and can change.</p>
+<h2 id="examples">Example receiver</h2>
+<p>Both receivers listen on port 9000 and print the alerts. Start one of them with a random secret, then enter <code>http://&lt;address&gt;:9000/alerts/&lt;secret&gt;</code> as the webhook URL.</p>
+<pre><code>export ALERT_SECRET=$(openssl rand -hex 24)
+echo $ALERT_SECRET</code></pre>
+<div class="ui top attached tabular menu" id="exampleTabs"><a class="active item" data-tab="node">Node.js</a><a class="item" data-tab="python">Python</a></div>
+<div class="ui bottom attached active tab segment" data-tab="node"><pre><code>// Node.js 18 or higher
+import { createServer } from 'node:http'
+
+const path = '/alerts/' + process.env.ALERT_SECRET
+
+createServer(async (request, response) =&gt; {
+  if (request.method !== 'POST' || request.url !== path) {
+    return response.writeHead(404).end()
+  }
+  let data
+  try {
+    let body = ''
+    for await (const chunk of request) body += chunk
+    data = JSON.parse(body)
+  } catch {
+    return response.writeHead(400).end()
+  }
+  response.writeHead(204).end() // Answer first, then do the slow work
+
+  for (const alert of data.alerts) {
+    console.log(`${data.node} ${alert.type} ${alert.status}: ${alert.title}`)
+  }
+}).listen(9000)</code></pre></div>
+<div class="ui bottom attached tab segment" data-tab="python"><pre><code># Only needs the standard library
+import json, os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PATH = "/alerts/" + os.environ["ALERT_SECRET"]
+
+
+class Receiver(BaseHTTPRequestHandler):
+    def do_POST(self):
+        if self.path != PATH:
+            return self.send_error(404)
+        try:
+            data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        except (TypeError, ValueError):
+            return self.send_error(400)
+        self.send_response(204)
+        self.end_headers()
+
+        for alert in data["alerts"]:
+            print(data["node"], alert["type"], alert["status"] + ":", alert["title"], flush=True)
+
+    def log_message(self, *args):
+        pass  # The default log would contain the secret
+
+
+ThreadingHTTPServer(("", 9000), Receiver).serve_forever()</code></pre></div>
+<p>Save the Node.js example as <code>receiver.mjs</code>, as it uses <code>import</code>.</p>
+<h2 id="delivery">Delivery</h2>
+<ul>
+<li>Answer with a status from 200 to 299 within 10 seconds. Do slow work after the answer.</li>
+<li>Otherwise the message is sent again after 5 seconds, and once more after 30 seconds. Then it is given up, and the error is shown under <b>Last delivery</b> and in the system log.</li>
+<li>A message can arrive twice, for example if your answer was too late. Compare <code>type</code>, <code>title</code> and <code>time</code> if that matters.</li>
+<li>Redirects are not followed. Enter the final URL.</li>
+<li>Alerts that wait for delivery are lost when Connector stops.</li>
+</ul>
+<h2 id="types">When alerts are sent</h2>
+<table class="ui celled stackable table"><thead><tr><th>Type</th><th>Status</th><th>Reason</th></tr></thead><tbody>
+<tr><td><code>upstream</code></td><td><code>problem</code></td><td>Several checks in a row failed, because the upstream cannot be reached or answers with a status of 500 or higher</td></tr>
+<tr><td><code>upstream</code></td><td><code>resolved</code></td><td>The upstream answers again</td></tr>
+<tr><td><code>certificate</code></td><td><code>problem</code></td><td>A renewal failed, or the certificate expires in 14, 7, 3 or 1 days or has expired. Certificates with a short lifetime are reported later</td></tr>
+<tr><td><code>scanner</code></td><td><code>info</code></td><td>Scan Protection banned a client. The first ban is sent at once, more bans are summarized. Bans in preview mode are not reported</td></tr>
+<tr><td><code>login</code></td><td><code>problem</code></td><td>Many failed logins to the management interface</td></tr>
+<tr><td><code>login</code></td><td><code>info</code></td><td>A login to the management interface from a new address</td></tr>
+<tr><td><code>test</code></td><td><code>info</code></td><td>You selected <b>Test</b></td></tr>
+</tbody></table><p>Upstream alerts need the uptime monitor of the host. It is off for hosts that were added with the Domain API.</p>
+<h2 id="settings">Settings</h2>
+<table class="ui celled stackable table"><thead><tr><th>Setting</th><th>Default</th><th>Range</th></tr></thead><tbody>
+<tr><td>Failed checks before an upstream is down</td><td>3</td><td>1 to 20</td></tr>
+<tr><td>Failed logins before an alert</td><td>5</td><td>1 to 100</td></tr>
+<tr><td>Time window for failed logins</td><td>10 minutes</td><td>1 to 1440</td></tr>
+<tr><td>Pause before an alert is repeated</td><td>30 minutes</td><td>1 to 1440</td></tr>
+</tbody></table><p>The settings apply to all channels. At most 20 channels are possible.</p>
+<h2 id="chat">Slack and Telegram</h2>
+<p><b>Slack</b>: enter the URL of an incoming webhook as a webhook channel. Slack and compatible services show the <code>text</code> field.</p>
+<p><b>Telegram</b>: no webhook is needed.</p>
+<ol>
+<li>Create a bot with <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@BotFather</a> and send it a message first, as bots cannot start a chat.</li>
+<li>Add a channel of the type <b>Telegram</b> with the token of the bot and the chat ID. This is a number, or the <code>@name</code> of a channel.</li>
+</ol>
+<h2 id="security">Security</h2>
+<ul>
+<li>Messages are not signed. Put a long random secret into the URL, as in the examples, and refuse all other requests.</li>
+<li>Use https if the message leaves your private network. It contains internal addresses and the IP addresses of clients.</li>
+<li>Titles and messages can contain text from outside, such as host names and usernames. Escape them before you show them on a web page.</li>
+<li>Errors in the log do not contain the webhook URL or the bot token.</li>
+</ul>
+<h2 id="more">Other interfaces</h2>
+<ul>
+<li><a href="api.html">Domain API</a>: adds customer domains from your application</li>
+<li><a href="mcp.html">MCP endpoint</a>: lets AI clients read the state of Connector</li>
+</ul>
+</div>
+
+        <!-- Footer -->
+        <div id="footer">
+            <div class="ui container">
+                <br><br>
+                <div class="ui stackable grid" style="height: 100%;">
+                    <div class="six wide column" style="height: 100%;">
+                        <a href="./index.html"><img src="img/logo_white.png" class="ui small image"></a>
+                        <p><span style="font-weight: 300;">Connector</span><br>
+                            A modified version of <a style="color: white;" href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a> © Toby Chui and contributors</p>
+                        
+                        <div class="bottom-attach">
+                        <br><br>
+                            <div class="ui breadcrumb" style="margin-top: 0.4em;">
+                                <div class="section"><a style="color: white;" href="https://sofyan48.github.io/connector" target="_blank">sofyan48.github.io/connector</a></div>
+                                <div class="divider"> / </div>
+                                <div class="section"><span class="year">now</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="three wide column">
+                        <div class="ui list">
+                            <div class="item title">Developer Tools
+                            </div>
+                            <div class="item"><a href="https://github.com/sofyan48/connector#readme" target="_blank">Documentation</a></div>
+                            <div class="item"><a href="https://github.com/sofyan48/connector" target="_blank">Source Code</a></div>
+                            <div class="item"><a href="https://github.com/aroz-online/zoraxy-official-plugins" target="_blank">Official Plugin List</a></div>
+                            <div class="item"><a href="./api.html">API Integration</a></div>
+                            <div class="item"><a href="./mcp.html">MCP for AI Clients</a></div>
+                            <div class="item"><a href="./alerts.html">Webhook Alerts</a></div>
+                        <div class="item"><a href="plugins/html/" target="_blank">Plugin Development Guide</a></div>
+                            <div class="item"><a href="./nginx2connector.html" target="_blank">Nginx to Connector Converter</a></div>
+                        </div>
+                    </div>	
+                    <div class="three wide column">
+                        <div class="ui list">
+                            <div class="item title">Related Projects
+                            </div>
+                            <div class="item"><a href="https://github.com/tobychui/zoraxy" target="_blank">Zoraxy</a></div>
+                            <div class="item"><a href="./zorxauth.html">Connector Auth</a></div>
+                        </div>
+                    </div>
+                    <div class="three wide column">
+                        <div class="ui list">
+                            <div class="item title">Related Links
+                            </div>
+                            <div class="item"><a href="https://github.com/sofyan48/connector#usage" target="_blank">Getting Started</a></div>
+                            <div class="item"><a href="https://github.com/sofyan48/connector/tree/main/docker" target="_blank">Connector Docker</a></div>
+                        <div class="item"><a href="https://github.com/sofyan48/connector/issues" target="_blank">Report a Problem</a></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <br><br><br><br>
+        </div>
+
+
+		<script>
+				AOS.init();
+				$('#exampleTabs .item').tab();
+				$(".year").text(new Date().getFullYear());
+		</script>
+		<script src="main.js" defer></script>
+	</body>
+</html>
+

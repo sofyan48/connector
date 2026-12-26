@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nginx to Zoraxy Config Converter</title>
+    <title>Nginx to Connector Config Converter</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.3/semantic.min.css"
           integrity="sha512-3quBdRGJyLy79hzhDDcBzANW+mVqPctrGCfIPosHQtMKb3rKsCxfyslzwlz2wj1dT8A7UX+sEvDjaUv+WExQrA=="
           crossorigin="anonymous" referrerpolicy="no-referrer">
@@ -30,7 +30,7 @@
             color: #adb5bd !important;
             margin-top: 0.4em !important;
         }
-        .main-header .zoraxy-logo {
+        .main-header .connector-logo {
             display: inline-block;
             background: #2185d0;
             color: white;
@@ -177,10 +177,10 @@
         <h1 class="ui inverted header" style="margin:0;">
             <i class="exchange alternate icon" style="color:#2185d0;"></i>
             <div class="content">
-                Nginx &rarr; <span class="zoraxy-logo">ZORAXY</span> Config Converter
+                Nginx &rarr; <span class="connector-logo">CONNECTOR</span> Config Converter
                 <div class="sub header">
                     Convert nginx <code style="background:rgba(255,255,255,0.1);padding:0 0.3em;border-radius:3px;">location</code>
-                    blocks into Zoraxy proxy endpoint <code style="background:rgba(255,255,255,0.1);padding:0 0.3em;border-radius:3px;">.config</code> files
+                    blocks into Connector proxy endpoint <code style="background:rgba(255,255,255,0.1);padding:0 0.3em;border-radius:3px;">.config</code> files
                 </div>
             </div>
         </h1>
@@ -246,7 +246,7 @@ location / {
                     </div>
 
                     <button class="ui primary fluid large button" onclick="convert()" style="margin-top:0.5em;">
-                        <i class="magic icon"></i> Convert to Zoraxy Config
+                        <i class="magic icon"></i> Convert to Connector Config
                     </button>
                 </div>
 
@@ -297,7 +297,7 @@ location / {
         <!-- ===== RIGHT: OUTPUT ===== -->
         <div class="column">
             <div class="section-card" style="min-height:200px;">
-                <div class="section-title"><i class="download icon" style="color:#27ae60;"></i> Zoraxy Config Output</div>
+                <div class="section-title"><i class="download icon" style="color:#27ae60;"></i> Connector Config Output</div>
                 <div id="outputArea">
                     <div class="placeholder-area">
                         <i class="file alternate outline icon" style="color:#dde1e7;"></i>
@@ -309,7 +309,7 @@ location / {
             <div class="ui warning message" style="margin-top:0.8em; font-size:0.88em;">
                 <i class="exclamation circle icon"></i>
                 <strong>Disclaimer:</strong> The generated configuration is a best-effort conversion and has <strong>not been verified for correctness</strong>.
-                Always review the output carefully before importing it into Zoraxy.
+                Always review the output carefully before importing it into Connector.
                 Some nginx features cannot be mapped and will require manual configuration &mdash; see the table below for details.
             </div>
         </div>
@@ -328,8 +328,8 @@ location / {
 </div><!-- /container -->
 
 <div style="background:#1b1c1d; color:#636e72; text-align:center; padding:1.2em; font-size:0.82em; margin-top:2em;">
-    Nginx &rarr; Zoraxy Config Converter &nbsp;&bull;&nbsp;
-    Part of the <a href="https://zoraxy.aroz.org" style="color:#2185d0;" target="_blank" rel="noopener noreferrer">Zoraxy</a> project &nbsp;&bull;&nbsp;
+    Nginx &rarr; Connector Config Converter &nbsp;&bull;&nbsp;
+    Part of the <a href="https://sofyan48.github.io/connector" style="color:#2185d0;" target="_blank" rel="noopener noreferrer">Connector</a> project &nbsp;&bull;&nbsp;
     Not all nginx features are mappable — always review the output before use.
 </div>
 
@@ -825,7 +825,7 @@ function parse(tokens) {
    CONVERSION HELPERS
    ============================================================= */
 
-// Headers that Zoraxy handles automatically — no mapping needed
+// Headers that Connector handles automatically — no mapping needed
 const AUTO_HANDLED_HEADERS = new Set([
     'X-Forwarded-For', 'X-Real-IP', 'X-Forwarded-Proto',
     'X-Forwarded-Host', 'Upgrade', 'Connection'
@@ -856,7 +856,7 @@ function parseProxyPass(url) {
     };
 }
 
-function buildZoraxyDomain(hostPort, path) {
+function buildConnectorDomain(hostPort, path) {
     if (path && path !== '/') return hostPort + path;
     return hostPort;
 }
@@ -955,8 +955,8 @@ function handleServerDirective(item, config, unmappable) {
             unmappable.push({
                 sev: 'info',
                 item: `${d} ${val}`,
-                reason: 'TLS/SSL configuration is managed globally in Zoraxy, not per-endpoint.',
-                action: 'Configure certificates in Zoraxy\'s SSL/TLS management section.'
+                reason: 'TLS/SSL configuration is managed globally in Connector, not per-endpoint.',
+                action: 'Configure certificates in Connector\'s SSL/TLS management section.'
             });
             break;
 
@@ -965,8 +965,8 @@ function handleServerDirective(item, config, unmappable) {
             unmappable.push({
                 sev: 'info',
                 item: `${d} ${val}`,
-                reason: 'Logging configuration is managed globally in Zoraxy.',
-                action: 'Use Zoraxy\'s built-in log management.'
+                reason: 'Logging configuration is managed globally in Connector.',
+                action: 'Use Connector\'s built-in log management.'
             });
             break;
 
@@ -977,7 +977,7 @@ function handleServerDirective(item, config, unmappable) {
             unmappable.push({
                 sev: 'warning',
                 item: `${d} ${val}`,
-                reason: 'Gzip compression configuration is not available in Zoraxy.',
+                reason: 'Gzip compression configuration is not available in Connector.',
                 action: 'Enable compression at the backend server or CDN level.'
             });
             break;
@@ -986,7 +986,7 @@ function handleServerDirective(item, config, unmappable) {
             unmappable.push({
                 sev: 'warning',
                 item: `${d} ${val}`,
-                reason: 'Zoraxy use timeout instead of max body size, and does not have a direct equivalent to this directive.',
+                reason: 'Connector use timeout instead of max body size, and does not have a direct equivalent to this directive.',
                 action: 'Configure request size limits at the backend application level.'
             });
             break;
@@ -1062,7 +1062,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
         unmappable.push({
             sev: 'error',
             item: locLabel,
-            reason: `Regex location matching (${modifier}) is not supported in Zoraxy. Zoraxy uses prefix/exact path matching only.`,
+            reason: `Regex location matching (${modifier}) is not supported in Connector. Connector uses prefix/exact path matching only.`,
             action: 'Rewrite as a prefix-based VirtualDirectory, or add individual entries for each path that would match the regex.'
         });
         return;
@@ -1073,7 +1073,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
         unmappable.push({
             sev: 'error',
             item: locLabel,
-            reason: 'Named locations (@name) are an nginx-internal routing feature with no equivalent in Zoraxy.',
+            reason: 'Named locations (@name) are an nginx-internal routing feature with no equivalent in Connector.',
             action: 'Refactor your nginx config to avoid named locations, or handle the logic at the backend.'
         });
         return;
@@ -1097,7 +1097,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                     unmappable.push({
                         sev: 'error',
                         item: `if block inside ${locLabel}`,
-                        reason: 'nginx "if" conditionals inside location blocks are not supported in Zoraxy.',
+                        reason: 'nginx "if" conditionals inside location blocks are not supported in Connector.',
                         action: 'Handle conditional logic at the backend application level.'
                     });
                 } else {
@@ -1148,15 +1148,15 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                     unmappable.push({
                         sev: 'info',
                         item: `proxy_http_version 1.1 (in ${locLabel})`,
-                        reason: 'Mapped to ForceHTTP11: true in the Zoraxy config.',
+                        reason: 'Mapped to ForceHTTP11: true in the Connector config.',
                         action: 'ForceHTTP11 applies endpoint-wide, not per-location.'
                     });
                 } else {
                     unmappable.push({
                         sev: 'warning',
                         item: `proxy_http_version ${val} (in ${locLabel})`,
-                        reason: 'Only HTTP/1.1 is configurable in Zoraxy upstream (ForceHTTP11). HTTP/2 and HTTP/3 upstream are not manually selectable. Note: HTTP/3 (QUIC) is now supported as an inbound listener (see Global Settings).',
-                        action: 'Zoraxy defaults to HTTP/1.1 for upstream connections.'
+                        reason: 'Only HTTP/1.1 is configurable in Connector upstream (ForceHTTP11). HTTP/2 and HTTP/3 upstream are not manually selectable. Note: HTTP/3 (QUIC) is now supported as an inbound listener (see Global Settings).',
+                        action: 'Connector defaults to HTTP/1.1 for upstream connections.'
                     });
                 }
                 break;
@@ -1170,7 +1170,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                         unmappable.push({
                             sev: 'info',
                             item: `proxy_set_header Host ${hVal} (in ${locLabel})`,
-                            reason: 'Zoraxy passes the original Host header by default. This directive reflects the default behavior.',
+                            reason: 'Connector passes the original Host header by default. This directive reflects the default behavior.',
                             action: 'No action needed.'
                         });
                     } else {
@@ -1178,7 +1178,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                         unmappable.push({
                             sev: 'info',
                             item: `proxy_set_header Host ${hVal} (in ${locLabel})`,
-                            reason: `Mapped to RequestHostOverwrite: "${hVal}". This is endpoint-wide in Zoraxy.`,
+                            reason: `Mapped to RequestHostOverwrite: "${hVal}". This is endpoint-wide in Connector.`,
                             action: 'Verify the host value is correct. Note: this applies to all paths in the endpoint, not just this location.'
                         });
                     }
@@ -1186,7 +1186,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                     unmappable.push({
                         sev: 'info',
                         item: `proxy_set_header ${hName} ${hVal} (in ${locLabel})`,
-                        reason: `Zoraxy automatically manages the ${hName} header. This directive is redundant.`,
+                        reason: `Connector automatically manages the ${hName} header. This directive is redundant.`,
                         action: 'No action needed.'
                     });
                 } else {
@@ -1204,8 +1204,8 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'info',
                     item: `add_header ${hName} ${hVal} (in ${locLabel})`,
-                    reason: `Mapped as a downstream (response) header in UserDefinedHeaders (Direction: 1). This is endpoint-wide in Zoraxy, not per-location.`,
-                    action: `Zoraxy will inject "${hName}: ${hVal}" into all responses from this endpoint. If the backend already sets this header, both may appear.`
+                    reason: `Mapped as a downstream (response) header in UserDefinedHeaders (Direction: 1). This is endpoint-wide in Connector, not per-location.`,
+                    action: `Connector will inject "${hName}: ${hVal}" into all responses from this endpoint. If the backend already sets this header, both may appear.`
                 });
                 break;
             }
@@ -1214,7 +1214,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'warning',
                     item: `default_type ${val} (in ${locLabel})`,
-                    reason: 'Response Content-Type fallback (default_type) is not supported in Zoraxy. The backend controls the content type.',
+                    reason: 'Response Content-Type fallback (default_type) is not supported in Connector. The backend controls the content type.',
                     action: 'Configure the correct Content-Type at the backend, or use add_header Content-Type to always inject it.'
                 });
                 break;
@@ -1223,7 +1223,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'warning',
                     item: `proxy_buffering ${val} (in ${locLabel})`,
-                    reason: 'Proxy buffering control is not configurable in Zoraxy.',
+                    reason: 'Proxy buffering control is not configurable in Connector.',
                     action: 'If disabling buffering is required (e.g. for SSE or streaming), handle it at the backend level.'
                 });
                 break;
@@ -1233,8 +1233,8 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'warning',
                     item: `${d} ${val} (in ${locLabel})`,
-                    reason: `${d} is not configurable in Zoraxy. Only proxy_read_timeout maps to RespTimeout.`,
-                    action: 'Zoraxy uses system defaults for connection and send timeouts.'
+                    reason: `${d} is not configurable in Connector. Only proxy_read_timeout maps to RespTimeout.`,
+                    action: 'Connector uses system defaults for connection and send timeouts.'
                 });
                 break;
 
@@ -1242,7 +1242,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'error',
                     item: `rewrite ${val} (in ${locLabel})`,
-                    reason: 'URL rewriting is not supported in Zoraxy\'s reverse proxy configuration.',
+                    reason: 'URL rewriting is not supported in Connector\'s reverse proxy configuration.',
                     action: 'Handle URL rewriting at the backend application, or restructure routes so no rewriting is needed.'
                 });
                 break;
@@ -1251,8 +1251,8 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'error',
                     item: `try_files ${val} (in ${locLabel})`,
-                    reason: 'try_files is a static file-serving directive and is not applicable to Zoraxy\'s reverse proxy mode.',
-                    action: 'Zoraxy proxies all requests to the configured backend. Implement file-serving fallback at the backend.'
+                    reason: 'try_files is a static file-serving directive and is not applicable to Connector\'s reverse proxy mode.',
+                    action: 'Connector proxies all requests to the configured backend. Implement file-serving fallback at the backend.'
                 });
                 break;
 
@@ -1261,8 +1261,8 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'warning',
                     item: `${d} ${val} (in ${locLabel})`,
-                    reason: 'nginx Basic Auth cannot be directly mapped. Zoraxy has its own authentication system.',
-                    action: 'Use Zoraxy\'s built-in Basic Auth feature in the proxy rule settings (AuthenticationProvider).'
+                    reason: 'nginx Basic Auth cannot be directly mapped. Connector has its own authentication system.',
+                    action: 'Use Connector\'s built-in Basic Auth feature in the proxy rule settings (AuthenticationProvider).'
                 });
                 break;
 
@@ -1283,7 +1283,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'info',
                     item: `proxy_pass_header ${val} (in ${locLabel})`,
-                    reason: 'Zoraxy passes upstream headers by default. This directive is generally not needed.',
+                    reason: 'Connector passes upstream headers by default. This directive is generally not needed.',
                     action: 'No action needed unless you are trying to pass a hop-by-hop header. Use DisableHopByHopHeaderRemoval if required.'
                 });
                 break;
@@ -1296,7 +1296,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'warning',
                     item: `${d} ${val} (in ${locLabel})`,
-                    reason: 'Proxy caching directives are not supported in Zoraxy.',
+                    reason: 'Proxy caching directives are not supported in Connector.',
                     action: 'Consider caching at the backend, a CDN, or a dedicated caching layer.'
                 });
                 break;
@@ -1306,7 +1306,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'warning',
                     item: `${d} ${val} (in ${locLabel})`,
-                    reason: 'Upstream failover configuration is handled differently in Zoraxy (via InactiveOrigins and load balancing).',
+                    reason: 'Upstream failover configuration is handled differently in Connector (via InactiveOrigins and load balancing).',
                     action: 'Add fallback origins to InactiveOrigins and enable UseActiveLoadBalance if needed.'
                 });
                 break;
@@ -1316,7 +1316,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'warning',
                     item: `${d} ${val} (in ${locLabel})`,
-                    reason: `Cache control directive "${d}" is not supported at the Zoraxy proxy level.`,
+                    reason: `Cache control directive "${d}" is not supported at the Connector proxy level.`,
                     action: 'Set cache headers at the backend application or use add_header to inject Cache-Control headers.'
                 });
                 break;
@@ -1325,7 +1325,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'warning',
                     item: `error_page ${val} (in ${locLabel})`,
-                    reason: 'Custom error pages are not configurable per-endpoint in Zoraxy.',
+                    reason: 'Custom error pages are not configurable per-endpoint in Connector.',
                     action: 'Configure error pages at the backend application level.'
                 });
                 break;
@@ -1336,8 +1336,8 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'warning',
                     item: `${d} ${val} (in ${locLabel})`,
-                    reason: 'nginx rate limiting directives are not directly mappable. Zoraxy has its own rate limiting system.',
-                    action: 'Enable rate limiting in Zoraxy via RequireRateLimit and RateLimit settings.'
+                    reason: 'nginx rate limiting directives are not directly mappable. Connector has its own rate limiting system.',
+                    action: 'Enable rate limiting in Connector via RequireRateLimit and RateLimit settings.'
                 });
                 break;
 
@@ -1347,8 +1347,8 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'info',
                     item: `${d} ${val} (in ${locLabel})`,
-                    reason: 'Logging configuration is managed globally in Zoraxy.',
-                    action: 'Use Zoraxy\'s built-in log management interface.'
+                    reason: 'Logging configuration is managed globally in Connector.',
+                    action: 'Use Connector\'s built-in log management interface.'
                 });
                 break;
 
@@ -1357,7 +1357,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 unmappable.push({
                     sev: 'error',
                     item: `if (in ${locLabel})`,
-                    reason: 'Nginx "if" conditionals are not supported in Zoraxy.',
+                    reason: 'Nginx "if" conditionals are not supported in Connector.',
                     action: 'Handle conditional logic at the backend application level.'
                 });
                 break;
@@ -1368,7 +1368,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                         sev: 'warning',
                         item: `${d} ${val} (in ${locLabel})`,
                         reason: `Unknown or unsupported directive "${d}".`,
-                        action: 'Review this directive manually and check Zoraxy documentation for equivalents.'
+                        action: 'Review this directive manually and check Connector documentation for equivalents.'
                     });
                 }
         }
@@ -1384,22 +1384,22 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
             unmappable.push({
                 sev: 'warning',
                 item: `${locLabel} { return ${returnCode} ${returnArg}; }`,
-                reason: `HTTP redirect (${returnCode} → ${returnArg}) inside a location block is not mappable as a VirtualDirectory. Zoraxy has a separate Redirect Rules feature.`,
-                action: `Create a redirect rule in Zoraxy's "Redirect Rules" section: match path "${path}" and redirect to "${returnArg}" with status ${returnCode}.`
+                reason: `HTTP redirect (${returnCode} → ${returnArg}) inside a location block is not mappable as a VirtualDirectory. Connector has a separate Redirect Rules feature.`,
+                action: `Create a redirect rule in Connector's "Redirect Rules" section: match path "${path}" and redirect to "${returnArg}" with status ${returnCode}.`
             });
         } else if (code === 404 && path === '/') {
             unmappable.push({
                 sev: 'warning',
                 item: `${locLabel} { return 404; }`,
-                reason: 'A catch-all "return 404" means unmatched paths return 404. Zoraxy does not have a direct equivalent — requests with no matching VirtualDirectory will be routed to the root backend.',
-                action: 'Leave ActiveOrigins empty (no root backend) so Zoraxy naturally returns an error for unmatched paths, or set DefaultSiteOption to control the fallback behavior.'
+                reason: 'A catch-all "return 404" means unmatched paths return 404. Connector does not have a direct equivalent — requests with no matching VirtualDirectory will be routed to the root backend.',
+                action: 'Leave ActiveOrigins empty (no root backend) so Connector naturally returns an error for unmatched paths, or set DefaultSiteOption to control the fallback behavior.'
             });
         } else {
             unmappable.push({
                 sev: 'error',
                 item: `${locLabel} { return ${returnCode}${returnArg ? ' ' + returnArg : ''}; }`,
-                reason: `"return ${returnCode}" is not directly supported in Zoraxy proxy configuration.`,
-                action: 'Handle this response at the backend application level, or use Zoraxy\'s redirect/rewrite rules where applicable.'
+                reason: `"return ${returnCode}" is not directly supported in Connector proxy configuration.`,
+                action: 'Handle this response at the backend application level, or use Connector\'s redirect/rewrite rules where applicable.'
             });
         }
         return; // No proxy entry to create
@@ -1412,7 +1412,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
                 sev: 'warning',
                 item: locLabel,
                 reason: 'No proxy_pass directive found and no supported fallback action. This location block could not be mapped.',
-                action: 'Review what this location block is doing and configure an equivalent backend in Zoraxy.'
+                action: 'Review what this location block is doing and configure an equivalent backend in Connector.'
             });
         }
         return;
@@ -1435,16 +1435,16 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
 
     // Decide: ActiveOrigins (root backend) vs VirtualDirectory (path-specific routing)
     //
-    // Zoraxy model:
+    // Connector model:
     //   ActiveOrigins  = the backends for the root of this virtual host (location / only)
-    //   VirtualDirectory = path-specific sub-routes; Zoraxy strips the matching prefix
+    //   VirtualDirectory = path-specific sub-routes; Connector strips the matching prefix
     //                      before forwarding to the upstream domain.
     //
     // Rules:
-    //   - location /              → ActiveOrigins (host:port only; Zoraxy preserves full URI)
+    //   - location /              → ActiveOrigins (host:port only; Connector preserves full URI)
     //   - any non-root location   → VirtualDirectory always
     //       - same path or no explicit path (pass-through):
-    //           upstream = host:port + location_path  so Zoraxy restores the full URI
+    //           upstream = host:port + location_path  so Connector restores the full URI
     //           e.g. location /api/ → proxy_pass .../api/  ⟹  Domain "host:3000/api/"
     //       - different path (rewriting):
     //           upstream = host:port + proxy_pass_path
@@ -1468,10 +1468,10 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
         // Non-root location → VirtualDirectory
         // For pass-through cases (same path or no explicit path in proxy_pass), use the
         // location path as the upstream path so the full URI is reconstructed after
-        // Zoraxy strips the matching prefix.
+        // Connector strips the matching prefix.
         const isPassThrough  = isSamePath || !pp.hasExplicitPath;
         const upstreamPath   = isPassThrough ? path : pp.path;
-        const vdirDomain     = buildZoraxyDomain(pp.hostPort, upstreamPath);
+        const vdirDomain     = buildConnectorDomain(pp.hostPort, upstreamPath);
 
         let matchingPath = path;
         // Ensure trailing slash for directory-style prefix matches
@@ -1496,7 +1496,7 @@ function convertLocation(loc, config, unmappable, globalSkipCert) {
             unmappable.push({
                 sev:    'warning',
                 item:   `proxy_read_timeout (in ${locLabel})`,
-                reason: `proxy_read_timeout ${respTimeout / 1000}s cannot be set per-path in Zoraxy. VirtualDirectory entries do not carry a timeout field.`,
+                reason: `proxy_read_timeout ${respTimeout / 1000}s cannot be set per-path in Connector. VirtualDirectory entries do not carry a timeout field.`,
                 action: 'Set the timeout globally on the root ActiveOrigins entry, or configure it at the backend.'
             });
         }
@@ -1563,7 +1563,7 @@ function convertServer(serverNode, defaultDomain, proxyTypeOverride, globalSkipC
 /* =============================================================
    MAIN ENTRY POINT
    ============================================================= */
-function nginxToZoraxy(input, defaultDomain, proxyTypeOverride, globalSkipCert, disableChunkedEncoding) {
+function nginxToConnector(input, defaultDomain, proxyTypeOverride, globalSkipCert, disableChunkedEncoding) {
     const tokens = tokenize(input);
     const ast    = parse(tokens);
 
@@ -1691,7 +1691,7 @@ function renderOutput(results, warnings) {
         const outputId = `configOutput_${idx}`;
         const filename = (r.domain && r.domain !== 'unknown.domain')
             ? r.domain.replace(/\*/g, '_') + '.config'
-            : 'zoraxy.config';
+            : 'connector.config';
 
         html += `
         <div class="multi-config-tab">
@@ -1791,7 +1791,7 @@ function convert() {
 
     let output;
     try {
-        output = nginxToZoraxy(input, defaultDomain, proxyTypeOverride, globalSkipCert, disableChunkedEncoding);
+        output = nginxToConnector(input, defaultDomain, proxyTypeOverride, globalSkipCert, disableChunkedEncoding);
     } catch (e) {
         document.getElementById('outputArea').innerHTML = `
             <div class="ui negative message">

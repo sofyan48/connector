@@ -1,5 +1,5 @@
-# Zoraxy Plugin APIs
-This API documentation is auto-generated from the Zoraxy plugin source code.
+# Connector Plugin APIs
+This API documentation is auto-generated from the Connector plugin source code.
 
 
 <pre><code class='language-go'>
@@ -26,14 +26,14 @@ type ConfigureSpec struct {
 }
     ConfigureSpec Payload
 
-    Zoraxy will start your plugin with -configure flag, the plugin shell read
+    Connector will start your plugin with -configure flag, the plugin shell read
     this payload as JSON and configure itself by the supplied values like
     starting a web server at given port that listens to 127.0.0.1:port
 
 func RecvConfigureSpec() (*ConfigureSpec, error)
     RecvExecuteConfigureSpec Function
 
-    This function will read the configure spec from Zoraxy and return the
+    This function will read the configure spec from Connector and return the
     ConfigureSpec object
 
     Place this function after ServeIntroSpect function in your plugin main
@@ -48,9 +48,9 @@ func ServeAndRecvSpec(pluginSpect *IntroSpect) (*ConfigureSpec, error)
 type ControlStatusCode int
 
 const (
-	ControlStatusCode_CAPTURED  ControlStatusCode = 280 //Traffic captured by plugin, ask Zoraxy not to process the traffic
-	ControlStatusCode_UNHANDLED ControlStatusCode = 284 //Traffic not handled by plugin, ask Zoraxy to process the traffic
-	ControlStatusCode_ERROR     ControlStatusCode = 580 //Error occurred while processing the traffic, ask Zoraxy to process the traffic and log the error
+	ControlStatusCode_CAPTURED  ControlStatusCode = 280 //Traffic captured by plugin, ask Connector not to process the traffic
+	ControlStatusCode_UNHANDLED ControlStatusCode = 284 //Traffic not handled by plugin, ask Connector to process the traffic
+	ControlStatusCode_ERROR     ControlStatusCode = 580 //Error occurred while processing the traffic, ask Connector to process the traffic and log the error
 )
 type DynamicSniffForwardRequest struct {
 	Method     string              `json:"method"`
@@ -107,7 +107,7 @@ type IntroSpect struct {
 	//		Once plugin is enabled these rules always applies to the enabled HTTP Proxy rule
 	//		This is faster than dynamic capture, but less flexible
 
-	StaticCapturePaths   []StaticCaptureRule `json:"static_capture_paths"`   //Static capture paths of your plugin, see Zoraxy documentation for more details
+	StaticCapturePaths   []StaticCaptureRule `json:"static_capture_paths"`   //Static capture paths of your plugin, see Connector documentation for more details
 	StaticCaptureIngress string              `json:"static_capture_ingress"` //Static capture ingress path of your plugin (e.g. /s_handler)
 
 	//		Dynamic Capture Settings
@@ -121,11 +121,11 @@ type IntroSpect struct {
 	DynamicCaptureIngress string `json:"dynamic_capture_ingress"` //Dynamic capture ingress path of your plugin (e.g. /d_handler)
 
 	//  UI Path for your plugin
-	UIPath string `json:"ui_path"` //UI path of your plugin (e.g. /ui), will proxy the whole subpath tree to Zoraxy Web UI as plugin UI
+	UIPath string `json:"ui_path"` //UI path of your plugin (e.g. /ui), will proxy the whole subpath tree to Connector Web UI as plugin UI
 
 	//  Subscriptions Settings
 	SubscriptionPath    string            `json:"subscription_path"`    //Subscription event path of your plugin (e.g. /notifyme), a POST request with SubscriptionEvent as body will be sent to this path when the event is triggered
-	SubscriptionsEvents map[string]string `json:"subscriptions_events"` //Subscriptions events of your plugin, see Zoraxy documentation for more details
+	SubscriptionsEvents map[string]string `json:"subscriptions_events"` //Subscriptions events of your plugin, see Connector documentation for more details
 }
     IntroSpect Payload
 
@@ -196,7 +196,7 @@ func (p *PluginUiDebugRouter) Handler() http.Handler
 func (p *PluginUiDebugRouter) RegisterTerminateHandler(termFunc func(), mux *http.ServeMux)
     RegisterTerminateHandler registers the terminate handler for the
     PluginUiRouter The terminate handler will be called when the plugin is
-    terminated from Zoraxy plugin manager if mux is nil, the handler will be
+    terminated from Connector plugin manager if mux is nil, the handler will be
     registered to http.DefaultServeMux
 
 type PluginUiRouter struct {
@@ -227,13 +227,13 @@ func (p *PluginUiRouter) Handler() http.Handler
 func (p *PluginUiRouter) RegisterTerminateHandler(termFunc func(), mux *http.ServeMux)
     RegisterTerminateHandler registers the terminate handler for the
     PluginUiRouter The terminate handler will be called when the plugin is
-    terminated from Zoraxy plugin manager if mux is nil, the handler will be
+    terminated from Connector plugin manager if mux is nil, the handler will be
     registered to http.DefaultServeMux
 
 type RuntimeConstantValue struct {
 	ZoraxyVersion    string `json:"zoraxy_version"`
 	ZoraxyUUID       string `json:"zoraxy_uuid"`
-	DevelopmentBuild bool   `json:"development_build"` //Whether the Zoraxy is a development build or not
+	DevelopmentBuild bool   `json:"development_build"` //Whether the Connector is a development build or not
 }
 
 type SniffHandler func(*DynamicSniffForwardRequest) SniffResult

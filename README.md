@@ -207,6 +207,8 @@ The ztnc plugin is maintained in a separate repository; see [ztnc](https://githu
 
 ## Alerts
 
+The [webhook guide](docs/alerts.html) in `docs/` has example receivers for Node.js and Python, and explains the delivery.
+
 Connector can send messages to webhooks and Telegram chats when
 
 - an upstream is down (not reachable or status 5xx) and when it is back online. This uses the uptime monitor, so hosts that have it turned off are not checked. That includes the hosts of the Domain API
@@ -238,7 +240,9 @@ Alerts cannot be sent while Connector or its server is down. Use a monitor on an
 
 ## Domain API
 
-For multi-tenant applications. There are two kinds of tenant domains:
+For multi-tenant applications. The [integration guide](docs/api.html) in `docs/` has example clients for Node.js and Python, all fields and all error codes.
+
+There are two kinds of tenant domains:
 
 - **Subdomains of your own domain**, e.g. `tenant.app.example.com`: no API needed. Create one proxy host `*.app.example.com` and a wildcard certificate with the DNS challenge. Your application finds the tenant by the `Host` header.
 - **Domains of the tenants**, e.g. `customer.com`: your application adds them with the Domain API. Each domain gets its own proxy host, and a certificate that is renewed automatically.
@@ -313,7 +317,7 @@ Only `target` is required. `status_code` is 307 (default) or 301. With `keep_pat
 
 ## MCP for AI Clients
 
-Connector can act as an MCP server, so an AI client such as a custom connector of Claude can read the state of your node. It is off by default and cannot change anything.
+Connector can act as an MCP server, so an AI client such as a custom connector of Claude can read the state of your node. It is off by default and cannot change anything. The [MCP guide](docs/mcp.html) in `docs/` describes the setup, all parameters and the errors.
 
 | Tool | Returns |
 | --- | --- |
