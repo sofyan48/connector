@@ -90,7 +90,8 @@ func TestGetCertFollowsFiles(t *testing.T) {
 	writeFile(t, public, oldCert)
 	writeFile(t, secret, oldKey)
 	expectCert(t, m, "example.com", oldCert)
-	if servedCert(t, m, "example.com") != servedCert(t, m, "example.com") {
+	first, second := servedCert(t, m, "example.com"), servedCert(t, m, "example.com")
+	if first != second {
 		t.Error("the unchanged certificate was loaded again")
 	}
 
