@@ -10,6 +10,11 @@ package domainapi
 	GET    /api/v1/domains/{domain}
 	PUT    /api/v1/domains/{domain}   optional body: {"upstream": "http://10.0.0.5:3000"}
 	DELETE /api/v1/domains/{domain}
+
+	GET    /api/v1/redirects
+	GET    /api/v1/redirects/{domain}
+	PUT    /api/v1/redirects/{domain} body: {"target": "https://www.example.com"}
+	DELETE /api/v1/redirects/{domain}
 */
 
 import (
@@ -57,13 +62,16 @@ func (m *Manager) newHandler() http.Handler {
 			m.sendDomainError(w, err)
 			return
 		}
-		m.logChange(r, "removed")
+		m.logChange(r, "removed", "domain")
 		w.WriteHeader(http.StatusNoContent)
 	})
+	m.registerRedirects(mux)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == domainsPath || strings.HasPrefix(r.URL.Path, domainsPath+"/") {
-			sendError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
-			return
+		for _, path := range []string{domainsPath, redirectsPath} {
+			if r.URL.Path == path || strings.HasPrefix(r.URL.Path, path+"/") {
+				sendError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+				return
+			}
 		}
 		sendError(w, http.StatusNotFound, "not_found", "unknown path")
 	})
@@ -120,16 +128,16 @@ func (m *Manager) handlePut(w http.ResponseWriter, r *http.Request) {
 	status := http.StatusOK
 	if created {
 		status = http.StatusCreated
-		m.logChange(r, "created")
+		m.logChange(r, "created", "domain")
 	} else if request.Upstream != "" {
-		m.logChange(r, "updated")
+		m.logChange(r, "updated", "domain")
 	}
 	sendJSON(w, status, domain)
 }
 
-func (m *Manager) logChange(r *http.Request, action string) {
+func (m *Manager) logChange(r *http.Request, action string, object string) {
 	token, _ := r.Context().Value(tokenKey{}).(apitoken.Token)
-	m.log(fmt.Sprintf("Token %q (%s) %s the domain %q", token.Name, token.ID, action, r.PathValue("domain")), nil)
+	m.log(fmt.Sprintf("Token %q (%s) %s the %s %q", token.Name, token.ID, action, object, r.PathValue("domain")), nil)
 }
 
 func (m *Manager) sendDomainError(w http.ResponseWriter, err error) {
@@ -137,11 +145,11 @@ func (m *Manager) sendDomainError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.As(err, &input):
 		sendError(w, http.StatusBadRequest, "invalid_request", err.Error())
-	case errors.Is(err, ErrNotFound):
+	case errors.Is(err, ErrNotFound), errors.Is(err, errRedirectNotFound):
 		sendError(w, http.StatusNotFound, "not_found", err.Error())
 	case errors.Is(err, ErrConflict):
 		sendError(w, http.StatusConflict, "conflict", err.Error())
-	case errors.Is(err, errLimit):
+	case errors.Is(err, errLimit), errors.Is(err, errRedirectLimit):
 		sendError(w, http.StatusForbidden, "limit_reached", err.Error())
 	default:
 		m.log("Request failed", err)

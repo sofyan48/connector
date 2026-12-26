@@ -31,6 +31,7 @@ type RedirectRule struct {
 	StatusCode        int    //Status Code for redirection
 	RequireExactMatch bool   //Require exact URL match instead of prefix matching
 	DeviceType        string //Device type filter: "all", "desktop", or "mobile"
+	Owner             string `json:",omitempty"` //Set if a program manages this rule. Its RedirectURL is never a regular expression
 
 	parent *RuleTable
 }
@@ -143,6 +144,25 @@ func (t *RuleTable) EditRedirectRule(oldRedirectURL string, newRedirectURL strin
 	return nil
 }
 
+// SetRule adds a rule or replaces the one with the same RedirectURL
+func (t *RuleTable) SetRule(rule RedirectRule) error {
+	rule.parent = t
+	if err := rule.SaveChangeToFile(); err != nil {
+		return err
+	}
+	t.rules.Store(rule.RedirectURL, &rule)
+	return nil
+}
+
+// GetRule returns a copy of the rule with exactly this RedirectURL
+func (t *RuleTable) GetRule(redirectURL string) (RedirectRule, bool) {
+	value, ok := t.rules.Load(redirectURL)
+	if !ok {
+		return RedirectRule{}, false
+	}
+	return *value.(*RedirectRule), true
+}
+
 func (t *RuleTable) DeleteRedirectRule(redirectURL string) error {
 	// Convert the redirectURL to a valid filename by replacing "/" with "-" and "." with "_"
 	filename := utils.ReplaceSpecialCharacters(redirectURL) + ".json"
@@ -152,7 +172,8 @@ func (t *RuleTable) DeleteRedirectRule(redirectURL string) error {
 
 	// Check if the file exists
 	if _, err := os.Stat(filepath); os.IsNotExist(err) {
-		return nil // File doesn't exist, nothing to delete
+		t.rules.Delete(redirectURL)
+		return nil // File doesn't exist, only the runtime rule has to go
 	}
 
 	// Delete the file
@@ -210,6 +231,14 @@ func (t *RuleTable) MatchRedirectRule(requestedURL string) *RedirectRule {
 
 		// Skip disabled rules
 		if !rule.Enabled {
+			return true
+		}
+
+		if t.AllowRegex && rule.Owner != "" {
+			//Not a regular expression, and all rules of the administrator go first
+			if targetRedirectionRule == nil && strings.HasPrefix(strings.ToLower(requestedURL), strings.ToLower(keyStr)) {
+				targetRedirectionRule = rule
+			}
 			return true
 		}
 

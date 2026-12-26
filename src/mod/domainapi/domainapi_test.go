@@ -23,6 +23,7 @@ import (
 type fakeBackend struct {
 	mutex       sync.Mutex //For the maps
 	hosts       map[string]string
+	redirects   map[string]Redirect
 	conflicts   map[string]bool
 	certs       map[string]Certificate
 	files       map[string]bool
@@ -93,6 +94,33 @@ func (b *fakeBackend) RemoveCertificate(domain string) error {
 	return nil
 }
 
+func (b *fakeBackend) Redirects() []Redirect {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	list := []Redirect{}
+	for _, redirect := range b.redirects {
+		list = append(list, redirect)
+	}
+	return list
+}
+
+func (b *fakeBackend) SetRedirect(redirect Redirect) error {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	if b.conflicts[redirect.Domain] {
+		return ErrConflict
+	}
+	b.redirects[redirect.Domain] = redirect
+	return nil
+}
+
+func (b *fakeBackend) RemoveRedirect(domain string) error {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	delete(b.redirects, domain)
+	return nil
+}
+
 func (b *fakeBackend) Problem() error { return b.problem }
 
 type apiTest struct {
@@ -116,7 +144,7 @@ func newAPITest(t *testing.T) *apiTest {
 		t.Fatal(err)
 	}
 	test := &apiTest{T: t, now: time.Now(), dns: map[string]string{"edge.example.net": "192.0.2.1 2001:db8::1"}}
-	test.backend = &fakeBackend{hosts: map[string]string{}, conflicts: map[string]bool{}, certs: map[string]Certificate{}, files: map[string]bool{}, now: &test.now}
+	test.backend = &fakeBackend{hosts: map[string]string{}, redirects: map[string]Redirect{}, conflicts: map[string]bool{}, certs: map[string]Certificate{}, files: map[string]bool{}, now: &test.now}
 	test.reopen = func() {
 		test.m = New(Options{Database: db, Logger: log, Backend: test.backend})
 		test.m.now = func() time.Time { return test.now }
@@ -132,7 +160,7 @@ func newAPITest(t *testing.T) *apiTest {
 		}
 	}
 	test.reopen()
-	if err := test.m.SetSettings(Settings{true, []string{"10.0.0.5:3000", "https://10.0.0.6"}, []string{"edge.example.net"}}); err != nil {
+	if err := test.m.SetSettings(Settings{true, []string{"10.0.0.5:3000", "https://10.0.0.6"}, []string{"edge.example.net"}, true}); err != nil {
 		t.Fatal(err)
 	}
 	if test.token, err = test.m.CreateToken("app", 0); err != nil {

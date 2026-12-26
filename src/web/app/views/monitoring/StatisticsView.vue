@@ -164,7 +164,7 @@ const tabs = ['Overview', 'Clients', 'Visitors', 'Upstreams']
 
     <Tabs default-value="Overview">
       <TabsList><TabsTrigger v-for="tab in tabs" :key="tab" :value="tab">{{ tab }}</TabsTrigger></TabsList>
-      <TabsContent value="Overview" class="grid items-start gap-4 *:min-w-0 md:grid-cols-2 xl:grid-cols-3">
+      <TabsContent value="Overview" class="grid gap-4 *:min-w-0 md:grid-cols-2 xl:grid-cols-3">
         <RankedCard title="Hosts" description="Proxy rules" :list="data.Applications" :label="ruleName" />
         <RankedCard title="Domains" :list="data.Domains" />
         <RankedCard title="Endpoints" :list="data.Endpoints" :label="decodePath" custom @all="openEndpoints" />
@@ -178,13 +178,13 @@ const tabs = ['Overview', 'Clients', 'Visitors', 'Upstreams']
         </SectionCard>
         <RankedCard title="File types" :list="data.FileTypes" />
       </TabsContent>
-      <TabsContent value="Clients" class="grid items-start gap-4 *:min-w-0 md:grid-cols-2">
+      <TabsContent value="Clients" class="grid gap-4 *:min-w-0 md:grid-cols-2">
         <RankedCard title="Devices" :list="clients.devices" />
         <RankedCard title="Browsers" :list="clients.browsers" />
         <RankedCard title="Operating systems" :list="clients.systems" />
         <RankedCard title="System versions" :list="clients.versions" />
       </TabsContent>
-      <TabsContent value="Visitors" class="grid items-start gap-4 *:min-w-0 md:grid-cols-2 xl:grid-cols-3">
+      <TabsContent value="Visitors" class="grid gap-4 *:min-w-0 md:grid-cols-2 xl:grid-cols-3">
         <RankedCard title="Countries" description="Estimated by DB-IP, may not be accurate" :list="data.Countries" :label="countryLabel" />
         <RankedCard title="Client addresses" :list="data.ClientIPs" />
         <RankedCard title="Sources" description="By the Referer header" :list="sources" />
@@ -192,7 +192,7 @@ const tabs = ['Overview', 'Clients', 'Visitors', 'Upstreams']
         <RankedCard title="Visitors" description="Returning visitors were seen on 2 or more days, including the previous period" :list="visitors" />
         <RankedCard title="IP versions" description="Unique client addresses" :list="versions" />
       </TabsContent>
-      <TabsContent value="Upstreams" class="grid items-start gap-4 *:min-w-0 md:grid-cols-2">
+      <TabsContent value="Upstreams" class="grid gap-4 *:min-w-0 md:grid-cols-2">
         <RankedCard title="Upstreams" :list="data.Upstreams" :limit="10" />
         <RankedCard title="Forward types" :list="data.ForwardTypes" :limit="10" />
       </TabsContent>

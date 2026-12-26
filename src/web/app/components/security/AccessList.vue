@@ -111,7 +111,7 @@ function scope(value: string) {
     :title="whitelist ? 'Whitelist' : 'Blacklist'"
     :description="whitelist ? 'Only let in these countries and addresses. If the blacklist is enabled as well, it has priority and can narrow this down.' : 'Block these countries and addresses. To only allow a few regions, use the whitelist instead.'"
   >
-    <div class="grid items-start gap-5 @2xl:grid-cols-2">
+    <div class="grid items-start gap-5" :class="{ '@2xl:grid-cols-2': whitelist }">
       <SwitchField :model-value="enabled" :label="whitelist ? 'Enable whitelist' : 'Enable blacklist'" @update:model-value="setEnabled" />
       <SwitchField v-if="whitelist" :model-value="local" label="Always allow LAN and loopback" description="Also requests from this server to its own public IP address" @update:model-value="setLocal" />
     </div>

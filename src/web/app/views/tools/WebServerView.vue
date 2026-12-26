@@ -54,7 +54,7 @@ async function saveCredentials() {
   <PageHeader title="Static web server" description="Serves HTML, CSS and other files from a folder of this server" />
   <Notice v-if="error" kind="error">{{ error }}</Notice>
   <template v-if="data">
-    <div class="grid items-start gap-4 *:min-w-0 xl:grid-cols-2">
+    <div class="grid gap-4 *:min-w-0 xl:grid-cols-2">
       <SectionCard title="Web server">
         <template #action><Badge :variant="data.Running ? 'success' : 'secondary'">{{ data.Running ? `Running on port ${data.ListeningPort}` : 'Stopped' }}</Badge></template>
         <SwitchField :model-value="data.Running" label="Enable the static web server" @update:model-value="toggle" />

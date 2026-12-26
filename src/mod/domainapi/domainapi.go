@@ -45,7 +45,7 @@ const (
 )
 
 var (
-	ErrConflict = errors.New("domain is already used by another proxy host")
+	ErrConflict = errors.New("domain is already used by another proxy host or redirect")
 	ErrNotFound = errors.New("domain not found")
 	errLimit    = fmt.Errorf("at most %d domains are allowed", maxDomains)
 )
@@ -62,6 +62,7 @@ type Settings struct {
 	Enabled   bool
 	Upstreams []string //Allowed upstreams, e.g. http://10.0.0.5:3000. The first is the default
 	Targets   []string //Public IP addresses or hostnames of this node, the domains must resolve to them
+	Redirects bool     //Tokens may redirect domains to any address
 }
 
 // Certificate is the validity of the certificate served for a domain
@@ -91,6 +92,15 @@ type Backend interface {
 	CertificateFileExists(domain string) bool
 	ObtainCertificate(domain string) error
 	RemoveCertificate(domain string) error
+
+	//Redirects returns the redirects created by SetRedirect
+	Redirects() []Redirect
+	//SetRedirect creates or replaces a redirect. It returns ErrConflict if a host or
+	//redirect that was not created here already serves the domain
+	SetRedirect(redirect Redirect) error
+	//RemoveRedirect does nothing if the redirect does not exist or was not created by SetRedirect
+	RemoveRedirect(domain string) error
+
 	//Problem returns why certificates cannot be obtained at the moment
 	Problem() error
 }

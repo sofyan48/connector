@@ -137,9 +137,9 @@ function pick(container: string, target: string) {
 <template>
   <PageHeader title="New Proxy Rule" description="Add more proxy rules to serve more sites from their own domain or subdomain." />
 
-  <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
     <form ref="formElement" @submit.prevent="create">
-      <SectionCard title="Domain and target">
+      <SectionCard title="Domain and target" class="h-full">
         <template v-if="docker" #action>
           <Button type="button" variant="outline" size="sm" @click="pickerOpen = true">
             <ContainerIcon data-icon="inline-start" /> Pick from Docker

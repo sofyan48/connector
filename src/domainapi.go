@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -22,6 +23,7 @@ import (
 	"imuslab.com/zoraxy/mod/domainapi"
 	"imuslab.com/zoraxy/mod/dynamicproxy"
 	"imuslab.com/zoraxy/mod/dynamicproxy/loadbalance"
+	"imuslab.com/zoraxy/mod/dynamicproxy/redirection"
 	"imuslab.com/zoraxy/mod/utils"
 )
 
@@ -197,6 +199,73 @@ func (domainBackend) RemoveCertificate(domain string) error {
 	return err
 }
 
+// The slash keeps the rule of example.com from matching example.com.au
+func redirectURLOf(domain string) string { return domain + "/" }
+
+func (domainBackend) Redirects() []domainapi.Redirect {
+	redirects := []domainapi.Redirect{}
+	for _, rule := range redirectTable.GetAllRedirectRules() {
+		if rule.Owner != domainAPITag {
+			continue
+		}
+		redirects = append(redirects, domainapi.Redirect{
+			Domain:     strings.TrimSuffix(rule.RedirectURL, "/"),
+			Target:     rule.TargetURL,
+			StatusCode: rule.StatusCode,
+			KeepPath:   rule.ForwardChildpath,
+			Enabled:    rule.Enabled,
+		})
+	}
+	return redirects
+}
+
+// redirectedByOtherRule checks the rules that the administrator created, also the disabled
+// ones and those for a part of the domain
+func (domainBackend) redirectedByOtherRule(domain string) bool {
+	address := redirectURLOf(domain)
+	for _, rule := range redirectTable.GetAllRedirectRules() {
+		if rule.Owner == domainAPITag {
+			continue
+		}
+		if redirectTable.AllowRegex {
+			if match, err := regexp.MatchString(rule.RedirectURL, address); err == nil && match {
+				return true
+			}
+		}
+		source := strings.ToLower(rule.RedirectURL)
+		if strings.HasPrefix(source, address) || (source != "" && strings.HasPrefix(address, source)) {
+			return true
+		}
+	}
+	return false
+}
+
+func (b domainBackend) SetRedirect(redirect domainapi.Redirect) error {
+	existing, exists := redirectTable.GetRule(redirectURLOf(redirect.Domain))
+	if !exists || existing.Owner != domainAPITag {
+		//A host of the domain API may stay, it provides the certificate
+		if b.redirectedByOtherRule(redirect.Domain) || (b.host(redirect.Domain) == nil && b.servedByOtherHost(redirect.Domain)) {
+			return domainapi.ErrConflict
+		}
+		existing = redirection.RedirectRule{DeviceType: "all"}
+	}
+	existing.Enabled = redirect.Enabled
+	existing.RedirectURL = redirectURLOf(redirect.Domain)
+	existing.TargetURL = redirect.Target
+	existing.ForwardChildpath = redirect.KeepPath
+	existing.StatusCode = redirect.StatusCode
+	existing.Owner = domainAPITag
+	return redirectTable.SetRule(existing)
+}
+
+func (domainBackend) RemoveRedirect(domain string) error {
+	rule, exists := redirectTable.GetRule(redirectURLOf(domain))
+	if !exists || rule.Owner != domainAPITag {
+		return nil
+	}
+	return redirectTable.DeleteRedirectRule(rule.RedirectURL)
+}
+
 // Problem checks what the HTTP-01 challenge needs. Without the redirect, port 80
 // answers the certificate authority with an error for all known hosts.
 func (domainBackend) Problem() error {
@@ -233,16 +302,21 @@ func HandleGetDomainAPI(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONResponse(w, string(js))
 }
 
-// HandleSetDomainAPI changes the settings. Parameters: enabled, upstreams and targets
-// with one entry per line
+// HandleSetDomainAPI changes the settings. Parameters: enabled, redirects, upstreams
+// and targets with one entry per line
 func HandleSetDomainAPI(w http.ResponseWriter, r *http.Request) {
 	enabled, err := utils.PostBool(r, "enabled")
 	if err != nil {
 		utils.SendErrorResponse(w, "enabled not given or invalid")
 		return
 	}
+	redirects, err := utils.PostBool(r, "redirects")
+	if err != nil {
+		redirects = domainAPI.Settings().Redirects
+	}
 	err = domainAPI.SetSettings(domainapi.Settings{
 		Enabled:   enabled,
+		Redirects: redirects,
 		Upstreams: strings.Fields(r.PostFormValue("upstreams")),
 		Targets:   strings.Fields(r.PostFormValue("targets")),
 	})

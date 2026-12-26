@@ -69,7 +69,7 @@ async function resetStatistics() {
 </script>
 
 <template>
-  <div class="grid items-start gap-4 *:min-w-0 xl:grid-cols-2">
+  <div class="grid gap-4 *:min-w-0 xl:grid-cols-2 xl:*:last:odd:col-span-2">
     <SectionCard title="GeoIP database" description="Finds the country of visitors for access rules and statistics">
       <Notice v-if="geoError || geo?.lastUpdateError" kind="error">{{ geoError || `The last update failed: ${geo!.lastUpdateError}` }}</Notice>
       <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]"><template v-for="[label, value] in geoRows" :key="label"><dt class="font-medium">{{ label }}</dt><dd class="text-muted-foreground">{{ value }}</dd></template></dl>

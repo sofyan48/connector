@@ -106,50 +106,46 @@ const { data: listeners, error: listenersError } = usePolling<{ address: string,
   </Notice>
 
   <Columns>
-    <div class="flex flex-col gap-4">
-      <SectionCard title="Listening port">
-        <TextField v-model="port" type="number" min="1" max="65535" label="Port" class="max-w-40" :disabled="proxied" />
-        <SwitchField :model-value="tls.value.value" label="Use TLS (HTTPS)" description="Serve the hosts over HTTPS" :disabled="proxied" @update:model-value="setTls" />
-        <template v-if="tls.value.value">
-          <SwitchField :model-value="port80?.config" label="HTTP server on port 80" description="Also accept plain HTTP requests" :disabled="proxied" @update:model-value="setPort80" />
-          <Notice v-if="port80?.config && !port80.runtime" kind="warning">
-            Port 80 is used by another program, so the HTTP server may not work.
-          </Notice>
-          <SwitchField v-model="redirect" :disabled="proxied || !port80?.config" label="Redirect HTTP to HTTPS" description="Needs the HTTP server on port 80" />
-        </template>
-        <template #footer>
-          <ActionButton :disabled="proxied || Number(port) === savedPort" :action="savePort">Apply port</ActionButton>
-        </template>
-      </SectionCard>
+    <SectionCard title="Listening port">
+      <TextField v-model="port" type="number" min="1" max="65535" label="Port" class="max-w-40" :disabled="proxied" />
+      <SwitchField :model-value="tls.value.value" label="Use TLS (HTTPS)" description="Serve the hosts over HTTPS" :disabled="proxied" @update:model-value="setTls" />
+      <template v-if="tls.value.value">
+        <SwitchField :model-value="port80?.config" label="HTTP server on port 80" description="Also accept plain HTTP requests" :disabled="proxied" @update:model-value="setPort80" />
+        <Notice v-if="port80?.config && !port80.runtime" kind="warning">
+          Port 80 is used by another program, so the HTTP server may not work.
+        </Notice>
+        <SwitchField v-model="redirect" :disabled="proxied || !port80?.config" label="Redirect HTTP to HTTPS" description="Needs the HTTP server on port 80" />
+      </template>
+      <template #footer>
+        <ActionButton :disabled="proxied || Number(port) === savedPort" :action="savePort">Apply port</ActionButton>
+      </template>
+    </SectionCard>
 
-      <SectionCard title="Protocols" description="PROXY protocol and HTTP/3 cannot be used together. Enabling one turns off the other.">
-        <SwitchField :model-value="proxyProtocol" label="PROXY protocol" description="Accept v1 and v2 headers on the TLS listener" :disabled="proxied" @update:model-value="on => setProtocol(() => api.get('/api/proxy/proxyProtocol', { enable: !!on }))" />
-        <SwitchField :model-value="quic" label="HTTP/3 (QUIC)" description="Serve HTTP/3 over UDP on the same port" :disabled="proxied" @update:model-value="on => setProtocol(() => api.post('/api/proxy/quic', { enable: !!on }))" />
-        <SwitchField :model-value="development" label="Development mode" description="Tell browsers not to cache anything. Turn off in production." @update:model-value="on => setProtocol(() => api.get('/api/proxy/developmentMode', { enable: !!on }))" />
-      </SectionCard>
-    </div>
+    <SectionCard title="TLS">
+      <SelectField v-model="version" label="Minimum version" :options="versions" :description="versionHint" />
+      <SelectField
+        :model-value="profile"
+        label="Cipher profile"
+        :options="[{ value: 'default', label: 'Default (Go)' }, { value: 'intermediate', label: 'Intermediate (Mozilla)' }, { value: 'modern', label: 'Modern (Mozilla)' }]"
+        description="Intermediate and Modern remove old CBC ciphers that SSL scanners report. Modern requires TLS 1.3."
+        @update:model-value="setProfile"
+      />
+    </SectionCard>
 
-    <div class="flex flex-col gap-4">
-      <SectionCard title="TLS">
-        <SelectField v-model="version" label="Minimum version" :options="versions" :description="versionHint" />
-        <SelectField
-          :model-value="profile"
-          label="Cipher profile"
-          :options="[{ value: 'default', label: 'Default (Go)' }, { value: 'intermediate', label: 'Intermediate (Mozilla)' }, { value: 'modern', label: 'Modern (Mozilla)' }]"
-          description="Intermediate and Modern remove old CBC ciphers that SSL scanners report. Modern requires TLS 1.3."
-          @update:model-value="setProfile"
-        />
-      </SectionCard>
+    <SectionCard title="Protocols" description="PROXY protocol and HTTP/3 cannot be used together. Enabling one turns off the other.">
+      <SwitchField :model-value="proxyProtocol" label="PROXY protocol" description="Accept v1 and v2 headers on the TLS listener" :disabled="proxied" @update:model-value="on => setProtocol(() => api.get('/api/proxy/proxyProtocol', { enable: !!on }))" />
+      <SwitchField :model-value="quic" label="HTTP/3 (QUIC)" description="Serve HTTP/3 over UDP on the same port" :disabled="proxied" @update:model-value="on => setProtocol(() => api.post('/api/proxy/quic', { enable: !!on }))" />
+      <SwitchField :model-value="development" label="Development mode" description="Tell browsers not to cache anything. Turn off in production." @update:model-value="on => setProtocol(() => api.get('/api/proxy/developmentMode', { enable: !!on }))" />
+    </SectionCard>
 
-      <SectionCard title="Timeouts" description="In seconds, 0 disables the timeout. Saving restarts the proxy if it is running.">
-        <TextField v-model="timeouts.readHeaderTimeout" type="number" min="0" label="Read headers" description="Time a client has to send its request headers. Limits Slowloris attacks." />
-        <TextField v-model="timeouts.writeTimeout" type="number" min="0" label="Write" description="Time to send a full response. Keep 0 for large downloads and streaming." />
-        <TextField v-model="timeouts.idleTimeout" type="number" min="0" label="Idle" description="How long an unused keep-alive connection stays open" />
-        <template #footer>
-          <ActionButton :disabled="proxied" :action="saveTimeouts">Save timeouts</ActionButton>
-        </template>
-      </SectionCard>
-    </div>
+    <SectionCard title="Timeouts" description="In seconds, 0 disables the timeout. Saving restarts the proxy if it is running.">
+      <TextField v-model="timeouts.readHeaderTimeout" type="number" min="0" label="Read headers" description="Time a client has to send its request headers. Limits Slowloris attacks." />
+      <TextField v-model="timeouts.writeTimeout" type="number" min="0" label="Write" description="Time to send a full response. Keep 0 for large downloads and streaming." />
+      <TextField v-model="timeouts.idleTimeout" type="number" min="0" label="Idle" description="How long an unused keep-alive connection stays open" />
+      <template #footer>
+        <ActionButton :disabled="proxied" :action="saveTimeouts">Save timeouts</ActionButton>
+      </template>
+    </SectionCard>
   </Columns>
 
   <SectionCard title="Secondary listening ports" description="Extra ports that hosts listen on. Set them in the General tab of a host.">

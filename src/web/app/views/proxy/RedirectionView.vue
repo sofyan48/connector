@@ -30,6 +30,8 @@ interface Rule {
   DeviceType: string
   StatusCode: number
   Enabled: boolean
+  /** Set if the Domain API manages it, until it is edited here */
+  Owner?: string
 }
 const rules = usePagedList<Rule>('/api/redirect/list')
 const { value: regex } = useSetting('/api/redirect/regex', 'enable', false)
@@ -96,6 +98,7 @@ const link = (url: string) => /^https?:/.test(url) ? url : `https://${url}`
           <TableCell class="max-w-xs break-all whitespace-normal">{{ row.TargetURL }}</TableCell>
           <TableCell>
             <div class="flex flex-wrap gap-1">
+              <Badge v-if="row.Owner" variant="secondary">Domain API</Badge>
               <Badge v-if="row.ForwardChildpath" variant="outline">Keeps path</Badge>
               <Badge v-if="row.RequireExactMatch" variant="outline">Exact match</Badge>
               <Badge v-if="row.DeviceType === 'desktop' || row.DeviceType === 'mobile'" variant="outline">{{ row.DeviceType === 'desktop' ? 'Desktop only' : 'Mobile only' }}</Badge>

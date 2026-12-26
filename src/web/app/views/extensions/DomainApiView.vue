@@ -21,16 +21,16 @@ import { api } from '@/lib/api'
 
 interface Domain { domain: string, upstream: string, status: string, error?: string, certificate_expires?: string }
 interface State {
-  Settings: { Enabled: boolean, Upstreams: string[] | null, Targets: string[] | null }
+  Settings: { Enabled: boolean, Redirects: boolean, Upstreams: string[] | null, Targets: string[] | null }
   /** Why certificates cannot be obtained */
   Problem: string
   Tokens: AccessToken[] | null
   Domains: Domain[] | null
 }
-const form = reactive({ enabled: false, upstreams: '', targets: '' })
+const form = reactive({ enabled: false, redirects: false, upstreams: '', targets: '' })
 const { data, error, loading, reload } = useResource(async () => {
   const state = await api.get<State>('/api/domainapi/get')
-  Object.assign(form, { enabled: state.Settings.Enabled, upstreams: (state.Settings.Upstreams ?? []).join('\n'), targets: (state.Settings.Targets ?? []).join('\n') })
+  Object.assign(form, { enabled: state.Settings.Enabled, redirects: state.Settings.Redirects, upstreams: (state.Settings.Upstreams ?? []).join('\n'), targets: (state.Settings.Targets ?? []).join('\n') })
   return state
 })
 async function save() {
@@ -43,6 +43,7 @@ async function remove({ domain }: Domain) {
 const statusVariants: Record<string, 'success' | 'destructive' | 'warning'> = { active: 'success', failed: 'destructive' }
 const lifetimes = [{ value: '90', label: '90 days' }, { value: '365', label: '1 year' }, { value: '0', label: 'No expiry' }]
 const url = `${location.origin}/api/v1/domains/customer.com`
+const redirectUrl = `${location.origin}/api/v1/redirects/old-customer.com`
 const example = `# Add a domain, or check it again
 curl -X PUT -H "Authorization: Bearer <token>" ${url}
 
@@ -50,7 +51,10 @@ curl -X PUT -H "Authorization: Bearer <token>" ${url}
 curl -H "Authorization: Bearer <token>" ${url}
 
 # Remove it
-curl -X DELETE -H "Authorization: Bearer <token>" ${url}`
+curl -X DELETE -H "Authorization: Bearer <token>" ${url}
+
+# Redirect a domain, if redirects are allowed. Add it as a domain too to get a certificate
+curl -X PUT -H "Authorization: Bearer <token>" -d '{"target": "https://www.example.com"}' ${redirectUrl}`
 </script>
 
 <template>
@@ -60,6 +64,7 @@ curl -X DELETE -H "Authorization: Bearer <token>" ${url}`
   <Columns>
     <SectionCard title="Settings">
       <SwitchField v-model="form.enabled" label="Enable the API" description="Domains that were already added keep working while it is off" />
+      <SwitchField v-model="form.redirects" label="Allow redirects" description="Every token can then send visitors of unused domains and of its own domains to any address. Existing redirects keep working while it is off" />
       <TextField v-model="form.upstreams" multiline rows="3" spellcheck="false" label="Allowed upstreams, one per line" placeholder="http://10.0.0.5:3000" description="The first one is used unless the application asks for another one of this list" />
       <TextField v-model="form.targets" multiline rows="3" spellcheck="false" label="DNS targets, one per line" placeholder="edge.example.com" description="Public addresses or hostnames of this server. A certificate is only requested when all addresses of a domain are among them, so domains behind a CDN stay in the state waiting_dns." />
       <template #footer><ActionButton :disabled="!data" :action="save">Save</ActionButton></template>

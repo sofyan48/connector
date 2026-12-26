@@ -59,7 +59,7 @@ const lookup = () => run(async () => {
       </template>
     </template>
   </FormCard>
-  <div class="grid items-start gap-4 *:min-w-0 lg:grid-cols-2">
+  <div class="grid gap-4 *:min-w-0 lg:grid-cols-2">
     <SectionCard title="IP range to CIDR" description="The result can cover more addresses than the range. Use smaller ranges to be exact.">
       <TextField v-model="start" label="First address" placeholder="192.168.1.10" />
       <TextField v-model="end" label="Last address" placeholder="192.168.1.90" />

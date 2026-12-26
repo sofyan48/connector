@@ -263,6 +263,31 @@ Send the header `Authorization: Bearer <token>` with every request.
 
 Errors have the form `{"error": {"code": "conflict", "message": "..."}}`. A domain that another proxy host already serves, also by a wildcard, is refused with 409.
 
+### Redirects
+
+Turn on **Allow redirects** in the settings of the Domain API first, otherwise these requests are refused with 403. It applies to all tokens.
+
+| Request | Result |
+| --- | --- |
+| `PUT /api/v1/redirects/{domain}` | Creates (201) or replaces (200) the redirect of a domain |
+| `GET /api/v1/redirects/{domain}` | One redirect |
+| `GET /api/v1/redirects` | All redirects created with the API |
+| `DELETE /api/v1/redirects/{domain}` | Removes the redirect (204) |
+
+```json
+{
+  "target": "https://www.example.com",
+  "status_code": 301,
+  "keep_path": true
+}
+```
+
+Only `target` is required. `status_code` is 307 (default) or 301. With `keep_path` (default `true`) the path and query of the request are appended to the target.
+
+- A redirect covers the whole domain, but not its subdomains. At most 1000 redirects are allowed.
+- A redirect does not obtain a certificate. For visitors that use HTTPS, also add the same name with `PUT /api/v1/domains/{domain}`. The redirect goes first, the upstream of the domain is not used. Both have to be removed separately.
+- Domains that are used by a proxy host or redirect of the administrator are refused with 409. A redirect that is edited under **Redirection** in the management interface belongs to the administrator from then on.
+
 > [!WARNING]
 > Connector does not check who owns a domain. Your application must do this before adding it, e.g. with a TXT record. Domains behind a CDN are not supported, because their addresses are not those of your node.
 

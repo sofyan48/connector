@@ -164,7 +164,7 @@ const dayLabel = (point: { Label: string }) => parseDate(point.Label).toLocaleDa
             </DataTable>
           </div>
         </SectionCard>
-        <div class="grid items-start gap-4 *:min-w-0 md:grid-cols-2">
+        <div class="grid gap-4 *:min-w-0 md:grid-cols-2">
           <RankedCard title="Methods" :list="named(summary.request_methods)" />
           <RankedCard title="IP addresses" :list="named(summary.unique_ips)" />
           <RankedCard title="Paths" :list="named(summary.top_paths)" />
