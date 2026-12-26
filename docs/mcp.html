@@ -116,7 +116,7 @@
 <p>A client on the same machine can now use <code>http://127.0.0.1:5490/mcp</code>. Skip the next step if you only need that.</p>
 <h2 id="host">2. Add a proxy host</h2>
 <ol>
-<li>Add a host for a new domain, e.g. <code>mcp.example.com</code>, with the target <code>127.0.0.1:5490</code> and without TLS to the target. The domain needs a valid certificate, and Claude only connects to port 443.</li>
+<li>When you enable the endpoint, Connector offers to create a host for it. You can also use <b>Create host</b> on the MCP page later. Enter a new domain, e.g. <code>mcp.example.com</code>. The domain needs a valid certificate, and Claude only connects to port 443.</li>
 <li>Leave SSO, basic auth and CAPTCHA off for this host. The token protects it.</li>
 <li>Recommended: give the host an access rule that only allows your clients. For Claude on the web, these are the <a href="https://platform.claude.com/docs/en/api/ip-addresses" target="_blank" rel="noopener noreferrer">outbound addresses of Anthropic</a>. All users of Claude share them, so the token is still needed.</li>
 </ol>

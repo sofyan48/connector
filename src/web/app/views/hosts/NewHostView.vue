@@ -137,7 +137,8 @@ function pick(container: string, target: string) {
 <template>
   <PageHeader title="New Proxy Rule" description="Add more proxy rules to serve more sites from their own domain or subdomain." />
 
-  <div class="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
+  <!-- Same height, until the advanced settings make the form much longer than the help -->
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]" :class="{ 'items-start': advancedOpen }">
     <form ref="formElement" @submit.prevent="create">
       <SectionCard title="Domain and target" class="h-full">
         <template v-if="docker" #action>

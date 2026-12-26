@@ -381,6 +381,27 @@ func parseUptimeAdvancedParams(r *http.Request) (string, int, int) {
 	return method, interval, maxRecords
 }
 
+// hostWithName returns the host that has this name or alias, ignoring letter case, or an
+// empty string. A wildcard host does not count, as a more specific host may exist next to it.
+func hostWithName(name string) string {
+	name = strings.TrimSpace(name)
+	found := ""
+	dynamicProxyRouter.ProxyEndpoints.Range(func(_, value any) bool {
+		endpoint, ok := value.(*dynamicproxy.ProxyEndpoint)
+		if !ok {
+			return true
+		}
+		for _, used := range append([]string{endpoint.RootOrMatchingDomain}, endpoint.MatchingDomainAlias...) {
+			if strings.EqualFold(strings.TrimSpace(used), name) {
+				found = endpoint.RootOrMatchingDomain
+				return false
+			}
+		}
+		return true
+	})
+	return found
+}
+
 func ReverseProxyHandleAddEndpoint(w http.ResponseWriter, r *http.Request) {
 	eptype, err := utils.PostPara(r, "type") //Support root and host
 	if err != nil {
@@ -581,6 +602,14 @@ func ReverseProxyHandleAddEndpoint(w http.ResponseWriter, r *http.Request) {
 					//Filter out any space
 					aliasHostnames = append(aliasHostnames, strings.TrimSpace(aliasHostname))
 				}
+			}
+		}
+
+		//Adding it anyway would replace the other host with all its settings
+		for _, name := range append([]string{rootOrMatchingDomain}, aliasHostnames...) {
+			if host := hostWithName(name); host != "" {
+				utils.SendErrorResponse(w, "This domain is already used by the host "+host)
+				return
 			}
 		}
 

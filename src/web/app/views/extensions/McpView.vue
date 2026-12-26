@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Trash2Icon } from '@lucide/vue'
-import { reactive } from 'vue'
+import { CopyIcon, Trash2Icon } from '@lucide/vue'
+import { reactive, ref } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
 import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
@@ -12,11 +12,13 @@ import SwitchField from '@/components/common/SwitchField.vue'
 import TextField from '@/components/common/TextField.vue'
 import type { AccessToken } from '@/components/extensions/AccessTokens.vue'
 import AccessTokens, { formatTime } from '@/components/extensions/AccessTokens.vue'
+import McpHostDialog from '@/components/extensions/McpHostDialog.vue'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { TableCell } from '@/components/ui/table'
 import { confirm } from '@/composables/useConfirm'
 import { useResource } from '@/composables/useResource'
-import { run } from '@/lib/action'
+import { copyText, run } from '@/lib/action'
 import { api } from '@/lib/api'
 
 interface Connection { ID: string, Username: string, Created: number, LastUsed: number, Expires: number }
@@ -26,6 +28,7 @@ interface McpState {
   Running: boolean
   Error: string
   Tokens: AccessToken[] | null
+  Hosts: string[]
   ClientID: string
   AuthorizeURL: string
   Connections: Connection[] | null
@@ -38,8 +41,13 @@ const { data, error, reload } = useResource(async () => {
   return state
 })
 const { data: users } = useResource(async () => await api.get<{ id: string, username: string, enable2FA: boolean }[] | null>('/api/sso/zorxauth/users/list') ?? [])
+const hostOpen = ref(false)
 async function save() {
-  if (await run(() => api.post('/api/mcp/set', { ...form, users: JSON.stringify(form.users) }), 'MCP settings updated')) await reload()
+  const wasEnabled = data.value?.Settings.Enabled
+  if (!await run(() => api.post('/api/mcp/set', { ...form, users: JSON.stringify(form.users) }), 'MCP settings updated')) return
+  await reload()
+  // The next step, unless there is a host already
+  if (!wasEnabled && data.value?.Running && !data.value.Hosts.length) hostOpen.value = true
 }
 async function disconnect(connection: Connection) {
   if (!await confirm({ title: `Disconnect ${connection.Username}?`, description: 'The AI client has to sign in again.', action: 'Disconnect' })) return
@@ -75,11 +83,21 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
     </SectionCard>
 
     <SectionCard v-if="data" title="Connect Claude">
+      <div v-if="data.Hosts.length" class="flex flex-col gap-2 text-sm">
+        <h3 class="font-medium">Address of the endpoint</h3>
+        <div v-for="host in data.Hosts" :key="host" class="flex items-center gap-2">
+          <code class="min-w-0 break-all">https://{{ host }}{{ data.Path }}</code>
+          <IconButton :icon="CopyIcon" label="Copy" @click="copyText(`https://${host}${data.Path}`)" />
+        </div>
+      </div>
+      <div v-else class="flex flex-col items-start gap-3 text-sm">
+        <p>The endpoint is only reachable on this machine. Claude needs a host with its own domain.</p>
+        <Button variant="outline" size="sm" :disabled="!data.Running" @click="hostOpen = true">Create host</Button>
+      </div>
       <ol class="flex list-decimal flex-col gap-2 pl-5 text-sm [&_a]:underline">
-        <li><RouterLink :to="{ path: '/hosts/new', query: { target: `127.0.0.1:${data.Settings.Port}` } }">Add a host</RouterLink> for a new domain, such as mcp.example.com, with the target <code>127.0.0.1:{{ data.Settings.Port }}</code> and without TLS to the target. The domain needs a valid certificate and port 443.</li>
-        <li>Leave SSO, basic auth and CAPTCHA off for this host, as the token protects it.</li>
+        <li>The domain needs a valid certificate and port 443. Leave SSO, basic auth and CAPTCHA off for its host, as the token protects it.</li>
         <li>Recommended: give the host its own access rule that only allows the <a href="https://platform.claude.com/docs/en/api/ip-addresses" target="_blank" rel="noopener noreferrer">outbound addresses of Anthropic</a>. All users of Claude share them, so the token is still needed.</li>
-        <li>Add a custom connector in Claude with the URL <code>https://mcp.example.com{{ data.Path }}</code> and the request header <code>Authorization</code> with the value <code>Bearer &lt;token&gt;</code>. To sign in instead, choose OAuth and enter the client ID without a secret.</li>
+        <li>Add a custom connector in Claude with the URL <code>https://{{ data.Hosts[0] ?? 'mcp.example.com' }}{{ data.Path }}</code> and the request header <code>Authorization</code> with the value <code>Bearer &lt;token&gt;</code>. To sign in instead, choose OAuth and enter the client ID without a secret.</li>
         <li>Signing in also needs a public host for the Connector Auth gateway. Do not limit that one to the addresses of Anthropic, as your browser opens it.</li>
       </ol>
       <Notice kind="warning">Tool calls are written to the system log. Security events contain text sent by attackers, so be careful in chats with connectors that can change or send something.</Notice>
@@ -99,4 +117,5 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
   </SectionCard>
 
   <AccessTokens path="/api/mcp" :tokens="data && (data.Tokens ?? [])" placeholder="Claude connector" :lifetimes="lifetimes" default-lifetime="90" @change="reload" />
+  <McpHostDialog v-if="data" v-model:open="hostOpen" :port="data.Settings.Port" :public-u-r-l="data.Settings.OAuth.PublicURL" @created="reload" />
 </template>

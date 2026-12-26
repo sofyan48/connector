@@ -77,3 +77,22 @@ func TestMCPEvents(t *testing.T) {
 		t.Error("invalid type accepted")
 	}
 }
+
+func TestProxiesToLocalPort(t *testing.T) {
+	for address, want := range map[string]bool{
+		"127.0.0.1:5490": true,
+		"localhost:5490": true,
+		"127.0.0.1:5491": false,
+		"10.0.0.5:5490":  false,
+		"127.0.0.1":      false,
+	} {
+		endpoint := &dynamicproxy.ProxyEndpoint{ActiveOrigins: []*loadbalance.Upstream{{OriginIpOrDomain: address}}}
+		if got := proxiesToLocalPort(endpoint, 5490); got != want {
+			t.Errorf("%s: got %v, want %v", address, got, want)
+		}
+		endpoint.Disabled = true
+		if proxiesToLocalPort(endpoint, 5490) {
+			t.Errorf("%s: a disabled host does not lead anywhere", address)
+		}
+	}
+}

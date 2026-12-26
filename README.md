@@ -343,7 +343,7 @@ Connector can act as an MCP server, so an AI client such as a custom connector o
 To set it up, open **Extensions > MCP** in the management interface:
 
 1. Enable the endpoint. It only listens on `127.0.0.1` (port 5490 by default).
-2. Create a proxy host for it, e.g. `mcp.example.com` to `127.0.0.1:5490`, with a valid certificate. Claude connects from the internet and only supports port 443.
+2. Enter a domain, e.g. `mcp.example.com`, when Connector offers to create a proxy host for it. It needs a valid certificate. Claude connects from the internet and only supports port 443.
 3. Choose how clients sign in:
    - **Access token**: create a token and send it in the header `Authorization: Bearer <token>`.
    - **OAuth**: users sign in with Connector Auth and approve the connection. This needs a second public proxy host for the Connector Auth gateway. Enter the client ID shown on the page in Claude, without a secret.

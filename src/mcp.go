@@ -8,9 +8,13 @@ package main
 
 import (
 	"encoding/json"
+	"net"
 	"net/http"
+	"slices"
+	"strconv"
 
 	"imuslab.com/zoraxy/mod/apitoken"
+	"imuslab.com/zoraxy/mod/dynamicproxy"
 	"imuslab.com/zoraxy/mod/mcpserver"
 	"imuslab.com/zoraxy/mod/utils"
 )
@@ -39,8 +43,36 @@ func postOnly(handler http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+// proxiesToLocalPort returns whether an enabled host sends its visitors to a port of this machine
+func proxiesToLocalPort(endpoint *dynamicproxy.ProxyEndpoint, port int) bool {
+	if endpoint.Disabled {
+		return false
+	}
+	for _, origin := range endpoint.ActiveOrigins {
+		host, originPort, err := net.SplitHostPort(origin.OriginIpOrDomain)
+		if err == nil && originPort == strconv.Itoa(port) && (host == "127.0.0.1" || host == "localhost") {
+			return true
+		}
+	}
+	return false
+}
+
+// mcpHosts returns the domains of the hosts that make the MCP endpoint public
+func mcpHosts(port int) []string {
+	hosts := []string{}
+	dynamicProxyRouter.ProxyEndpoints.Range(func(_, value any) bool {
+		if endpoint, ok := value.(*dynamicproxy.ProxyEndpoint); ok && proxiesToLocalPort(endpoint, port) {
+			hosts = append(hosts, endpoint.RootOrMatchingDomain)
+		}
+		return true
+	})
+	slices.Sort(hosts)
+	return hosts
+}
+
 // HandleGetMCP returns the settings, the state and the tokens without their secrets
 func HandleGetMCP(w http.ResponseWriter, r *http.Request) {
+	settings := mcpServer.Settings()
 	running, lastError := mcpServer.Status()
 	authorizeURL, _ := zorxAuthRouter.AuthorizeURL()
 	js, _ := json.Marshal(struct {
@@ -49,11 +81,12 @@ func HandleGetMCP(w http.ResponseWriter, r *http.Request) {
 		Running  bool
 		Error    string
 		Tokens   []apitoken.Info
+		Hosts    []string //Proxy hosts that lead to the endpoint
 
 		ClientID     string
 		AuthorizeURL string //Empty if ZorxAuth is not set up
 		Connections  []mcpserver.GrantInfo
-	}{mcpServer.Settings(), mcpserver.EndpointPath, running, lastError, mcpServer.Tokens(),
+	}{settings, mcpserver.EndpointPath, running, lastError, mcpServer.Tokens(), mcpHosts(settings.Port),
 		mcpServer.ClientID(), authorizeURL, mcpServer.Connections()})
 	utils.SendJSONResponse(w, string(js))
 }
