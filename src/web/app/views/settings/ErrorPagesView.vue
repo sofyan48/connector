@@ -151,13 +151,13 @@ async function remove(template: Template) {
     </DataTable>
   </SectionCard>
 
-  <FormDialog v-model:open="createOpen" title="Add template" action="Create template" :submit="create">
+  <FormDialog v-model:open="createOpen" title="Add template" :submit="create">
     <SelectField v-model="form.type" label="Type" :options="[{ value: 'code', label: 'For a status code' }, { value: 'custom', label: 'With its own name' }]" />
     <SelectField v-if="form.type === 'code'" v-model="form.code" label="Status code" :options="codes.map(code => ({ value: code, label: statusLabel(code) }))" />
     <TextField v-else v-model="form.name" label="Name" required placeholder="maintenance" description="Connector adds .html. Assign the template to a situation afterwards." />
     <SelectField v-model="form.from" label="Start from" :options="[...(builtin ?? []).map(page => ({ value: page.ID, label: `Built-in: ${page.Name}` })), { value: '', label: 'Empty template' }]" />
   </FormDialog>
-  <FormDialog v-model:open="renameOpen" title="Rename template" action="Rename" :submit="submitRename">
+  <FormDialog v-model:open="renameOpen" title="Rename template" :submit="submitRename">
     <TextField v-model="rename.to" label="Name" required />
   </FormDialog>
 </template>

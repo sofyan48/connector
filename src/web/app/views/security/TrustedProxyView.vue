@@ -104,7 +104,7 @@ async function reset() {
       <Button variant="outline" @click="reset">Restore defaults</Button>
     </template>
   </SectionCard>
-  <FormDialog v-model:open="open" :title="editing ? 'Edit trusted proxy' : 'Add trusted proxy'" :action="editing ? 'Save' : 'Add'" :submit="submit">
+  <FormDialog v-model:open="open" :title="editing ? 'Edit trusted proxy' : 'Add trusted proxy'" :submit="submit">
     <TextField v-model="form.ip" label="IP address or CIDR" required placeholder="103.21.244.0/22" />
     <TextField v-model="form.desc" label="Description" placeholder="Cloudflare" />
   </FormDialog>

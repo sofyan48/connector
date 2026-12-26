@@ -140,10 +140,9 @@ func (router *Router) startH3Listener(tlsConfig *tls.Config) (*http3.Server, err
 }
 
 func NewDynamicProxy(option RouterOption) (*Router, error) {
-	proxyMap := sync.Map{}
 	thisRouter := Router{
 		Option:              &option,
-		ProxyEndpoints:      &proxyMap,
+		ProxyEndpoints:      &EndpointTable{},
 		Running:             false,
 		server:              nil,
 		routingRules:        []*RoutingRule{},

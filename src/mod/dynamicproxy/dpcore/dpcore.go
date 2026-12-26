@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/sofyan48/connector/mod/dynamicproxy/domainsniff"
@@ -242,6 +243,15 @@ var hopHeaders = []string{
 	//"Upgrade", // handled by websocket proxy in higher layer abstraction
 }
 
+// copyBufferPool holds the buffers for copying response bodies, allocating one per
+// response keeps the garbage collector busy
+var copyBufferPool = sync.Pool{
+	New: func() any {
+		buf := make([]byte, 64*1024)
+		return &buf
+	},
+}
+
 // Copy response from src to dst with given flush interval, reference from httputil.ReverseProxy
 func (p *ReverseProxy) copyResponse(dst http.ResponseWriter, src io.Reader, flushInterval time.Duration) error {
 	var w io.Writer = dst
@@ -259,18 +269,14 @@ func (p *ReverseProxy) copyResponse(dst http.ResponseWriter, src io.Reader, flus
 		w = mlw
 	}
 
-	var buf []byte
-	_, err := p.copyBuffer(w, src, buf)
+	buf := copyBufferPool.Get().(*[]byte)
+	defer copyBufferPool.Put(buf)
+	_, err := p.copyBuffer(w, src, *buf)
 	return err
-
 }
 
-// Copy with given buffer size. Default to 64k
+// Copy with the given buffer
 func (p *ReverseProxy) copyBuffer(dst io.Writer, src io.Reader, buf []byte) (int64, error) {
-	if len(buf) == 0 {
-		buf = make([]byte, 64*1024)
-	}
-
 	var written int64
 	for {
 		nr, rerr := src.Read(buf)

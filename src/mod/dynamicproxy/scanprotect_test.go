@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"sync"
 	"testing"
 
 	"github.com/sofyan48/connector/mod/dynamicproxy/exploits"
@@ -33,7 +32,7 @@ func TestScanProtectionOnAllHosts(t *testing.T) {
 			t.Fatal(err)
 		}
 		a := newEndpoint(router, "a.local")
-		router.ProxyEndpoints = &sync.Map{}
+		router.ProxyEndpoints = &EndpointTable{}
 		router.ProxyEndpoints.Store("a.local", a)
 		router.ProxyEndpoints.Store("b.local", newEndpoint(router, "b.local"))
 		router.Root = &ProxyEndpoint{ProxyType: ProxyTypeRoot, RootOrMatchingDomain: "/", DefaultSiteOption: DefaultSite_NotFoundPage, parent: router}

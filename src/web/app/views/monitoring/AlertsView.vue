@@ -124,7 +124,7 @@ async function remove(channel: Channel) {
     </SectionCard>
   </Columns>
 
-  <FormDialog v-model:open="open" :title="editing ? 'Edit channel' : 'Add channel'" action="Save channel" :submit="submit">
+  <FormDialog v-model:open="open" :title="editing ? 'Edit channel' : 'Add channel'" :submit="submit">
     <TextField v-model="form.Name" label="Name" required maxlength="64" placeholder="Operations team" />
     <SelectField v-model="form.Type" label="Type" :options="[{ value: 'telegram', label: 'Telegram' }, { value: 'webhook', label: 'Webhook' }]" />
     <template v-if="form.Type === 'telegram'">

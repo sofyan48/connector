@@ -6,7 +6,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -49,45 +48,7 @@ func (router *Router) GetProxyEndpointFromHostname(hostname string) *ProxyEndpoi
 	}
 
 	//No hit. Try with wildcard and alias
-	matchProxyEndpoints := []*ProxyEndpoint{}
-	router.ProxyEndpoints.Range(func(k, v interface{}) bool {
-		ep := v.(*ProxyEndpoint)
-		if ep.Disabled {
-			//Skip disabled endpoint
-			return true
-		}
-
-		match, err := filepath.Match(ep.RootOrMatchingDomain, hostname)
-		if err != nil {
-			//Bad pattern. Skip this rule
-			return true
-		}
-
-		if match {
-			//Wildcard matches. Skip checking alias
-			matchProxyEndpoints = append(matchProxyEndpoints, ep)
-			return true
-		}
-
-		//Wildcard not match. Check for alias
-		if len(ep.MatchingDomainAlias) > 0 {
-			for _, aliasDomain := range ep.MatchingDomainAlias {
-				match, err := filepath.Match(aliasDomain, hostname)
-				if err != nil {
-					//Bad pattern. Skip this alias
-					continue
-				}
-
-				if match {
-					//This alias match
-					matchProxyEndpoints = append(matchProxyEndpoints, ep)
-					return true
-				}
-			}
-		}
-		return true
-	})
-
+	matchProxyEndpoints := router.ProxyEndpoints.match(hostname)
 	if len(matchProxyEndpoints) == 1 {
 		return matchProxyEndpoints[0]
 	} else if len(matchProxyEndpoints) > 1 {

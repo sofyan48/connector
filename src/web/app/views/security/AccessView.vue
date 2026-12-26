@@ -93,7 +93,7 @@ async function remove() {
     <TabsContent value="quickban" class="flex flex-col gap-5"><QuickBan :rule="selected" :enabled="!!rule?.BlacklistEnabled" /></TabsContent>
   </Tabs>
 
-  <FormDialog v-model:open="open" :title="editing ? 'Edit access rule' : 'New access rule'" :action="editing ? 'Save' : 'Create'" :submit="submit">
+  <FormDialog v-model:open="open" :title="editing ? 'Edit access rule' : 'New access rule'" :submit="submit">
     <TextField v-model="form.name" label="Name" required />
     <TextField v-model="form.desc" multiline label="Description" />
     <SwitchField v-model="form.trustProxy" label="Only trust proxy headers from trusted proxies">

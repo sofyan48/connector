@@ -27,12 +27,12 @@ import (
 	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
 	"github.com/sofyan48/connector/mod/dynamicproxy/permissionpolicy"
 	"github.com/sofyan48/connector/mod/dynamicproxy/redirection"
+	"github.com/sofyan48/connector/mod/dynamicproxy/rewrite"
 	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
 	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
-	"github.com/sofyan48/connector/mod/dynamicproxy/rewrite"
-	"github.com/sofyan48/connector/mod/mtls"
 	"github.com/sofyan48/connector/mod/geodb"
 	"github.com/sofyan48/connector/mod/info/logger"
+	"github.com/sofyan48/connector/mod/mtls"
 	"github.com/sofyan48/connector/mod/plugins"
 	"github.com/sofyan48/connector/mod/statistic"
 	"github.com/sofyan48/connector/mod/tlscert"
@@ -73,16 +73,16 @@ func (p TlsCipherProfile) IsValid() bool {
 /* Router Object Options */
 type RouterOption struct {
 	/* Basic Settings */
-	HostUUID           string //The UUID of Connector, use for heading mod
-	HostVersion        string //The version of Connector, use for heading mod
-	Port               int    //Incoming port
-	UseTls             bool   //Use TLS to serve incoming requsts
-	MinTLSVersion      uint16 //Minimum TLS version
+	HostUUID           string           //The UUID of Connector, use for heading mod
+	HostVersion        string           //The version of Connector, use for heading mod
+	Port               int              //Incoming port
+	UseTls             bool             //Use TLS to serve incoming requsts
+	MinTLSVersion      uint16           //Minimum TLS version
 	TlsCipherProfile   TlsCipherProfile //TLS cipher profile (see TlsCipherProfile enum and tlscipherprofile.go)
-	NoCache            bool   //Force set Cache-Control: no-store
-	ListenOnPort80     bool   //Enable port 80 http listener
-	ForceHttpsRedirect bool   //Force redirection of http to https endpoint
-	UseProxyProtocol   bool   //Enable PROXY protocol v1/v2 support for TLS listener
+	NoCache            bool             //Force set Cache-Control: no-store
+	ListenOnPort80     bool             //Enable port 80 http listener
+	ForceHttpsRedirect bool             //Force redirection of http to https endpoint
+	UseProxyProtocol   bool             //Enable PROXY protocol v1/v2 support for TLS listener
 
 	/* Routing Service Managers */
 	TlsManager         *tlscert.Manager          //TLS manager for serving SAN certificates
@@ -117,15 +117,15 @@ type RouterOption struct {
 	ZorxAuthAgentRouter *zorxauth.AuthRouter //ZorxAuthAgent for handling zorxauth SSO authentication
 
 	/* Utilities */
-	DevelopmentMode bool           //Enable development mode, provide more debug information in headers
-	Logger          *logger.Logger //Logger for reverse proxy requests
+	DevelopmentMode bool                        //Enable development mode, provide more debug information in headers
+	Logger          *logger.Logger              //Logger for reverse proxy requests
 	OnScannerBan    func(scanprotect.Detection) `json:"-"` //Called when the scan protection bans a client, optional
 }
 
 /* Router Object */
 type Router struct {
 	Option         *RouterOption
-	ProxyEndpoints *sync.Map      //Map of ProxyEndpoint objects, each ProxyEndpoint object is a routing rule that handle incoming requests
+	ProxyEndpoints *EndpointTable //Map of ProxyEndpoint objects, each ProxyEndpoint object is a routing rule that handle incoming requests
 	Running        bool           //If the router is running
 	Root           *ProxyEndpoint //Root proxy endpoint, default site
 

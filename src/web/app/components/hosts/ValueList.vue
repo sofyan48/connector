@@ -14,6 +14,8 @@ const props = defineProps<{
   placeholder?: string
   description?: string
   suggestions?: string[]
+  /** Shows each value in its own colour */
+  hues?: Record<string, number>
   /** Read more than one value from the input */
   parse?: (text: string) => string[]
   save: (values: string[]) => Promise<boolean>
@@ -41,7 +43,7 @@ async function add() {
   <Field>
     <FieldLabel :for="id">{{ label }}</FieldLabel>
     <div v-if="values.length" class="flex flex-wrap gap-2">
-      <Badge v-for="value in values" :key="value" variant="secondary" class="h-6 pr-1">
+      <Badge v-for="value in values" :key="value" :variant="hues ? 'tag' : 'secondary'" class="h-6 pr-1" :style="hues && { '--tag-hue': hues[value] }">
         {{ value }}
         <button type="button" class="hover:bg-foreground/10 rounded-full p-0.5" :aria-label="`Remove ${value}`" :disabled="pending" @click="change(values.filter(v => v !== value))">
           <XIcon class="size-3" />

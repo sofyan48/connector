@@ -15,6 +15,8 @@ export const badgeVariants = cva(
         warning: 'bg-warning-soft text-warning',
         info: 'bg-info-soft text-info',
         violet: 'bg-violet-soft text-violet',
+        // Set --tag-hue on the badge
+        tag: 'bg-tag-soft text-tag',
         outline: 'border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
         ghost: 'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
         link: 'text-primary underline-offset-4 hover:underline',

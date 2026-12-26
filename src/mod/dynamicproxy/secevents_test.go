@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/sofyan48/connector/mod/dynamicproxy/exploits"
@@ -45,7 +44,7 @@ func TestSecurityEvents(t *testing.T) {
 			parent:           router,
 		}
 		ep.InitializeExploitDetector()
-		router.ProxyEndpoints = &sync.Map{}
+		router.ProxyEndpoints = &EndpointTable{}
 		router.ProxyEndpoints.Store("test.local", ep)
 
 		send := func(ip string, target string, userAgent string, rateLimit int64) {

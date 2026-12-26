@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/sofyan48/connector/mod/info/logger"
@@ -36,10 +37,11 @@ type HostSpecificTlsBehavior struct {
 }
 
 type Manager struct {
-	CertStore    string                       //Path where all the certs are stored
-	loadedCerts  atomic.Pointer[[]*CertCache] //A list of loaded certs, replaced as a whole
-	Logger       *logger.Logger               //System wide logger for debug mesage
-	FallbackCert string                       //Name of the fallback/default certificate (no file renaming)
+	CertStore    string                    //Path where all the certs are stored
+	loadedCerts  atomic.Pointer[certIndex] //The loaded certs, replaced as a whole
+	keyPairs     sync.Map                  //Path of the public key -> *cachedKeyPair, see keypair.go
+	Logger       *logger.Logger            //System wide logger for debug mesage
+	FallbackCert string                    //Name of the fallback/default certificate (no file renaming)
 
 	/* External handlers */
 	hostSpecificTlsBehavior func(serverName string) (*HostSpecificTlsBehavior, error) // Function to get host specific TLS behavior, if nil, use global TLS options
@@ -123,7 +125,6 @@ func NewManager(certStore string, logger *logger.Logger) (*Manager, error) {
 		}
 	}
 
-	thisManager.loadedCerts.Store(&[]*CertCache{})
 	err := thisManager.UpdateLoadedCertList()
 	if err != nil {
 		return nil, err
@@ -161,11 +162,13 @@ func (m *Manager) UpdateLoadedCertList() error {
 
 	//Load each of the certificates into memory
 	certList := []*CertCache{}
+	pubKeys := make(map[string]bool, len(domainList))
 	for _, certname := range domainList {
 		//Read their certificate into memory
 		pubKey := filepath.Join(m.CertStore, certname+".pem")
 		priKey := filepath.Join(m.CertStore, certname+".key")
-		certificate, err := tls.LoadX509KeyPair(pubKey, priKey)
+		pubKeys[pubKey] = true
+		certificate, err := m.loadKeyPair(pubKey, priKey)
 		if err != nil {
 			m.Logger.PrintAndLog("tls-router", "Certificate load failed: "+certname, err)
 			continue
@@ -189,28 +192,22 @@ func (m *Manager) UpdateLoadedCertList() error {
 	}
 
 	//Replace runtime cert array
-	m.loadedCerts.Store(&certList)
+	m.loadedCerts.Store(newCertIndex(certList))
+	m.forgetKeyPairsExcept(pubKeys)
 
 	return nil
 }
 
 // Match cert by CN
 func (m *Manager) CertMatchExists(serverName string) bool {
-	for _, certCacheEntry := range *m.loadedCerts.Load() {
-		if certCacheEntry.Cert.VerifyHostname(serverName) == nil || certCacheEntry.Cert.Issuer.CommonName == serverName {
-			return true
-		}
-	}
-	return false
+	return m.loadedCerts.Load().find(serverName) != nil
 }
 
 // Get cert entry by matching server name, return pubKey and priKey if found
 // check with CertMatchExists before calling to the load function
 func (m *Manager) GetCertByX509CNHostname(serverName string) (string, string) {
-	for _, certCacheEntry := range *m.loadedCerts.Load() {
-		if certCacheEntry.Cert.VerifyHostname(serverName) == nil || certCacheEntry.Cert.Issuer.CommonName == serverName {
-			return certCacheEntry.PubKey, certCacheEntry.PriKey
-		}
+	if entry := m.loadedCerts.Load().find(serverName); entry != nil {
+		return entry.PubKey, entry.PriKey
 	}
 
 	return "", ""
@@ -246,7 +243,7 @@ func (m *Manager) ListCerts() ([]string, error) {
 	return filenames, nil
 }
 
-// Get a certificate from disk where its certificate matches with the helloinfo
+// Get the certificate where its certificate matches with the helloinfo
 func (m *Manager) GetCert(helloInfo *tls.ClientHelloInfo) (*tls.Certificate, error) {
 	//Look for the certificate by hostname
 	pubKey, priKey, err := m.GetCertificateByHostname(helloInfo.ServerName)
@@ -256,12 +253,10 @@ func (m *Manager) GetCert(helloInfo *tls.ClientHelloInfo) (*tls.Certificate, err
 	}
 
 	//Load the cert and serve it
-	cer, err := tls.LoadX509KeyPair(pubKey, priKey)
-	if err != nil {
-		return nil, nil
-	}
-
-	return &cer, nil
+	//If the files changed but cannot be loaded, e.g. as the renewal is still writing
+	//them, this is the previous certificate
+	cer, _ := m.loadKeyPair(pubKey, priKey)
+	return cer, nil
 }
 
 // GetCertificateByHostname returns the certificate and private key for a given hostname

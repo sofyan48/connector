@@ -127,7 +127,7 @@ const link = (url: string) => /^https?:/.test(url) ? url : `https://${url}`
     </div>
   </SectionCard>
 
-  <FormDialog v-model:open="open" :title="editing ? 'Edit redirection' : 'Add redirection'" :action="editing ? 'Save' : 'Add'" :submit="submit">
+  <FormDialog v-model:open="open" :title="editing ? 'Edit redirection' : 'Add redirection'" :submit="submit">
     <TextField v-model="form.from" label="From" required placeholder="old.example.com/blog" description="Matches every URL that starts with this" @change="form.from = form.from.trim().replace(/^https?:\/\//, '')" />
     <TextField v-model="form.to" label="To" required placeholder="new.example.com/blog/" description="Some destinations need a trailing slash" />
     <SwitchField v-model="form.forward" label="Keep the path" :description="form.forward ? 'old.example.com/blog?post=13 goes to new.example.com/blog?post=13' : 'old.example.com/blog?post=13 goes to new.example.com'" />

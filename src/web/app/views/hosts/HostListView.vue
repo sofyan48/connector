@@ -25,10 +25,12 @@ import { run } from '@/lib/action'
 import { api } from '@/lib/api'
 import type { AccessRule, ProxyHost } from '@/lib/proxy'
 import { authMethods, hostPath } from '@/lib/proxy'
+import { tagHues } from '@/lib/tags'
 
 const tag = ref('')
 const hosts = usePagedList<ProxyHost>('/api/proxy/list', { method: 'post', params: () => ({ type: 'host', tag: tag.value }), remember: 'hosts_page' })
 const { data: tags, reload: reloadTags } = useResource(async () => (await api.get<string[] | null>('/api/proxy/listTags') ?? []).sort())
+const hues = computed(() => tagHues(tags.value ?? []))
 const { data: accessRules } = useResource(() => api.get<AccessRule[]>('/api/access/list'))
 const { data: listener } = useResource(async () => {
   const [tls, status] = await Promise.all([
@@ -143,7 +145,7 @@ async function remove(host: ProxyHost) {
           <TableCell>
             <div class="flex flex-wrap gap-1.5">
               <button v-for="name in host.Tags" :key="name" type="button" :aria-label="`Show hosts with tag ${name}`" @click="tag = name">
-                <Badge variant="secondary">{{ name }}</Badge>
+                <Badge variant="tag" :style="{ '--tag-hue': hues[name] }">{{ name }}</Badge>
               </button>
             </div>
           </TableCell>

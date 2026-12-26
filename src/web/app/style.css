@@ -24,6 +24,8 @@
     --color-success-soft: var(--success-soft);
     --color-warning-soft: var(--warning-soft);
     --color-destructive-soft: var(--destructive-soft);
+    --color-tag: oklch(var(--tag-text) var(--tag-hue, 255));
+    --color-tag-soft: oklch(var(--tag-fill) var(--tag-hue, 255));
     --color-violet: var(--violet);
     --color-violet-soft: var(--violet-soft);
     --color-mark-success: var(--mark-success);
@@ -91,6 +93,8 @@
     --destructive: #b02923;
     --destructive-soft: #fce6e4;
     --violet: #6549ad;
+    --tag-text: 0.42 0.12;
+    --tag-fill: 0.93 0.05;
     --violet-soft: #ece7f9;
     --chart-1: #1a5fb4;
     --chart-2: #7a5bb5;
@@ -136,6 +140,8 @@
     --destructive-soft: #482422;
     --violet: #c5b4f5;
     --violet-soft: #322a4f;
+    --tag-text: 0.87 0.09;
+    --tag-fill: 0.34 0.06;
     --chart-1: #4f9be6;
     --chart-2: #a48df0;
     --chart-3: #e09a26;

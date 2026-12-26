@@ -56,7 +56,7 @@ async function revoke(token: AccessToken) {
         <TableCell><IconButton :icon="Trash2Icon" label="Revoke" destructive @click="revoke(row)" /></TableCell>
       </template>
     </DataTable>
-    <FormDialog v-model:open="open" title="Create token" action="Create token" :submit="create">
+    <FormDialog v-model:open="open" title="Create token" :submit="create">
       <TextField v-model="form.name" label="Name" required maxlength="64" :placeholder="placeholder" />
       <SelectField v-model="form.days" label="Lifetime" :options="lifetimes" />
     </FormDialog>

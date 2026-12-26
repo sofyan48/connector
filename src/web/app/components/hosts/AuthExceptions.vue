@@ -83,7 +83,7 @@ async function remove(rule: Rule) {
       <PlusIcon data-icon="inline-start" /> Add exception
     </Button>
 
-    <FormDialog v-model:open="open" title="Add exception" description="Matching requests do not have to log in, for example for a public API." action="Add exception" :submit="submit">
+    <FormDialog v-model:open="open" title="Add exception" description="Matching requests do not have to log in, for example for a public API." :submit="submit">
       <SelectField v-model="form.type" label="Type" :options="[{ value: 0, label: 'Path' }, { value: 1, label: 'IP / CIDR' }]" />
       <template v-if="form.type === 0">
         <TextField v-model="form.path" :label="zorxauth ? 'Path prefix or pattern' : 'Path prefix'" required :placeholder="form.regex ? '^/api/.*$' : '/public/api/'">

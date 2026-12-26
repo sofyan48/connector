@@ -147,7 +147,7 @@ async function remove(upstream: Upstream) {
       </template>
     </DataTable>
 
-    <FormDialog v-model:open="open" :title="editing ? 'Edit upstream' : 'Add upstream'" :action="editing ? 'Save' : 'Add upstream'" :submit="submit">
+    <FormDialog v-model:open="open" :title="editing ? 'Edit upstream' : 'Add upstream'" :submit="submit">
       <TargetFields v-model:address="form.address" v-model:tls="form.tls" v-model:skip-verify="form.skipVerify" />
       <SwitchField v-model="form.active" label="Active" description="Use this upstream for load balancing" />
       <SwitchField v-model="form.skipOriginCheck" label="Allow cross-origin WebSockets" description="Skip the origin check of WebSocket requests" />

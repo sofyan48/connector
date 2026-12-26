@@ -15,7 +15,7 @@ import (
 func TestHostWithName(t *testing.T) {
 	oldRouter := dynamicProxyRouter
 	defer func() { dynamicProxyRouter = oldRouter }()
-	dynamicProxyRouter = &dynamicproxy.Router{ProxyEndpoints: &sync.Map{}}
+	dynamicProxyRouter = &dynamicproxy.Router{ProxyEndpoints: &dynamicproxy.EndpointTable{}}
 	dynamicProxyRouter.ProxyEndpoints.Store("example.com", &dynamicproxy.ProxyEndpoint{RootOrMatchingDomain: "Example.com", MatchingDomainAlias: []string{"www.example.com"}})
 	dynamicProxyRouter.ProxyEndpoints.Store("*.wild.com", &dynamicproxy.ProxyEndpoint{RootOrMatchingDomain: "*.wild.com"})
 
@@ -38,7 +38,7 @@ func TestAddHostKeepsExisting(t *testing.T) {
 	defer func() { dynamicProxyRouter, accessController = oldRouter, oldAccess }()
 	accessController = &access.Controller{DefaultAccessRule: &access.AccessRule{ID: "default"}, ProxyAccessRule: &sync.Map{}}
 	existing := &dynamicproxy.ProxyEndpoint{RootOrMatchingDomain: "example.com", MatchingDomainAlias: []string{"www.example.com"}}
-	dynamicProxyRouter = &dynamicproxy.Router{ProxyEndpoints: &sync.Map{}}
+	dynamicProxyRouter = &dynamicproxy.Router{ProxyEndpoints: &dynamicproxy.EndpointTable{}}
 	dynamicProxyRouter.ProxyEndpoints.Store("example.com", existing)
 
 	for _, names := range []string{"example.com", "Example.com", "www.example.com", "new.com, www.example.com"} {

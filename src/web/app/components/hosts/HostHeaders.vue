@@ -101,7 +101,7 @@ function savePolicy() {
           </TableCell>
         </template>
       </DataTable>
-      <FormDialog v-model:open="open" title="Add header rule" action="Add rule" :submit="submit">
+      <FormDialog v-model:open="open" title="Add header rule" :submit="submit">
         <SelectField v-model="form.type" label="Action" :options="[{ value: 'add', label: 'Add or replace a header' }, { value: 'remove', label: 'Remove a header' }]" />
         <SelectField v-model="form.direction" label="Applies to" :options="[{ value: 'toOrigin', label: 'Requests to the upstream' }, { value: 'toClient', label: 'Responses to the client' }]" />
         <TextField v-model="form.name" label="Header" required placeholder="X-Custom-Header" description="Not case sensitive" />

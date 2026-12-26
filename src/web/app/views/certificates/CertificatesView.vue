@@ -169,7 +169,7 @@ function mergeCertificates() {
     </SectionCard>
   </Columns>
 
-  <FormDialog v-model:open="uploadOpen" wide :title="forFallback ? 'Upload fallback certificate' : 'Upload certificate'" description="Choose files or paste their content in PEM format." action="Upload" :submit="submitUpload">
+  <FormDialog v-model:open="uploadOpen" wide :title="forFallback ? 'Upload fallback certificate' : 'Upload certificate'" description="Choose files or paste their content in PEM format." :submit="submitUpload">
     <FileField label="Certificate file" accept=".pem,.crt,.cer" @select="files => readInto('certificate', files)" />
     <TextField v-model="form.certificate" multiline rows="4" required label="Certificate" class="field-sizing-fixed font-mono text-xs" placeholder="-----BEGIN CERTIFICATE-----" spellcheck="false" @change="detectName" />
     <FileField label="Private key file" accept=".pem,.key" @select="files => readInto('key', files)" />

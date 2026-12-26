@@ -114,7 +114,7 @@ openssl pkcs12 -export -inkey client.key -in client.crt -certfile ca.crt -out cl
     <CodePanel title="Create a CA with OpenSSL" :code="example" />
   </Columns>
 
-  <FormDialog v-model:open="open" wide title="Add client CA" action="Add CA" :submit="submit">
+  <FormDialog v-model:open="open" wide title="Add client CA" :submit="submit">
     <Notice kind="warning">Never add a private key here. Connector only needs the public certificate of the CA.</Notice>
     <TextField v-model="form.name" label="Name" required maxlength="64" placeholder="Home devices CA" />
     <FileField label="Certificate file" accept=".pem,.crt,.cer" @select="async files => form.pem = await files[0]?.text() ?? ''" />

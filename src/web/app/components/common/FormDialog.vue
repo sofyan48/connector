@@ -13,13 +13,14 @@ import { FieldGroup } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 
 /** A form in a dialog. It closes once `submit` returns true. */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   title: string
   description?: string
-  action: string
+  /** Only for a dialog that does something else than save */
+  action?: string
   submit: () => Promise<boolean>
   wide?: boolean
-}>()
+}>(), { action: 'Save' })
 const open = defineModel<boolean>('open', { required: true })
 const pending = ref(false)
 

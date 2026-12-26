@@ -145,7 +145,7 @@ function access(target: User) {
     </SectionCard>
   </Columns>
 
-  <FormDialog v-model:open="userOpen" :title="user ? `Edit ${user.username}` : 'Add user'" :action="user ? 'Save' : 'Add user'" :submit="saveUser">
+  <FormDialog v-model:open="userOpen" :title="user ? `Edit ${user.username}` : 'Add user'" :submit="saveUser">
     <TextField v-if="user" :model-value="user.id" readonly label="User ID" description="Sent to upstreams as the user ID header. It never changes." />
     <TextField v-model="userForm.username" label="Username" required autocomplete="off" />
     <TextField v-model="userForm.email" type="email" label="Email (optional)" autocomplete="off" />
@@ -154,7 +154,7 @@ function access(target: User) {
     <SelectField v-if="userForm.useGroupPolicy" v-model="userForm.groupId" label="Group policy" :options="[{ value: '', label: 'Select a policy' }, ...(policies ?? []).map(p => ({ value: p.id, label: p.name }))]" />
     <ValueList v-else label="Allowed hosts" :values="userForm.allowedHosts" :suggestions="hosts" :parse="splitList" placeholder="app.example.com" description="All hosts if the list is empty" :save="async values => { userForm.allowedHosts = values; return true }" />
   </FormDialog>
-  <FormDialog v-model:open="policyOpen" :title="policy ? `Edit ${policy.name}` : 'Add group policy'" :action="policy ? 'Save' : 'Add policy'" :submit="savePolicy">
+  <FormDialog v-model:open="policyOpen" :title="policy ? `Edit ${policy.name}` : 'Add group policy'" :submit="savePolicy">
     <TextField v-if="policy" :model-value="policy.id" readonly label="Group ID" description="Sent to upstreams as the group ID header. It never changes." />
     <TextField v-model="policyForm.name" label="Name" required />
     <TextField v-model="policyForm.description" label="Description (optional)" />

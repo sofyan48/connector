@@ -131,7 +131,7 @@ async function remove(vdir: VirtualDirectory) {
       </ul>
     </div>
 
-    <FormDialog v-model:open="open" :title="editing ? `Edit ${form.path}` : 'Add virtual directory'" :action="editing ? 'Save' : 'Add path'" :submit="submit">
+    <FormDialog v-model:open="open" :title="editing ? `Edit ${form.path}` : 'Add virtual directory'" :submit="submit">
       <TextField v-if="!editing" v-model="form.path" label="Path prefix" placeholder="/mysite/" class="font-mono" required description="/mysite/ matches every request to that path and below it" />
       <SelectField v-model="form.mode" label="Action" :options="[{ value: 'target', label: 'Send to another server' }, { value: 'block', label: 'Block access' }]" />
       <TargetFields v-if="form.mode === 'target'" v-model:address="form.address" v-model:tls="form.tls" v-model:skip-verify="form.skipVerify" />

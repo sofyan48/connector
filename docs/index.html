@@ -92,6 +92,29 @@
             <figure><img class="shot" src="img/screenshots/security.jpg" alt="Security settings of a host" width="1280" height="810" loading="lazy"><figcaption><b>Security of a host</b><br>Login, rate limit, access rule, CAPTCHA and exploit rules, set for each host.</figcaption></figure>
         </div>
 
+        <h2 id="requirements">System requirements</h2>
+        <p>For Connector alone. Add what your own applications need if they run on the same server.</p>
+        <div class="table"><table><thead><tr><th></th><th>Minimum</th><th>Standard</th></tr></thead><tbody>
+            <tr><td><b>Suitable for</b></td><td>Home servers and small sites, up to about 50 domains</td><td>Production and multi-tenant services, up to about 2,000 domains</td></tr>
+            <tr><td><b>CPU</b></td><td>1 core</td><td>2 cores, 4 with WAF rules on busy hosts</td></tr>
+            <tr><td><b>Memory</b></td><td>1 GB</td><td>2 GB</td></tr>
+            <tr><td><b>Free disk space</b></td><td>2 GB</td><td>20 GB SSD, with log rotation</td></tr>
+            <tr><td><b>System</b></td><td>Linux, Windows, macOS or FreeBSD</td><td>64-bit Linux (amd64 or arm64)</td></tr>
+        </tbody></table></div>
+        <p>These ports must be free:</p>
+        <div class="table"><table><thead><tr><th>Port</th><th>Used for</th></tr></thead><tbody>
+            <tr><td>80 TCP</td><td>Redirect to HTTPS, and certificates from Let's Encrypt without the DNS challenge</td></tr>
+            <tr><td>443 TCP</td><td>Your websites. Also open 443 UDP if you turn on HTTP/3</td></tr>
+            <tr><td>8000 TCP</td><td>Admin panel and Domain API. Do not open it to the internet</td></tr>
+        </tbody></table></div>
+        <h3>How to plan for more</h3>
+        <ul>
+            <li><b>Memory</b>: Connector used about 290 MB without hosts, and about 400 MB with 2,000 domains that each have a certificate.</li>
+            <li><b>CPU</b>: WAF rules cost the most. With SQL injection and XSS signatures and the built-in exploit checks, a request took about six times the CPU time.</li>
+            <li><b>Disk</b>: the log grows by about 150 bytes per request, which is 1.2 GB a day at 100 requests per second. Log rotation is off by default, turn it on under <b>Settings &gt; Utilities &gt; Log rotation</b>.</li>
+        </ul>
+        <div class="note">Measured on an Apple M5 limited to two threads, with all traffic on the same machine. Expect other numbers on your server, and test with your own traffic before you go live.</div>
+
         <h2 id="install">Install</h2>
         <div class="pair">
             <div class="card">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PencilIcon } from '@lucide/vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import Columns from '@/components/common/Columns.vue'
 import FormDialog from '@/components/common/FormDialog.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
@@ -11,11 +11,13 @@ import { run } from '@/lib/action'
 import { api } from '@/lib/api'
 import type { HostForm, ProxyHost } from '@/lib/proxy'
 import { splitList } from '@/lib/proxy'
+import { tagHues } from '@/lib/tags'
 import ValueList from './ValueList.vue'
 
 const props = defineProps<{ host: ProxyHost, allTags: string[] }>()
 const emit = defineEmits<{ changed: [], renamed: [name: string] }>()
 const form = defineModel<HostForm>('form', { required: true })
+const hues = computed(() => tagHues([...props.allTags, ...props.host.Tags ?? []]))
 
 const renameOpen = ref(false)
 const newName = ref('')
@@ -54,7 +56,7 @@ const setPorts = (ports: string[]) => save(async () => {
         </Button>
       </div>
       <ValueList label="Aliases" :values="host.MatchingDomainAlias ?? []" placeholder="alias.mydomain.com" description="Wildcards such as *.mydomain.com are allowed." :save="setAliases" />
-      <ValueList label="Tags" :values="host.Tags ?? []" :suggestions="allTags" placeholder="mediaserver" description="Used to filter the list of hosts." :parse="splitList" :save="setTags" />
+      <ValueList label="Tags" :values="host.Tags ?? []" :suggestions="allTags" :hues="hues" placeholder="mediaserver" description="Used to filter the list of hosts." :parse="splitList" :save="setTags" />
       <ValueList label="Alternative listening ports" :values="host.ListeningPorts ?? []" placeholder=":8080 or 192.168.1.1:8080" description="Ports this host also listens on, next to the main port." :save="setPorts" />
     </SectionCard>
 
@@ -80,7 +82,7 @@ const setPorts = (ports: string[]) => save(async () => {
     </div>
   </SectionCard>
 
-  <FormDialog v-model:open="renameOpen" title="Rename host" action="Rename" :submit="submitName">
+  <FormDialog v-model:open="renameOpen" title="Rename host" :submit="submitName">
     <TextField v-model="newName" label="Hostname" required placeholder="new.example.com" />
   </FormDialog>
 </template>

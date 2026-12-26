@@ -103,7 +103,7 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
       </div>
       <div v-else class="flex flex-col items-start gap-3 text-sm">
         <p>The endpoint is only reachable on this machine. Claude needs a host with its own domain.</p>
-        <Button variant="outline" size="sm" :disabled="!data.Running" @click="hostOpen = true">Create host</Button>
+        <Button variant="outline" size="sm" :disabled="!data.Running" @click="hostOpen = true">Save</Button>
       </div>
       <StepList class="[&_a]:underline [&_p]:text-muted-foreground [&_p]:-mt-1.5">
         <StepItem title="Serve it over HTTPS"><p>The domain needs a valid certificate and port 443. Leave SSO, basic auth and CAPTCHA off for its host, as the token protects it.</p></StepItem>

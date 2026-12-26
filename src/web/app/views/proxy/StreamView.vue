@@ -132,7 +132,7 @@ async function remove(rule: StreamRule) {
     </CardContent>
   </Card>
 
-  <FormDialog v-model:open="open" :title="editing ? 'Edit stream proxy' : 'Add stream proxy'" :action="editing ? 'Save' : 'Add'" :submit="submit">
+  <FormDialog v-model:open="open" :title="editing ? 'Edit stream proxy' : 'Add stream proxy'" :submit="submit">
     <TextField v-model="form.name" label="Name" required placeholder="Minecraft server" />
     <TextField v-model="form.listenAddr" label="Listen on" required placeholder=":25565" description="Such as :25565 or 127.0.0.1:25565. With Docker, also expose this port." />
     <TextField v-model="form.proxyAddr" label="Target" required placeholder="192.168.1.100:25565" />

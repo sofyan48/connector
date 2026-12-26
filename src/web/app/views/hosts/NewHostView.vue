@@ -211,7 +211,7 @@ function pick(container: string, target: string) {
       <FlowStrip label="Your new rule" :nodes="preview" vertical>
         <p class="text-muted-foreground text-pretty">Point the DNS record of {{ name || 'the domain' }} to this server before you open it.</p>
         <Button type="submit" form="new-host" :disabled="pending">
-          <Spinner v-if="pending" data-icon="inline-start" /> Create host
+          <Spinner v-if="pending" data-icon="inline-start" /> Save
         </Button>
       </FlowStrip>
       <SectionCard title="After you create it">

@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"sync"
 	"testing"
 	"testing/iotest"
 
@@ -81,7 +80,7 @@ func TestRateLimitBeforeWAFRules(t *testing.T) {
 		parent:               router,
 	}
 	ep.InitializeExploitDetector()
-	router.ProxyEndpoints = &sync.Map{}
+	router.ProxyEndpoints = &EndpointTable{}
 	router.ProxyEndpoints.Store("test.local", ep)
 
 	for name, serve := range map[string]func(http.ResponseWriter, *http.Request){

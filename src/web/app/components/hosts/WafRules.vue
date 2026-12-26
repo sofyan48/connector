@@ -100,7 +100,7 @@ async function remove(rule: WAFRule) {
       <PlusIcon data-icon="inline-start" /> Add WAF rule
     </Button>
 
-    <FormDialog v-model:open="open" wide :title="editing ? `Edit rule ${editing.priority}` : 'Add WAF rule'" description="The matching rule with the lowest priority number decides. Requests that match no rule are allowed." action="Save rule" :submit="submit">
+    <FormDialog v-model:open="open" wide :title="editing ? `Edit rule ${editing.priority}` : 'Add WAF rule'" description="The matching rule with the lowest priority number decides. Requests that match no rule are allowed." :submit="submit">
       <TextField v-model="form.priority" type="number" min="0" max="2147483647" required label="Priority" description="0 is evaluated first. Leave gaps, such as 1000 and 1010, to insert rules later." />
       <TextField v-model="form.description" label="Description (optional)" maxlength="256" placeholder="Block admin panel" />
       <SelectField v-model="form.mode" label="Mode" :options="[{ value: 'advanced', label: 'Advanced (expression)' }, { value: 'basic', label: 'Basic (source IP ranges)' }]" />

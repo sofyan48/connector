@@ -51,7 +51,7 @@ async function create() {
 </script>
 
 <template>
-  <FormDialog v-model:open="open" title="Create a host for MCP" description="Claude connects from the internet, so the endpoint needs its own domain. Cancel if you only use it on this machine." action="Create host" :submit="create">
+  <FormDialog v-model:open="open" title="Create a host for MCP" description="Claude connects from the internet, so the endpoint needs its own domain. Cancel if you only use it on this machine." action="Save" :submit="create">
     <TextField v-model="form.domain" label="Domain" required autofocus autocomplete="off" spellcheck="false" placeholder="mcp.example.com" :description="`Its DNS record has to point to this server. Requests go to 127.0.0.1:${port}.`" />
     <SelectField v-model="form.access" label="Access rule" :options="(accessRules ?? [{ ID: 'default', Name: 'Default' }]).map(rule => ({ value: rule.ID, label: rule.Name }))" description="A rule that only allows your AI provider is safer" />
     <SwitchField v-if="ingress?.tls" v-model="form.certificate" label="Request a certificate" description="From your preferred authority. Turn off if you already have one for this domain." />

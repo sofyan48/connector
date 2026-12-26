@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/sofyan48/connector/mod/domainapi"
@@ -25,7 +24,7 @@ func TestDomainBackendRedirects(t *testing.T) {
 		}
 	}
 	open()
-	dynamicProxyRouter = &dynamicproxy.Router{ProxyEndpoints: &sync.Map{}}
+	dynamicProxyRouter = &dynamicproxy.Router{ProxyEndpoints: &dynamicproxy.EndpointTable{}}
 	for domain, tags := range map[string][]string{"*.example.com": nil, "*": nil, "customer.com": {domainAPITag}} {
 		dynamicProxyRouter.ProxyEndpoints.Store(domain, &dynamicproxy.ProxyEndpoint{RootOrMatchingDomain: domain, Tags: tags})
 	}
