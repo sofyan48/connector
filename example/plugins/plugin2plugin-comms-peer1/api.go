@@ -58,7 +58,7 @@ func sendMessageToPeer(config *plugin.ConfigureSpec, message string) error {
 	if resp.StatusCode != http.StatusOK {
 		response_body, _ := io.ReadAll(resp.Body)
 		fmt.Printf("Response Body: %s\n", string(response_body))
-		return fmt.Errorf("failed to call the zoraxy API: %s, %v", resp.Status, string(response_body))
+		return fmt.Errorf("failed to call the Connector API: %s, %v", resp.Status, string(response_body))
 	}
 
 	return nil
