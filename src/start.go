@@ -24,6 +24,7 @@ import (
 	"imuslab.com/zoraxy/mod/database"
 	"imuslab.com/zoraxy/mod/database/dbinc"
 	"imuslab.com/zoraxy/mod/dockerux"
+	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
 	"imuslab.com/zoraxy/mod/dynamicproxy/errorpage"
 	"imuslab.com/zoraxy/mod/dynamicproxy/loadbalance"
 	"imuslab.com/zoraxy/mod/dynamicproxy/redirection"
@@ -35,6 +36,7 @@ import (
 	"imuslab.com/zoraxy/mod/info/shellexec"
 	"imuslab.com/zoraxy/mod/info/usageinfo"
 	"imuslab.com/zoraxy/mod/mdns"
+	"imuslab.com/zoraxy/mod/mtls"
 	"imuslab.com/zoraxy/mod/netstat"
 	"imuslab.com/zoraxy/mod/pathrule"
 	"imuslab.com/zoraxy/mod/plugins"
@@ -43,7 +45,6 @@ import (
 	"imuslab.com/zoraxy/mod/statistic"
 	"imuslab.com/zoraxy/mod/statistic/analytic"
 	"imuslab.com/zoraxy/mod/streamproxy"
-	"imuslab.com/zoraxy/mod/mtls"
 	"imuslab.com/zoraxy/mod/tlscert"
 	"imuslab.com/zoraxy/mod/webserv"
 )
@@ -59,6 +60,9 @@ import (
 */
 
 func startupSequence() {
+	//Before anything creates a proxy, plugins included
+	dpcore.SetDefaultResponseHeaderTimeout(time.Duration(*proxyUpstreamTimeout) * time.Second)
+
 	//Start a system wide logger and log viewer
 	l, err := logger.NewLogger(LOG_PREFIX, *path_logFile)
 	if err == nil {
@@ -168,11 +172,8 @@ func startupSequence() {
 
 	//Create a geodb store
 	geodbStore, err = geodb.NewGeoDb(sysdb, &geodb.StoreOptions{
-		AllowSlowIpv4LookUp:          !*enableHighSpeedGeoIPLookup,
-		AllowSlowIpv6Lookup:          !*enableHighSpeedGeoIPLookup,
-		Logger:                       SystemWideLogger,
-		SlowLookupCacheClearInterval: GEODB_CACHE_CLEAR_INTERVAL * time.Minute,
-		ExternalGeoDBFolder:          CONF_GEODB_PATH,
+		Logger:              SystemWideLogger,
+		ExternalGeoDBFolder: CONF_GEODB_PATH,
 	})
 	if err != nil {
 		panic(err)

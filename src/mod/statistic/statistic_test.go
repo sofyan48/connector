@@ -160,10 +160,7 @@ func generateTestRequestInfo(db *database.Database) statistic.RequestInfo {
 
 	//Resolve the country code for this IP
 	ipLocation := "unknown"
-	geoIpResolver, err := geodb.NewGeoDb(db, &geodb.StoreOptions{
-		AllowSlowIpv4LookUp: false,
-		AllowSlowIpv6Lookup: true, //Just to save some RAM
-	})
+	geoIpResolver, err := geodb.NewGeoDb(db, &geodb.StoreOptions{})
 
 	if err == nil {
 		ipInfo, _ := geoIpResolver.ResolveCountryCodeFromIP(randomIpAddr)

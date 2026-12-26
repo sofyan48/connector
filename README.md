@@ -148,7 +148,7 @@ Usage of connector:
   -enablelog
         Enable system wide logging, set to false for writing log to STDOUT only (default true)
   -fastgeoip
-        Enable high speed geoip lookup, requires 1GB extra memory. Set to false on low end devices (default true)
+        No longer has an effect, geoip lookups are always fast. Kept for existing start scripts (default true)
   -h2_conn_buffer int
         HTTP/2 max upload buffer per connection in bytes, min 65536 (0 = Go default)
   -h2_max_concurrent_streams uint
@@ -183,6 +183,8 @@ Usage of connector:
         Temporary folder path (default "./tmp")
   -update_geoip
         Download the latest GeoIP data and exit
+  -upstreamtimeout int
+        Time to wait for the response headers of upstreams without their own timeout in seconds (0 = disabled) (default 300)
   -uuid string
         sys.uuid file path (default "./sys.uuid")
   -version

@@ -176,6 +176,9 @@ type GoogleRecaptchaResponse struct {
 	ErrorCodes  []string `json:"error-codes"`
 }
 
+// VerifyClient sends tokens to the CAPTCHA provider
+var VerifyClient = &http.Client{Timeout: 15 * time.Second}
+
 // VerifyCloudflareToken verifies a Cloudflare Turnstile token
 func VerifyCloudflareToken(token, secretKey, remoteIP string) (bool, error) {
 	if token == "" || secretKey == "" {
@@ -190,7 +193,7 @@ func VerifyCloudflareToken(token, secretKey, remoteIP string) (bool, error) {
 		formData.Add("remoteip", remoteIP)
 	}
 
-	resp, err := http.PostForm(CloudflareTurnstileAPI, formData)
+	resp, err := VerifyClient.PostForm(CloudflareTurnstileAPI, formData)
 	if err != nil {
 		return false, fmt.Errorf("failed to verify token: %w", err)
 	}
@@ -227,7 +230,7 @@ func VerifyGoogleRecaptchaToken(token, secretKey, remoteIP string, version strin
 		formData.Add("remoteip", remoteIP)
 	}
 
-	resp, err := http.PostForm(GoogleRecaptchaAPIv2v3, formData)
+	resp, err := VerifyClient.PostForm(GoogleRecaptchaAPIv2v3, formData)
 	if err != nil {
 		return false, fmt.Errorf("failed to verify token: %w", err)
 	}

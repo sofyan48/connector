@@ -6,7 +6,9 @@ import (
 	"log"
 	"net"
 	"os"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	proxyproto "github.com/pires/go-proxyproto"
@@ -18,6 +20,14 @@ import (
 
 // defaultUDPTimeout is the idle-session timeout used for UDP proxy sessions
 const defaultUDPTimeout = 60 * time.Second
+
+// maxUDPSessions limits the sessions of one proxy rule. Each uses a socket and a
+// goroutine, and UDP source addresses can be forged, so a flood could otherwise use
+// up the file descriptors of the whole process. Known clients are served at the limit
+var maxUDPSessions int64 = 8192
+
+// udpLimitLogInterval keeps a flood from filling the log as well
+const udpLimitLogInterval = 10 * time.Second
 
 // Information maintained for each client/server connection
 type udpClientServerConn struct {
@@ -54,17 +64,17 @@ func initUDPConnections(listenAddr string, targetAddress string) (*net.UDPConn, 
 	if err != nil {
 		return nil, nil, err
 	}
+	//Before listening, so an invalid target does not leave the port occupied
+	outboundConn, err := net.ResolveUDPAddr("udp", targetAddress)
+	if err != nil {
+		return nil, nil, err
+	}
 	inboundConn, err := net.ListenUDP("udp", saddr)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	log.Println("[UDP] Proxy listening on " + listenAddr)
-
-	outboundConn, err := net.ResolveUDPAddr("udp", targetAddress)
-	if err != nil {
-		return nil, nil, err
-	}
 
 	return inboundConn, outboundConn, nil
 }
@@ -79,6 +89,7 @@ func (c *ProxyRelayInstance) RunUDPConnectionRelay(conn *udpClientServerConn, li
 		// Only delete if the map still points to *this* connection so we never
 		// clobber a freshly recreated session for the same client address.
 		c.udpClientMap.CompareAndDelete(saddr, conn)
+		c.udpSessions.Add(-1)
 	}()
 
 	var buffer [1500]byte
@@ -162,25 +173,18 @@ func (c *ProxyRelayInstance) ForwardUDP(address1, address2 string, stopChan chan
 	}
 
 	go func() {
-		//Stop channel receiver
-		for {
-			select {
-			case <-stopChan:
-				//Stop signal received
-				//Stop server -> client forwarder
-				c.CloseAllUDPConnections()
-				//Stop client -> server forwarder
-				//Force close, will terminate ReadFromUDP for inbound listener
-				lisener.Close()
-				return
-			default:
-				time.Sleep(100 * time.Millisecond)
-			}
-		}
-
+		//Stop signal received
+		<-stopChan
+		//Stop client -> server forwarder first, so no new sessions are created
+		//Force close, will terminate ReadFromUDP for inbound listener
+		lisener.Close()
+		//Stop server -> client forwarder
+		c.CloseAllUDPConnections()
 	}()
 
 	var buffer [1500]byte
+	var lastLimitLog time.Time
+	retry := retryBackoff{}
 	for {
 		n, cliaddr, err := lisener.ReadFromUDP(buffer[0:])
 		if err != nil {
@@ -188,9 +192,11 @@ func (c *ProxyRelayInstance) ForwardUDP(address1, address2 string, stopChan chan
 				//Proxy stopped
 				return nil
 			}
+			retry.wait()
 			continue
 		}
-		*c.aTobAccumulatedByteTransfer += int64(n)
+		retry.reset()
+		atomic.AddInt64(c.aTobAccumulatedByteTransfer, int64(n))
 		saddr := cliaddr.String()
 		rawConn, found := c.udpClientMap.Load(saddr)
 		var conn *udpClientServerConn
@@ -202,10 +208,19 @@ func (c *ProxyRelayInstance) ForwardUDP(address1, address2 string, stopChan chan
 				continue
 			}
 
+			if c.udpSessions.Load() >= maxUDPSessions {
+				if time.Since(lastLimitLog) > udpLimitLogInterval {
+					lastLimitLog = time.Now()
+					c.parent.logf("[UDP] "+c.Name+" reached the limit of "+strconv.FormatInt(maxUDPSessions, 10)+" sessions, new clients are ignored", nil)
+				}
+				continue
+			}
+
 			conn = createNewUDPConn(targetAddr, cliaddr, c.udpIdleTimeout())
 			if conn == nil {
 				continue
 			}
+			c.udpSessions.Add(1)
 			c.udpClientMap.Store(saddr, conn)
 			c.LogMsg("[UDP] Created new connection for client "+saddr, nil)
 			// Fire up routine to manage new connection

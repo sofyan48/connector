@@ -61,7 +61,6 @@ const (
 	MDNS_IDENTIFY_VENDOR         = "imuslab.com"
 	MDNS_SCAN_TIMEOUT            = 30 /* Seconds */
 	MDNS_SCAN_UPDATE_INTERVAL    = 15 /* Minutes */
-	GEODB_CACHE_CLEAR_INTERVAL   = 15 /* Minutes */
 	CSRF_COOKIENAME              = "zoraxy_csrf"
 	LOG_PREFIX                   = "zr"
 	LOG_EXTENSION                = ".log"
@@ -70,16 +69,16 @@ const (
 
 /* System Startup Flags */
 var (
-	webUIPort                  = flag.String("port", ":8000", "Management web interface listening port")
-	databaseBackend            = flag.String("db", "auto", "Database backend to use (leveldb, boltdb, auto) Note that fsdb will be used on unsupported platforms like RISCV")
-	noauth                     = flag.Bool("noauth", false, "Disable authentication for management interface")
-	showver                    = flag.Bool("version", false, "Show version of this server")
-	allowSshLoopback           = flag.Bool("sshlb", false, "Allow loopback web ssh connection (DANGER)")
-	allowMdnsScanning          = flag.Bool("mdns", true, "Enable mDNS scanner and transponder")
-	mdnsName                   = flag.String("mdnsname", "", "mDNS name, leave empty to use default (connector_{node-uuid}.local)")
-	runningInDocker            = flag.Bool("docker", false, "Run Connector in docker compatibility mode")
-	enableHighSpeedGeoIPLookup = flag.Bool("fastgeoip", true, "Enable high speed geoip lookup, disable this if you are using a very small memory footprint device")
-	enableAutoUpdate           = flag.Bool("cfgupgrade", true, "Enable auto config upgrade if breaking change is detected")
+	webUIPort         = flag.String("port", ":8000", "Management web interface listening port")
+	databaseBackend   = flag.String("db", "auto", "Database backend to use (leveldb, boltdb, auto) Note that fsdb will be used on unsupported platforms like RISCV")
+	noauth            = flag.Bool("noauth", false, "Disable authentication for management interface")
+	showver           = flag.Bool("version", false, "Show version of this server")
+	allowSshLoopback  = flag.Bool("sshlb", false, "Allow loopback web ssh connection (DANGER)")
+	allowMdnsScanning = flag.Bool("mdns", true, "Enable mDNS scanner and transponder")
+	mdnsName          = flag.String("mdnsname", "", "mDNS name, leave empty to use default (connector_{node-uuid}.local)")
+	runningInDocker   = flag.Bool("docker", false, "Run Connector in docker compatibility mode")
+	_                 = flag.Bool("fastgeoip", true, "No longer has an effect, geoip lookups are always fast. Kept for existing start scripts")
+	enableAutoUpdate  = flag.Bool("cfgupgrade", true, "Enable auto config upgrade if breaking change is detected")
 
 	/* Acme Configuration Flags */
 	acmeAutoRenewInterval = flag.Int("autorenew", 86400, "ACME auto TLS/SSL certificate renew check interval (seconds)")
@@ -101,6 +100,7 @@ var (
 	/* Proxy Timeout Configuration Flags */
 	proxyReadHeaderTimeout = flag.Int("readheadertimeout", 30, "Proxy server read header timeout in seconds (0 = disabled)")
 	proxyWriteTimeout      = flag.Int("writetimeout", 0, "Proxy server write timeout in seconds (0 = disabled, recommended for long-running requests)")
+	proxyUpstreamTimeout   = flag.Int("upstreamtimeout", 300, "Time to wait for the response headers of upstreams without their own timeout in seconds (0 = disabled)")
 	proxyIdleTimeout       = flag.Int("idletimeout", 300, "Proxy server idle keep-alive connection timeout in seconds (0 = disabled)")
 
 	/* HTTP/2 Configuration Flags */

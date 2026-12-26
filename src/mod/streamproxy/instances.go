@@ -51,9 +51,10 @@ func (c *ProxyRelayInstance) Start() error {
 		go func() {
 			err := c.ForwardUDP(c.ListeningAddress, c.ProxyTargetAddr, udpStopChan)
 			if err != nil {
+				//Nothing receives from the channel anymore, Stop would block on it
+				c.udpStopChan = nil
 				if !c.UseTCP {
 					c.Running = false
-					c.udpStopChan = nil
 					c.parent.SaveConfigToDatabase()
 				}
 				c.parent.logf("[proto:udp] Error starting stream proxy "+c.Name+"("+c.UUID+")", err)

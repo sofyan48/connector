@@ -24,7 +24,6 @@ docker run -d \
   -v /path/to/connector/config/:/opt/zoraxy/config/ \
   -v /path/to/connector/plugin/:/opt/zoraxy/plugin/ \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  -e FASTGEOIP="true" \
   -e TZ="America/New_York" \
   ghcr.io/sofyan48/connector:latest
 ```
@@ -87,7 +86,7 @@ Variables are the same as those in [Start Parameters](../README.md#start-paramet
 | `DOCKER` | `true` (Boolean) | Run Connector in docker compatibility mode. |
 | `EARLYRENEW` | `30` (Integer) | Number of days to early renew a soon expiring certificate. |
 | `ENABLELOG` | `true` (Boolean) | Enable system wide logging, set to false for writing log to STDOUT only. |
-| `FASTGEOIP` | `false`  (Boolean) | Enable high speed geoip lookup, requires 1GB extra memory (Not recommend for low end devices). |
+| `FASTGEOIP` | `false`  (Boolean) | No longer has an effect, geoip lookups are always fast. |
 | `MDNS` | `true` (Boolean) | Enable mDNS scanner and transponder. |
 | `MDNSNAME` | `''` (String) | mDNS name, leave empty to use default (connector_{node-uuid}.local). |
 | `NOAUTH` | `false` (Boolean) | Disable authentication for management interface. |
@@ -96,6 +95,7 @@ Variables are the same as those in [Start Parameters](../README.md#start-paramet
 | `SSHLB` | `false` (Boolean) | Allow loopback web ssh connection (DANGER). |
 | `TZ` | `Etc/UTC` (String) | Define timezone using [standard tzdata values](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). |
 | `UPDATE_GEOIP` | `false` (Boolean) | Download the latest GeoIP data and exit. |
+| `UPSTREAMTIMEOUT` | `300` (Integer) | Seconds to wait for the response headers of upstreams without their own timeout, 0 to disable. |
 | `VERSION` | `false` (Boolean) | Show version of this server. |
 | `WEBROOT` | `./www` (String) | Static web server root folder. Only allow change in start parameters. |
 | `ZEROTIER` | `false` (Boolean) | Enable ZeroTier functionality for GAN. |

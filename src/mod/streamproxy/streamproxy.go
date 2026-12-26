@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 
 	"github.com/google/uuid"
 	"imuslab.com/zoraxy/mod/access"
@@ -73,12 +74,13 @@ type ProxyRelayInstance struct {
 	Timeout              int                  //Timeout for connection in sec
 
 	/* Internal */
-	tcpStopChan                 chan bool //Stop channel for TCP listener
-	udpStopChan                 chan bool //Stop channel for UDP listener
-	aTobAccumulatedByteTransfer *int64    //Accumulated byte transfer from A to B
-	bToaAccumulatedByteTransfer *int64    //Accumulated byte transfer from B to A
-	udpClientMap                sync.Map  //map storing the UDP client-server connections
-	parent                      *Manager  `json:"-"`
+	tcpStopChan                 chan bool    //Stop channel for TCP listener
+	udpStopChan                 chan bool    //Stop channel for UDP listener
+	aTobAccumulatedByteTransfer *int64       //Accumulated byte transfer from A to B
+	bToaAccumulatedByteTransfer *int64       //Accumulated byte transfer from B to A
+	udpClientMap                sync.Map     //map storing the UDP client-server connections
+	udpSessions                 atomic.Int64 //Number of UDP sessions, limited by maxUDPSessions
+	parent                      *Manager     `json:"-"`
 }
 
 type Options struct {

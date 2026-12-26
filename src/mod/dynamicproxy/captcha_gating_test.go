@@ -109,8 +109,8 @@ func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { retu
 func stubCaptchaProvider(t *testing.T) *url.Values {
 	t.Helper()
 	sent := &url.Values{}
-	originalTransport := http.DefaultClient.Transport
-	http.DefaultClient.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+	originalTransport := captcha.VerifyClient.Transport
+	captcha.VerifyClient.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		body, _ := io.ReadAll(r.Body)
 		*sent, _ = url.ParseQuery(string(body))
 		return &http.Response{
@@ -120,7 +120,7 @@ func stubCaptchaProvider(t *testing.T) *url.Values {
 			Request:    r,
 		}, nil
 	})
-	t.Cleanup(func() { http.DefaultClient.Transport = originalTransport })
+	t.Cleanup(func() { captcha.VerifyClient.Transport = originalTransport })
 	return sent
 }
 

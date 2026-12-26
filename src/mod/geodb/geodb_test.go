@@ -42,10 +42,7 @@ func TestTrieConstruct(t *testing.T) {
 func TestResolveCountryCodeFromIP(t *testing.T) {
 	// Create a new store
 	store, err := NewGeoDb(nil, &StoreOptions{
-		AllowSlowIpv4LookUp:          false, //false to use fast geodb mode for ipv4 lookup
-		AllowSlowIpv6Lookup:          false, //false to use fast geodb mode for ipv6 lookup
-		Logger:                       &logger.Logger{},
-		SlowLookupCacheClearInterval: 0,
+		Logger: &logger.Logger{},
 	})
 	if err != nil {
 		t.Errorf("error creating store: %v", err)

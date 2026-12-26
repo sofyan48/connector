@@ -3,16 +3,22 @@ package plugins
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
 	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin"
 )
+
+// sniffClient asks plugins about requests. Every proxied request waits for the answer
+var sniffClient = &http.Client{Timeout: 30 * time.Second}
 
 // StartDynamicForwardRouter create and start a dynamic forward router for
 // this plugin
@@ -115,7 +121,7 @@ func (p *Plugin) HandleDynamicRoute(w http.ResponseWriter, r *http.Request, clie
 	//Generate a unique request ID
 	uniqueRequestID := uuid.New().String()
 
-	req, err := http.NewRequest("POST", sniffURL.String(), bytes.NewBuffer(jsonData))
+	req, err := http.NewRequestWithContext(r.Context(), "POST", sniffURL.String(), bytes.NewBuffer(jsonData))
 	if err != nil {
 		// Error when creating the request, let the next plugin handle the request
 		return false, nil
@@ -123,8 +129,20 @@ func (p *Plugin) HandleDynamicRoute(w http.ResponseWriter, r *http.Request, clie
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Zoraxy-RequestID", uniqueRequestID)
 
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := sniffClient.Do(req)
+	if r.Context().Err() != nil {
+		// The client is gone, there is nobody left to answer
+		if err == nil {
+			resp.Body.Close()
+		}
+		return true, nil
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		// The plugin may be there to block requests, so do not let this one pass unchecked
+		http.Error(w, http.StatusText(http.StatusGatewayTimeout), http.StatusGatewayTimeout)
+		return true, &Denial{Status: http.StatusGatewayTimeout, Plugin: sanitizeDenyReason(p.Spec.ID), Reason: "sniff-timeout"}
+	}
 	if err != nil {
 		// Error when sending the request, let the next plugin handle the request
 		return false, nil

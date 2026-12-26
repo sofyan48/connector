@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	proxyproto "github.com/pires/go-proxyproto"
@@ -35,7 +36,7 @@ func isValidPort(port string) bool {
 func (c *ProxyRelayInstance) connCopy(conn1 net.Conn, conn2 net.Conn, wg *sync.WaitGroup, accumulator *int64) {
 	defer wg.Done()
 	n, _ := io.Copy(conn1, conn2)
-	*accumulator += n //Add to accumulator
+	atomic.AddInt64(accumulator, n) //Shared by all connections of this instance
 	// Close both ends whether the copy ended with EOF or an error (e.g. the other
 	// direction already closed the socket), so the opposite copy returns too.
 	conn1.Close()
@@ -75,32 +76,71 @@ func (c *ProxyRelayInstance) forward(conn1 net.Conn, conn2 net.Conn, aTob *int64
 	wg.Wait()
 }
 
-func (c *ProxyRelayInstance) accept(listener net.Listener) (net.Conn, error) {
-	conn, err := listener.Accept()
-	if err != nil {
-		return nil, err
-	}
+// tcpDialTimeout limits how long a client waits for an unreachable target
+const tcpDialTimeout = 10 * time.Second
 
-	// Check if connection is allowed by access control policy
-	if addr, ok := conn.RemoteAddr().(*net.TCPAddr); ok {
-		accessRule := c.getEffectiveAccessRule()
-		if accessRule != nil {
-			if !accessRule.AllowConnectionAccess(conn) {
-				time.Sleep(300 * time.Millisecond)
-				conn.Close()
-				c.LogMsg("[x] Connection from "+addr.IP.String()+" rejected by access control policy", nil)
-				return nil, errors.New("Connection from " + addr.IP.String() + " rejected by access control policy")
-			}
-		} else if !c.parent.Options.AccessControlHandler(conn) {
-			time.Sleep(300 * time.Millisecond)
+// Delays between retries after a failed accept or read, see retryBackoff
+const (
+	minRetryDelay = 5 * time.Millisecond
+	maxRetryDelay = time.Second
+)
+
+// retryBackoff slows down a listener loop that keeps failing, e.g. because the
+// process is out of file descriptors. Without it the loop would use a full CPU core
+type retryBackoff struct {
+	delay time.Duration
+}
+
+func (b *retryBackoff) wait() {
+	b.delay = min(max(b.delay*2, minRetryDelay), maxRetryDelay)
+	time.Sleep(b.delay)
+}
+
+func (b *retryBackoff) reset() {
+	b.delay = 0
+}
+
+// allowConnection checks the access control policy for a new TCP connection
+func (c *ProxyRelayInstance) allowConnection(conn net.Conn) bool {
+	if _, ok := conn.RemoteAddr().(*net.TCPAddr); !ok {
+		return true
+	}
+	if accessRule := c.getEffectiveAccessRule(); accessRule != nil {
+		return accessRule.AllowConnectionAccess(conn)
+	}
+	return c.parent.Options.AccessControlHandler(conn)
+}
+
+// serveTCP handles one accepted connection until it is closed
+func (c *ProxyRelayInstance) serveTCP(conn net.Conn, targetAddress string) {
+	if !c.allowConnection(conn) {
+		conn.Close()
+		c.LogMsg("[x] Connection from "+conn.RemoteAddr().String()+" rejected by access control policy", nil)
+		return
+	}
+	c.LogMsg("[√] accept a new client. remote address:["+conn.RemoteAddr().String()+"], local address:["+conn.LocalAddr().String()+"]", nil)
+
+	c.LogMsg("[+] start connect host:["+targetAddress+"]", nil)
+	target, err := net.DialTimeout("tcp", targetAddress, tcpDialTimeout)
+	if err != nil {
+		// temporarily unavailable, don't use fatal.
+		conn.Close()
+		c.LogMsg("[x] connect target address ["+targetAddress+"] failed, closed the connection of ["+conn.RemoteAddr().String()+"]", err)
+		return
+	}
+	c.LogMsg("[→] connect target address ["+targetAddress+"] success.", nil)
+
+	if c.ProxyProtocolVersion != ProxyProtocolDisabled {
+		c.LogMsg("[+] write proxy protocol header to target address ["+targetAddress+"]", nil)
+		if err := WriteProxyProtocolHeader(target, conn, c.ProxyProtocolVersion); err != nil {
+			target.Close()
 			conn.Close()
-			c.LogMsg("[x] Connection from "+addr.IP.String()+" rejected by access control policy", nil)
-			return nil, errors.New("Connection from " + addr.IP.String() + " rejected by access control policy")
+			c.LogMsg("[x] Write proxy protocol header failed, closed the connection of ["+conn.RemoteAddr().String()+"]", err)
+			return
 		}
 	}
 
-	c.LogMsg("[√] accept a new client. remote address:["+conn.RemoteAddr().String()+"], local address:["+conn.LocalAddr().String()+"]", nil)
-	return conn, nil
+	c.forward(target, conn, c.aTobAccumulatedByteTransfer, c.bToaAccumulatedByteTransfer)
 }
 
 func startListener(address string) (net.Listener, error) {
@@ -145,45 +185,21 @@ func (c *ProxyRelayInstance) Port2host(allowPort string, targetAddress string, s
 		server.Close()
 	}()
 
-	//Start blocking loop for accepting connections
+	//Start blocking loop for accepting connections. Everything that depends on
+	//a client runs in its own goroutine, so one client cannot hold up the others
+	retry := retryBackoff{}
 	for {
-		conn, err := c.accept(server)
+		conn, err := server.Accept()
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				//Terminate by stop chan. Exit listener loop
 				return nil
 			}
-			//Connection error. Retry
+			c.LogMsg("[x] Unable to accept a connection, retrying", err)
+			retry.wait()
 			continue
 		}
-
-		go func(targetAddress string) {
-			c.LogMsg("[+] start connect host:["+targetAddress+"]", nil)
-			target, err := net.Dial("tcp", targetAddress)
-			if err != nil {
-				// temporarily unavailable, don't use fatal.
-				c.LogMsg("[x] connect target address ["+targetAddress+"] failed. retry in "+strconv.Itoa(c.Timeout)+" seconds.", nil)
-				conn.Close()
-				c.LogMsg("[←] close the connect at local:["+conn.LocalAddr().String()+"] and remote:["+conn.RemoteAddr().String()+"]", nil)
-				time.Sleep(time.Duration(c.Timeout) * time.Second)
-				return
-			}
-			c.LogMsg("[→] connect target address ["+targetAddress+"] success.", nil)
-
-			if c.ProxyProtocolVersion != ProxyProtocolDisabled {
-				c.LogMsg("[+] write proxy protocol header to target address ["+targetAddress+"]", nil)
-				err = WriteProxyProtocolHeader(target, conn, c.ProxyProtocolVersion)
-				if err != nil {
-					c.LogMsg("[x] Write proxy protocol header failed: "+err.Error(), nil)
-					target.Close()
-					conn.Close()
-					c.LogMsg("[←] close the connect at local:["+conn.LocalAddr().String()+"] and remote:["+conn.RemoteAddr().String()+"]", nil)
-					time.Sleep(time.Duration(c.Timeout) * time.Second)
-					return
-				}
-			}
-
-			c.forward(target, conn, c.aTobAccumulatedByteTransfer, c.bToaAccumulatedByteTransfer)
-		}(targetAddress)
+		retry.reset()
+		go c.serveTCP(conn, targetAddress)
 	}
 }

@@ -69,6 +69,9 @@ type ReverseProxy struct {
 	// the TLS ClientHello (crypto/tls, per RFC 6066). See NewDynamicProxyCore.
 	useRequestHostAsSNI bool
 
+	// variants are the transports derived from Transport, see transport.go
+	variants transportCache
+
 	//Appended by Zoraxy project
 
 }
@@ -327,6 +330,7 @@ func newBaseTransport(opts *DpcoreOptions) *http.Transport {
 		ExpectContinueTimeout: 1 * time.Second,
 		DisableCompression:    true,
 		DisableKeepAlives:     opts.DisableKeepAlive,
+		ResponseHeaderTimeout: defaultResponseHeaderTimeout,
 	}
 
 	if opts.ResponseHeaderTimeout > 0 {
@@ -419,44 +423,24 @@ func (p *ReverseProxy) ProxyHTTP(rw http.ResponseWriter, req *http.Request, rrr 
 	markEmptyBody(outreq)
 
 	// Fix for #997
-	// Only clone transport when configuration needs to change to preserve connection pooling.
-	// Fix for #1088
-	// No per-request SNI cloning is needed because ServerName is set on the shared
-	// transport during NewDynamicProxyCore initialization.
-	needClone := false
-	var trc *http.Transport
-
+	// Only leave the shared transport when the configuration needs to change.
+	// The variants are reused to preserve connection pooling, see transport.go
 	if tr, ok := transport.(*http.Transport); ok {
+		variant := transportKey{base: tr}
+
 		// HTTP/2 has no upgrade mechanism, so an upgrade request must use HTTP/1.1 upstream
-		if rrr.ForceHTTP11 || reqUpType != "" {
-			trc = tr.Clone()
-			needClone = true
-			// Disable HTTP/2 by setting TLSNextProto to a non-nil empty map
-			trc.TLSNextProto = make(map[string]func(authority string, c *tls.Conn) http.RoundTripper)
-			trc.ForceAttemptHTTP2 = false
-		}
+		variant.http11 = rrr.ForceHTTP11 || reqUpType != ""
 
 		// For IP-addressed HTTPS upstreams the shared transport carries no SNI
 		// (see NewDynamicProxyCore). Derive it from the request host so the
 		// backend still receives a valid SNI and can present the right cert.
+		// Empty if the host is itself an IP (Go would omit an IP from the ClientHello).
 		if p.useRequestHostAsSNI {
-			// Skip if empty or itself an IP (Go would omit an IP from the ClientHello).
-			if serverName := sniServerName(outreq.Host); serverName != "" {
-				if !needClone {
-					trc = tr.Clone()
-					needClone = true
-				}
-				cfg := &tls.Config{}
-				if trc.TLSClientConfig != nil {
-					cfg = trc.TLSClientConfig.Clone()
-				}
-				cfg.ServerName = serverName
-				trc.TLSClientConfig = cfg
-			}
+			variant.serverName = strings.ToLower(sniServerName(outreq.Host))
 		}
 
-		if needClone {
-			transport = trc
+		if variant.http11 || variant.serverName != "" {
+			transport = p.variants.get(variant)
 		}
 	}
 

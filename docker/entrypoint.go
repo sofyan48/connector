@@ -177,6 +177,7 @@ func startConnector() (*process, error) {
 		"-plugin=" + getenv("PLUGIN", "/opt/zoraxy/plugin/"),
 		"-port=:" + getenv("PORT", "8000"),
 		"-sshlb=" + getenv("SSHLB", "false"),
+		"-upstreamtimeout=" + getenv("UPSTREAMTIMEOUT", "300"),
 		"-version=" + getenv("VERSION", "false"),
 		"-webroot=" + getenv("WEBROOT", "./www"),
 	}

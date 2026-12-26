@@ -27,24 +27,10 @@ func (s *Store) search(ip string) string {
 	//Search in geotrie tree
 	cc := ""
 	if netutils.IsIPv6(ip) {
-		if dataset.geotrieIpv6 == nil {
-			cc = s.slowSearchIpv6(dataset, ip)
-		} else {
-			cc = dataset.geotrieIpv6.search(ip)
-		}
+		cc = dataset.geotrieIpv6.search(ip)
 	} else {
-		if dataset.geotrie == nil {
-			cc = s.slowSearchIpv4(dataset, ip)
-		} else {
-			cc = dataset.geotrie.search(ip)
-		}
+		cc = dataset.geotrie.search(ip)
 	}
-
-	/*
-		if cc != "" {
-			s.geoipCache.Store(ip, cc)
-		}
-	*/
 	return cc
 }
 

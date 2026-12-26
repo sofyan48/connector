@@ -20,7 +20,13 @@ import (
 const (
 	// DefaultOAuth2ConfigCacheTime defines the default cache duration for OAuth2 configuration
 	DefaultOAuth2ConfigCacheTime = 60 * time.Second
+
+	// providerTimeout limits how long a request waits for the OAuth2 server
+	providerTimeout = 15 * time.Second
 )
+
+// providerClient is used for all requests to the OAuth2 server
+var providerClient = &http.Client{Timeout: providerTimeout}
 
 type OAuth2RouterOptions struct {
 	OAuth2ServerURL              string //The URL of the OAuth 2.0 server server
@@ -235,8 +241,7 @@ func (ar *OAuth2Router) fetchOAuth2Configuration(config *oauth2.Config) (*oauth2
 	if err != nil {
 		return nil, err
 	}
-	client := &http.Client{}
-	if resp, err := client.Do(req); err != nil {
+	if resp, err := providerClient.Do(req); err != nil {
 		return nil, err
 	} else {
 		defer resp.Body.Close()
@@ -263,6 +268,26 @@ func (ar *OAuth2Router) fetchOAuth2Configuration(config *oauth2.Config) (*oauth2
 
 	}
 	return config, nil
+}
+
+// checkUserInfo returns an error unless the OAuth2 server accepts the access token
+func (ar *OAuth2Router) checkUserInfo(ctx context.Context, config *oauth2.Config, accessToken string) error {
+	client := config.Client(context.WithValue(ctx, oauth2.HTTPClient, providerClient), &oauth2.Token{AccessToken: accessToken})
+	//The client made by the oauth2 package only takes over the transport of providerClient
+	client.Timeout = providerClient.Timeout
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, ar.options.OAuth2UserInfoUrl, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return errors.New("user info endpoint returned " + resp.Status)
+	}
+	return nil
 }
 
 func (ar *OAuth2Router) newOAuth2Conf(redirectUrl string) (*oauth2.Config, error) {
@@ -322,7 +347,7 @@ func (ar *OAuth2Router) HandleOAuth2Auth(w http.ResponseWriter, r *http.Request)
 	code := r.URL.Query().Get("code")
 	state := r.URL.Query().Get("state")
 	if r.Method == http.MethodGet && strings.HasPrefix(r.RequestURI, callbackPrefix) && code != "" && state != "" {
-		ctx := context.Background()
+		ctx := context.WithValue(r.Context(), oauth2.HTTPClient, providerClient)
 		var authCodeOptions []oauth2.AuthCodeOption
 		if ar.options.OAuth2CodeChallengeMethod == "PKCE" || ar.options.OAuth2CodeChallengeMethod == "PKCE_S256" {
 			verifierCookie, err := r.Cookie(verifierCookie)
@@ -385,15 +410,7 @@ func (ar *OAuth2Router) HandleOAuth2Auth(w http.ResponseWriter, r *http.Request)
 		if cookie.Value == "" {
 			unauthorized = true
 		} else {
-			ctx := context.Background()
-			client := oauthConfig.Client(ctx, &oauth2.Token{AccessToken: cookie.Value})
-			req, err := client.Get(ar.options.OAuth2UserInfoUrl)
-			if err != nil {
-				ar.options.Logger.PrintAndLog("OAuth2", "Failed to get user info", err)
-				unauthorized = true
-			}
-			defer req.Body.Close()
-			if req.StatusCode != http.StatusOK {
+			if err := ar.checkUserInfo(r.Context(), oauthConfig, cookie.Value); err != nil {
 				ar.options.Logger.PrintAndLog("OAuth2", "Failed to get user info", err)
 				unauthorized = true
 			}

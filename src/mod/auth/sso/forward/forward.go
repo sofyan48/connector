@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"imuslab.com/zoraxy/mod/database"
 	"imuslab.com/zoraxy/mod/info/logger"
@@ -57,6 +58,9 @@ type AuthRouter struct {
 	options *AuthRouterOptions
 }
 
+// authzTimeout limits how long a request waits for the Authz Server
+const authzTimeout = 30 * time.Second
+
 // NewAuthRouter creates a new AuthRouter object
 func NewAuthRouter(options *AuthRouterOptions) *AuthRouter {
 	options.Database.NewTable(DatabaseTable)
@@ -85,6 +89,7 @@ func NewAuthRouter(options *AuthRouterOptions) *AuthRouter {
 
 	r := &AuthRouter{
 		client: &http.Client{
+			Timeout: authzTimeout,
 			CheckRedirect: func(r *http.Request, via []*http.Request) (err error) {
 				return http.ErrUseLastResponse
 			},
@@ -220,7 +225,7 @@ func (ar *AuthRouter) HandleAuthProviderRouting(w http.ResponseWriter, r *http.R
 	}
 
 	// Make a request to Authz Server to verify the request
-	req, err := http.NewRequest(http.MethodGet, ar.options.Address, nil)
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, ar.options.Address, nil)
 	if err != nil {
 		return ar.handle500Error(w, err, "Unable to create request")
 	}

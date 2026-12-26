@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"imuslab.com/zoraxy/mod/plugins/zoraxy_plugin"
 )
@@ -156,5 +157,37 @@ func TestSanitizeDenyReason(t *testing.T) {
 		if got := sanitizeDenyReason(in); got != want {
 			t.Errorf("sanitizeDenyReason(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// A plugin that does not answer in time may be one that blocks requests, so the
+// request must be rejected instead of being forwarded unchecked
+func TestHandleDynamicRoute_SniffTimeout(t *testing.T) {
+	previous := sniffClient
+	sniffClient = &http.Client{Timeout: 50 * time.Millisecond}
+	defer func() { sniffClient = previous }()
+
+	release := make(chan struct{})
+	p, ingressHits, stop := startSniffPlugin(t, func(http.ResponseWriter, *http.Request) { <-release })
+	defer stop()
+	defer close(release)
+
+	rec := httptest.NewRecorder()
+	handled, denial := p.HandleDynamicRoute(rec, httptest.NewRequest("GET", "http://example.com/", nil), "203.0.113.5")
+	if !handled || denial == nil || denial.Reason != "sniff-timeout" {
+		t.Fatalf("expected a logged denial, got handled=%v denial=%+v", handled, denial)
+	}
+	if rec.Code != http.StatusGatewayTimeout || *ingressHits != 0 {
+		t.Fatalf("expected 504 without reaching the ingress, got %d and %d hits", rec.Code, *ingressHits)
+	}
+}
+
+// Plugins that are not running keep being skipped
+func TestHandleDynamicRoute_PluginDown(t *testing.T) {
+	p, _, stop := startSniffPlugin(t, func(http.ResponseWriter, *http.Request) {})
+	stop()
+	handled, denial := p.HandleDynamicRoute(httptest.NewRecorder(), httptest.NewRequest("GET", "http://example.com/", nil), "203.0.113.5")
+	if handled || denial != nil {
+		t.Fatalf("expected the request to pass, got handled=%v denial=%+v", handled, denial)
 	}
 }

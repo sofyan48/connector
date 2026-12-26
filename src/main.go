@@ -43,6 +43,7 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/gorilla/csrf"
@@ -176,7 +177,14 @@ func main() {
 		SystemWideLogger.Println(SYSTEM_NAME + " started. Visit control panel at http://" + *webUIPort)
 	}
 
-	err = http.ListenAndServe(*webUIPort, entryMux)
+	//No read or write timeout, uploads and live streams can take long
+	webUIServer := &http.Server{
+		Addr:              *webUIPort,
+		Handler:           entryMux,
+		ReadHeaderTimeout: 30 * time.Second,
+		IdleTimeout:       5 * time.Minute,
+	}
+	err = webUIServer.ListenAndServe()
 
 	if err != nil {
 		log.Fatal(err)

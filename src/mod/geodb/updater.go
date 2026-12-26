@@ -147,8 +147,8 @@ func (s *Store) GetUpdaterStatus() *UpdaterStatus {
 
 	if dataset := s.dataset.Load(); dataset != nil {
 		status.UsingExternalDB = dataset.usingExternalDb
-		status.IPv4EntryCount = len(dataset.geodb)
-		status.IPv6EntryCount = len(dataset.geodbIpv6)
+		status.IPv4EntryCount = dataset.ipv4EntryCount
+		status.IPv6EntryCount = dataset.ipv6EntryCount
 	}
 
 	//Use the modification time of the downloaded dataset as its version
