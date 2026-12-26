@@ -15,11 +15,6 @@ import (
 	proxyproto "github.com/pires/go-proxyproto"
 )
 
-func isValidIP(ip string) bool {
-	parsedIP := net.ParseIP(ip)
-	return parsedIP != nil
-}
-
 func isValidPort(port string) bool {
 	portInt, err := strconv.Atoi(port)
 	if err != nil {

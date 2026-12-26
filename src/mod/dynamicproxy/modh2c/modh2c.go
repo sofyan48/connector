@@ -8,12 +8,8 @@ package modh2c
 
 import (
 	"context"
-	"crypto/tls"
-	"net"
 	"net/http"
 	"time"
-
-	"golang.org/x/net/http2"
 )
 
 type H2CRoundTripper struct {
@@ -21,6 +17,13 @@ type H2CRoundTripper struct {
 
 func NewH2CRoundTripper() *H2CRoundTripper {
 	return &H2CRoundTripper{}
+}
+
+// newH2CTransport returns a transport that only speaks HTTP/2 over cleartext TCP
+func newH2CTransport() *http.Transport {
+	protocols := new(http.Protocols)
+	protocols.SetUnencryptedHTTP2(true)
+	return &http.Transport{Protocols: protocols}
 }
 
 // Example from https://github.com/thrawn01/h2c-golang-example/blob/master/cmd/client/main.go
@@ -36,13 +39,7 @@ func (h2c *H2CRoundTripper) RoundTrip(req *http.Request) (*http.Response, error)
 	// Copy headers
 	req.Header = req.Header.Clone()
 
-	tr := &http2.Transport{
-		AllowHTTP: true,
-		DialTLSContext: func(ctx context.Context, network, addr string, cfg *tls.Config) (net.Conn, error) {
-			var d net.Dialer
-			return d.DialContext(ctx, network, addr)
-		},
-	}
+	tr := newH2CTransport()
 
 	return tr.RoundTrip(req)
 }
@@ -53,13 +50,7 @@ func (h2c *H2CRoundTripper) CheckServerSupportsH2C(serverURL string) bool {
 		return false
 	}
 
-	tr := &http2.Transport{
-		AllowHTTP: true,
-		DialTLSContext: func(ctx context.Context, network, addr string, cfg *tls.Config) (net.Conn, error) {
-			var d net.Dialer
-			return d.DialContext(ctx, network, addr)
-		},
-	}
+	tr := newH2CTransport()
 	_, err = tr.RoundTrip(req)
 	return err == nil
 }

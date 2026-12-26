@@ -136,7 +136,8 @@ func TestLoginLimits(t *testing.T) {
 		token, _, _ := strings.Cut(rest, `"`)
 		return postLogin(gs, "/totp-verify", owner, url.Values{"totp_token": {token}, "totp_code": {code}}).Code
 	}
-	if verify("x") != http.StatusUnauthorized || verify("x") != http.StatusUnauthorized || failuresOf(ar, owner) != 2 {
+	first, second := verify("x"), verify("x")
+	if first != http.StatusUnauthorized || second != http.StatusUnauthorized || failuresOf(ar, owner) != 2 {
 		t.Errorf("failed 2FA codes not counted: %d", failuresOf(ar, owner))
 	}
 	code, _ := totp.GenerateCode(alice.TOTPSecret, time.Now())

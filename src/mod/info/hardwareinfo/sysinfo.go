@@ -52,9 +52,7 @@ func GetUSB(w http.ResponseWriter, r *http.Request) {
 	usbDrives := strings.Split(string(usbd), "\n")
 
 	var arr []string
-	for _, info := range usbDrives {
-		arr = append(arr, info)
-	}
+	arr = append(arr, usbDrives...)
 
 	var jsonData []byte
 	jsonData, err = json.Marshal(arr)
@@ -88,8 +86,9 @@ func GetCPUInfo(w http.ResponseWriter, r *http.Request) {
 		intelSpeed, err := cmd.CombinedOutput()
 		if err != nil {
 			speed = []byte("??? ")
+		} else {
+			speed = intelSpeed
 		}
-		speed = intelSpeed
 	}
 
 	cmdin = `cat /proc/cpuinfo | grep -m1 "Hardware"`

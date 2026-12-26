@@ -64,7 +64,6 @@ type SSHClient struct {
 	session *ssh.Session
 	stdin   io.WriteCloser
 	stdout  io.Reader
-	stderr  io.Reader
 }
 
 var upgrader = websocket.Upgrader{

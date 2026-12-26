@@ -1928,6 +1928,7 @@ func GetDNSProviderByJsonConfig(name string, js string, propagationTimeout int64
 		}
 		cfg.PropagationTimeout = pgDuration
 		cfg.PollingInterval = plInterval
+		//lint:ignore SA1019 returns an error that tells the user the provider has shut down
 		return stackpath.NewDNSProviderConfig(cfg)
 	case "syse":
 		cfg := syse.NewDefaultConfig()
@@ -2073,6 +2074,7 @@ func GetDNSProviderByJsonConfig(name string, js string, propagationTimeout int64
 		cfg.PropagationTimeout = pgDuration
 		cfg.PollingInterval = plInterval
 		cfg.BaseURL = hostURL
+		//lint:ignore SA1019 returns an error that tells the user the provider has shut down
 		return versio.NewDNSProviderConfig(cfg)
 	case "vinyldns":
 		cfg := vinyldns.NewDefaultConfig()

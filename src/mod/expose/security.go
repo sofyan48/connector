@@ -7,7 +7,6 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
-	"log"
 )
 
 // GenerateKeyPair generates a new key pair
@@ -46,18 +45,24 @@ func PublicKeyToBytes(pub *rsa.PublicKey) ([]byte, error) {
 	return pubBytes, nil
 }
 
+// decodePEM returns the content of the first PEM block. Keys with the legacy
+// PEM encryption (RFC 1423) are rejected, there is no password to decrypt them
+func decodePEM(data []byte) ([]byte, error) {
+	block, _ := pem.Decode(data)
+	if block == nil {
+		return nil, errors.New("no PEM block found")
+	}
+	if _, encrypted := block.Headers["DEK-Info"]; encrypted {
+		return nil, errors.New("encrypted PEM blocks are not supported")
+	}
+	return block.Bytes, nil
+}
+
 // BytesToPrivateKey bytes to private key
 func BytesToPrivateKey(priv []byte) (*rsa.PrivateKey, error) {
-	block, _ := pem.Decode(priv)
-	enc := x509.IsEncryptedPEMBlock(block)
-	b := block.Bytes
-	var err error
-	if enc {
-		log.Println("is encrypted pem block")
-		b, err = x509.DecryptPEMBlock(block, nil)
-		if err != nil {
-			return nil, err
-		}
+	b, err := decodePEM(priv)
+	if err != nil {
+		return nil, err
 	}
 	key, err := x509.ParsePKCS1PrivateKey(b)
 	if err != nil {
@@ -68,16 +73,9 @@ func BytesToPrivateKey(priv []byte) (*rsa.PrivateKey, error) {
 
 // BytesToPublicKey bytes to public key
 func BytesToPublicKey(pub []byte) (*rsa.PublicKey, error) {
-	block, _ := pem.Decode(pub)
-	enc := x509.IsEncryptedPEMBlock(block)
-	b := block.Bytes
-	var err error
-	if enc {
-		log.Println("is encrypted pem block")
-		b, err = x509.DecryptPEMBlock(block, nil)
-		if err != nil {
-			return nil, err
-		}
+	b, err := decodePEM(pub)
+	if err != nil {
+		return nil, err
 	}
 	ifc, err := x509.ParsePKIXPublicKey(b)
 	if err != nil {

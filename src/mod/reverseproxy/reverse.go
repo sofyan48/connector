@@ -52,10 +52,6 @@ type ReverseProxy struct {
 	Verbal bool
 }
 
-type requestCanceler interface {
-	CancelRequest(req *http.Request)
-}
-
 // NewReverseProxy returns a new ReverseProxy that routes
 // URLs to the scheme, host, and base path provided in target. If the
 // target's path is "/base" and the incoming request was for "/dir",

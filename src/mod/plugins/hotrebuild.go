@@ -57,6 +57,7 @@ func (m *Manager) RebuildPlugin(pluginID string) error {
 		// Check if go is installed
 		goPath, err := exec.LookPath("go")
 		if err != nil {
+			//lint:ignore ST1005 Go is a proper noun
 			return errors.New("Go compiler not found. Please install Go to build this plugin")
 		}
 

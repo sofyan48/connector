@@ -168,6 +168,7 @@ func (m *Manager) sendTelegram(token string, chatID string, alerts []Alert) erro
 		Description string `json:"description"`
 	}
 	json.NewDecoder(io.LimitReader(response.Body, 4096)).Decode(&answer)
+	//lint:ignore ST1005 Telegram is a proper noun
 	return fmt.Errorf("Telegram answered with status %d: %s", response.StatusCode, shorten(answer.Description))
 }
 

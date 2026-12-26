@@ -59,12 +59,6 @@ type v307BasicAuthCredentials struct {
 	PasswordHash string
 }
 
-// Auth credential for basic auth on certain endpoints
-type v307BasicAuthUnhashedCredentials struct {
-	Username string
-	Password string
-}
-
 // Paths to exclude in basic auth enabled proxy handler
 type v307BasicAuthExceptionRule struct {
 	PathPrefix string

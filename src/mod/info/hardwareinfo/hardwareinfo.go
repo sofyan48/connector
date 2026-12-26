@@ -113,9 +113,7 @@ func wmicGetinfo(wmicName string, itemName string) []string {
 	//get systeminfo
 	var InfoStorage []string
 
-	cmd := exec.Command("chcp", "65001")
-
-	cmd = exec.Command("wmic", wmicName, "list", "full", "/format:list")
+	cmd := exec.Command("wmic", wmicName, "list", "full", "/format:list")
 	if wmicName == "os" {
 		cmd = exec.Command("wmic", wmicName, "get", "*", "/format:list")
 	}
@@ -146,7 +144,7 @@ func wmicGetinfo(wmicName string, itemName string) []string {
 }
 
 func filterGrepResults(result string, sep string) string {
-	if strings.Contains(result, sep) == false {
+	if !strings.Contains(result, sep) {
 		return result
 	}
 	tmp := strings.Split(result, sep)

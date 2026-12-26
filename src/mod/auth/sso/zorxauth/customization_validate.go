@@ -60,6 +60,7 @@ func validateUploadContent(content []byte, ext string, spec *AssetSpec) error {
 	case ".png", ".jpg", ".jpeg", ".webp":
 		return validateRasterContent(content, ext, spec)
 	}
+	//lint:ignore ST1005 shown to the user as is
 	return errors.New("Unsupported file type. Accepted formats: SVG, PNG, JPG, WEBP")
 }
 
@@ -237,6 +238,7 @@ func rasterDimensions(content []byte, ext string) (int, int, error) {
 
 	config, _, err := image.DecodeConfig(bytes.NewReader(content))
 	if err != nil {
+		//lint:ignore ST1005 shown to the user as is
 		return 0, 0, errors.New("Could not read the image dimensions. Try re-exporting the file as PNG.")
 	}
 
@@ -278,6 +280,7 @@ func webpDimensions(content []byte) (int, int, error) {
 		return width, height, nil
 	}
 
+	//lint:ignore ST1005 shown to the user as is
 	return 0, 0, errors.New("Could not read the WEBP image dimensions. Try re-exporting the file as PNG.")
 }
 
@@ -285,6 +288,7 @@ func webpDimensions(content []byte) (int, int, error) {
 // default resource they replace, which would break the login page layout.
 func checkAspectRatio(width int, height int, spec *AssetSpec) error {
 	if width <= 0 || height <= 0 {
+		//lint:ignore ST1005 shown to the user as is
 		return errors.New("Uploaded image has invalid dimensions")
 	}
 

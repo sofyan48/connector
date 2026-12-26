@@ -16,7 +16,6 @@ import (
 	proxyproto "github.com/c0va23/go-proxyprotocol"
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
-	"golang.org/x/net/http2"
 
 	"imuslab.com/zoraxy/mod/dynamicproxy/captcha"
 	"imuslab.com/zoraxy/mod/dynamicproxy/dpcore"
@@ -44,20 +43,22 @@ func (router *Router) configureHTTP2(srv *http.Server) error {
 		return nil
 	}
 
-	h2s := &http2.Server{
-		MaxConcurrentStreams:         router.Option.H2MaxConcurrentStreams,
-		MaxUploadBufferPerConnection: router.Option.H2MaxUploadBufferPerConnection,
-		MaxUploadBufferPerStream:     router.Option.H2MaxUploadBufferPerStream,
-	}
-
-	if h2s.MaxConcurrentStreams == 0 && h2s.MaxUploadBufferPerConnection == 0 && h2s.MaxUploadBufferPerStream == 0 {
-		//Nothing to override. Leave ServeTLS to install Go's bundled HTTP/2, which
-		//is a different implementation to x/net/http2 that ConfigureServer would set
-		//up, so skipping this keeps the default build byte-for-byte as it was.
+	if router.Option.H2MaxConcurrentStreams == 0 && router.Option.H2MaxUploadBufferPerConnection == 0 && router.Option.H2MaxUploadBufferPerStream == 0 {
+		//Nothing to override. Leave HTTP/2 to ServeTLS
 		return nil
 	}
 
-	return http2.ConfigureServer(srv, h2s)
+	//newMTLSConfigForClient clones this config, but ServeTLS only adds the protocols
+	//to its own copy. Without them, hosts with mTLS would fall back to HTTP/1.1
+	srv.TLSConfig.NextProtos = []string{"h2", "http/1.1"}
+
+	//Applied by ServeTLS. Zero values keep the Go defaults
+	srv.HTTP2 = &http.HTTP2Config{
+		MaxConcurrentStreams:          int(router.Option.H2MaxConcurrentStreams),
+		MaxReceiveBufferPerConnection: int(router.Option.H2MaxUploadBufferPerConnection),
+		MaxReceiveBufferPerStream:     int(router.Option.H2MaxUploadBufferPerStream),
+	}
+	return nil
 }
 
 // getAltSvcValue returns the Alt-Svc header value to advertise HTTP/3 support.
@@ -369,9 +370,9 @@ func (router *Router) StartProxyService() error {
 				finalListener = ln
 			}
 
-		if err := srv.ServeTLS(finalListener, "", ""); err != nil && err != http.ErrServerClosed {
-			router.Option.Logger.PrintAndLog("dprouter", "Could not start proxy server", err)
-		}
+			if err := srv.ServeTLS(finalListener, "", ""); err != nil && err != http.ErrServerClosed {
+				router.Option.Logger.PrintAndLog("dprouter", "Could not start proxy server", err)
+			}
 
 		}(router.server)
 

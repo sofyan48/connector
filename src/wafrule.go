@@ -109,7 +109,8 @@ func parseWAFRules(rulesJSON string) ([]exploits.WAFRule, error) {
 	decoder := json.NewDecoder(strings.NewReader(rulesJSON))
 	decoder.DisallowUnknownFields() //Do not drop unsupported Cloud Armor options silently
 	if err := decoder.Decode(&rules); err != nil {
-		return nil, fmt.Errorf("Invalid rule list given: %w", err) //nolint:staticcheck // shown to the user as is
+		//lint:ignore ST1005 shown to the user as is
+		return nil, fmt.Errorf("Invalid rule list given: %w", err)
 	}
 	if err := exploits.ValidateWAFRules(rules); err != nil {
 		return nil, err

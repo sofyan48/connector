@@ -49,6 +49,9 @@ func GetDNSProviderByJsonConfig(name string, js string, propagationTimeout int64
 }
 `
 
+// Match providers of which NewDNSProviderConfig is marked as deprecated, i.e. the ones that have shut down
+var deprecatedConfigRegex = regexp.MustCompile(`(?m)^// Deprecated:.*\n(?://.*\n)*func NewDNSProviderConfig\(`)
+
 type Field struct {
 	Title    string
 	Datatype string
@@ -331,6 +334,10 @@ func main() {
 		if hostKey != "" {
 			codeSegment += `
 		cfg.` + hostKey + ` = hostURL`
+		}
+		if deprecatedConfigRegex.Match(providerSrc) {
+			codeSegment += `
+		//lint:ignore SA1019 returns an error that tells the user the provider has shut down`
 		}
 		codeSegment += `
 		return ` + providerName + `.NewDNSProviderConfig(cfg)`
