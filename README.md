@@ -57,6 +57,7 @@ A general purpose HTTP reverse proxy and forwarding tool. Now written in Go!
 
 The documentation is at [sofyan48.github.io/connector](https://sofyan48.github.io/connector/).
 
+- [Installation](https://sofyan48.github.io/connector/install.html): install Connector with Docker or as a Linux service, and add your first website
 - [API Integration](https://sofyan48.github.io/connector/api.html): add the domains of your customers from your application
 - [MCP for AI Clients](https://sofyan48.github.io/connector/mcp.html): let Claude and other AI clients read the state of your node
 - [Webhook Alerts](https://sofyan48.github.io/connector/alerts.html): receive alerts on your own server
@@ -66,7 +67,7 @@ The documentation is at [sofyan48.github.io/connector](https://sofyan48.github.i
 
 ## Installation
 
-Use the [Docker image](docker/README.md) or build it from source.
+Use the [Docker image](docker/README.md), download a binary from the [releases](https://github.com/sofyan48/connector/releases), or build it from source. The [installation guide](docs/install.html) in `docs/` describes each step, including a systemd service.
 
 ## Build from Source
 

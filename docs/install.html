@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Install Connector | Connector Documentation</title>
+    <meta content="Connector, reverse proxy, install, Docker, systemd, Linux" name="keywords">
+    <meta content="How to install Connector with Docker or as a service on Linux, and add your first website" name="description">
+    <meta name="author" content="sofyan48">
+    <meta property="og:url" content="https://sofyan48.github.io/connector/install.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Install Connector">
+    <meta property="og:description" content="How to install Connector with Docker or as a service on Linux, and add your first website">
+    <meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="twitter:domain" content="sofyan48.github.io">
+    <meta property="twitter:url" content="https://sofyan48.github.io/connector/install.html">
+    <meta name="twitter:title" content="Install Connector">
+    <meta name="twitter:description" content="How to install Connector with Docker or as a service on Linux, and add your first website">
+    <meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
+    <link href="favicon.png" rel="icon">
+    <link href="img/icon.png" rel="apple-touch-icon">
+    <link href="theme.css" rel="stylesheet">
+    <link href="main.css" rel="stylesheet">
+    <script src="main.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <button type="button" aria-label="Menu" aria-expanded="false"><svg aria-hidden="true"><use href="img/icons.svg#menu"/></svg></button>
+    </header>
+    <aside class="side">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <nav aria-label="Documentation">
+            <a href="index.html"><svg aria-hidden="true"><use href="img/icons.svg#house"/></svg>Home</a>
+            <a href="install.html" aria-current="page"><svg aria-hidden="true"><use href="img/icons.svg#download"/></svg>Install</a>
+            <p>Guides</p>
+            <a href="api.html"><svg aria-hidden="true"><use href="img/icons.svg#plug"/></svg>API Integration</a>
+            <a href="mcp.html"><svg aria-hidden="true"><use href="img/icons.svg#bot"/></svg>MCP for AI Clients</a>
+            <a href="alerts.html"><svg aria-hidden="true"><use href="img/icons.svg#bell"/></svg>Webhook Alerts</a>
+            <a href="security.html"><svg aria-hidden="true"><use href="img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="zorxauth.html"><svg aria-hidden="true"><use href="img/icons.svg#circle-user"/></svg>Connector Auth</a>
+            <p>Plugins</p>
+            <a href="plugins/html/index.html"><svg aria-hidden="true"><use href="img/icons.svg#blocks"/></svg>Plugin docs</a>
+            <p>More</p>
+            <a href="nginx2connector.html"><svg aria-hidden="true"><use href="img/icons.svg#file-code"/></svg>Nginx Converter</a>
+            <a href="https://github.com/sofyan48/connector/tree/main/docker#readme"><svg aria-hidden="true"><use href="img/icons.svg#container"/></svg>Docker</a>
+            <a href="https://github.com/sofyan48/connector"><svg aria-hidden="true"><use href="img/icons.svg#code-xml"/></svg>Source Code</a>
+            <a href="https://github.com/sofyan48/connector/issues"><svg aria-hidden="true"><use href="img/icons.svg#bug"/></svg>Report a Problem</a>
+        </nav>
+        <footer>
+            <button class="theme" type="button" aria-label="Switch between light and dark"><svg class="to-dark" aria-hidden="true"><use href="img/icons.svg#moon"/></svg><svg class="to-light" aria-hidden="true"><use href="img/icons.svg#sun"/></svg></button>
+        </footer>
+    </aside>
+    <div class="with-side"><main>
+        <div class="guide">
+<article>
+<h1>Install Connector</h1>
+<p class="lead">From an empty server to your first website with HTTPS.</p>
+
+<h2 id="overview">Overview</h2>
+<p>Connector stands between the internet and your applications. It receives all requests on ports 80 and 443, and sends each domain to the right server. You need only one public IP address for many websites, and you set them up in the browser instead of in configuration files.</p>
+<p>Connector is a young project. Test it with your own applications before you use it in production.</p>
+
+<h2 id="before">Before you start</h2>
+<ul>
+<li>A server that meets the <a href="index.html#requirements">system requirements</a>. The commands in this guide are for Linux.</li>
+<li>Ports 80 and 443 have to be free. Stop Nginx, Apache or another proxy that uses them. This command shows what does:
+<pre><code>sudo ss -tlnp | grep -E ':(80|443|8000) '</code></pre></li>
+<li>To make websites public, you need a domain. Behind a router, forward ports 80 and 443 to the server.</li>
+</ul>
+<div class="table"><table><thead><tr><th>Way to install</th><th>Choose it if</th></tr></thead><tbody>
+<tr><td><a href="#docker">Docker</a></td><td>You already use Docker, or want simple updates</td></tr>
+<tr><td><a href="#linux">Linux service</a></td><td>You want to run Connector directly on the server, started by systemd</td></tr>
+<tr><td><a href="#other">Other systems</a></td><td>You use Windows, macOS or FreeBSD, or want to build it from source</td></tr>
+</tbody></table></div>
+
+<h2 id="docker">Install with Docker</h2>
+<ol>
+<li>Create a folder for Connector:
+<pre><code>mkdir connector &amp;&amp; cd connector</code></pre></li>
+<li>Save this as <code>compose.yaml</code> in the folder:
+<pre><code>services:
+  connector:
+    image: ghcr.io/sofyan48/connector:latest
+    container_name: connector
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./config/:/opt/connector/config/
+      - ./plugin/:/opt/connector/plugin/
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      TZ: "Etc/UTC"</code></pre></li>
+<li>Start it:
+<pre><code>docker compose up -d</code></pre></li>
+<li>Check that it runs:
+<pre><code>docker compose logs -f</code></pre></li>
+</ol>
+<p>Your settings are in the folder <code>config</code>. Now <a href="#login">create the admin account</a>.</p>
+<ul>
+<li>In a container, <code>127.0.0.1</code> is the container itself. For an application that runs directly on the server, use <code>host.docker.internal</code> as target. It must not listen only on <code>127.0.0.1</code>.</li>
+<li>For HTTP/3, also publish <code>"443:443/udp"</code>.</li>
+<li>To pick containers from a list when you add a host, also mount <code>/var/run/docker.sock:/var/run/docker.sock</code>. This gives Connector full control over Docker, and so over the server.</li>
+</ul>
+<p>The <a href="https://github.com/sofyan48/connector/tree/main/docker#readme">Docker guide</a> lists all variables.</p>
+
+<h2 id="linux">Install as a Linux service</h2>
+<h3>Download Connector</h3>
+<ol>
+<li>Find the newest version on the <a href="https://github.com/sofyan48/connector/releases">releases page</a> and enter it here. Use <code>arm64</code> for a 64-bit ARM server or Raspberry Pi, and <code>arm</code> for a 32-bit one.
+<pre><code>VERSION=v0.1.1
+ARCH=amd64</code></pre></li>
+<li>Download the archive and check that it is complete. The last command has to print <code>OK</code>.
+<pre><code>BASE=https://github.com/sofyan48/connector/releases/download/$VERSION
+FILE=connector_${VERSION}_linux_$ARCH.tar.gz
+curl -fLO "$BASE/$FILE"
+curl -fLO "$BASE/checksums.txt"
+sha256sum -c --ignore-missing checksums.txt</code></pre></li>
+<li>Create a user for the service and unpack the archive into <code>/opt/connector</code>:
+<pre><code>sudo useradd --system --home-dir /opt/connector --shell /usr/sbin/nologin connector
+sudo mkdir -p /opt/connector
+sudo tar -xzf "$FILE" -C /opt/connector
+sudo chown -R connector:connector /opt/connector</code></pre></li>
+</ol>
+<h3>Create the service</h3>
+<ol>
+<li>Save this as <code>/etc/systemd/system/connector.service</code>:
+<pre><code>[Unit]
+Description=Connector reverse proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=connector
+Group=connector
+WorkingDirectory=/opt/connector
+ExecStart=/opt/connector/connector -port=127.0.0.1:8000
+AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_NET_RAW
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target</code></pre></li>
+<li>Start it now and with every start of the server:
+<pre><code>sudo systemctl daemon-reload
+sudo systemctl enable --now connector</code></pre></li>
+<li>Check that it runs:
+<pre><code>sudo systemctl status connector
+sudo journalctl -u connector -f</code></pre></li>
+</ol>
+<p>Connector does not run as root. <code>CAP_NET_BIND_SERVICE</code> lets it use ports 80 and 443, and <code>CAP_NET_RAW</code> is for ping and traceroute in the network tools. Keep <code>WorkingDirectory</code>, as Connector stores its settings, database and logs there.</p>
+<p>More options are in the list of <a href="https://github.com/sofyan48/connector#start-parameters">start parameters</a>.</p>
+
+<h2 id="other">Other systems</h2>
+<ul>
+<li><b>Windows, macOS and FreeBSD</b>: download the archive for your system from the <a href="https://github.com/sofyan48/connector/releases">releases page</a>, unpack it into its own folder and start <code>connector</code> there.</li>
+<li><b>Build from source</b>: needs Go 1.26.10 or higher and <a href="https://bun.sh" target="_blank" rel="noopener">Bun</a> 1.4 or higher.
+<pre><code>git clone https://github.com/sofyan48/connector
+cd ./connector/src/
+go mod tidy
+make build
+sudo ./connector -port=127.0.0.1:8000</code></pre></li>
+</ul>
+
+<h2 id="login">Create the admin account</h2>
+<p>With the settings above, the admin panel only accepts connections from the server itself. This is on purpose: until there is an account, anyone who can open the panel can create it.</p>
+<ol>
+<li>If the server is a different machine, run this on your own computer and keep it open. Enter your user and the address of your server.
+<pre><code>ssh -L 8000:127.0.0.1:8000 user@your-server</code></pre></li>
+<li>Open <a href="http://localhost:8000">http://localhost:8000</a>.</li>
+<li>Enter a username and a strong password under <b>Create the admin account</b>, and select <b>Create account</b>.</li>
+</ol>
+<div class="note warning">Do not open port 8000 to the internet, as the panel uses plain HTTP. To use it in a trusted home network without SSH, listen on the address of the server in that network, such as <code>-port=192.168.1.10:8000</code>, or <code>"192.168.1.10:8000:8000"</code> in Docker.</div>
+
+<h2 id="host">Add your first website</h2>
+<p>This example sends <code>app.example.com</code> to an application on port 3000 of the same server. Connector already serves HTTPS on port 443 and redirects port 80 to it. You can change this under <b>Gateway &gt; Ingress</b>.</p>
+<ol>
+<li>At your domain provider, add an <code>A</code> record for <code>app.example.com</code> with the public IP address of your server. It can take some minutes until it works.</li>
+<li>Open <b>Certificates &gt; ACME</b>, enter your <b>Email</b> under <b>Certificate authority</b> and save. Select <b>Check your setup</b> to test if your server can be reached.</li>
+<li>Open <b>Proxy &gt; New Proxy Rule</b> and fill in the form:
+<div class="table"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Matching keyword / domain</td><td><code>app.example.com</code></td></tr>
+<tr><td>Target IP address or domain name with port</td><td><code>127.0.0.1:3000</code>, or <code>host.docker.internal:3000</code> if Connector runs in Docker</td></tr>
+<tr><td>Target uses TLS</td><td>Off, unless the application itself only accepts HTTPS</td></tr>
+</tbody></table></div></li>
+<li>Select <b>Save</b>. Connector asks if it should request a certificate. Select <b>Request certificate</b> and wait until it is installed.</li>
+<li>Open <b>Certificates &gt; ACME</b> again, turn on <b>Renew certificates automatically</b> and save.</li>
+<li>Open <code>https://app.example.com</code>. Your application should appear.</li>
+</ol>
+<p>Wildcard domains and servers that cannot be reached from the internet need the <b>DNS challenge</b>, which is an option of <b>Get certificate</b> on the ACME page. <b>Quick Start</b> in the menu leads you through other setups, such as redirects and game servers.</p>
+
+<h2 id="protect">Protect your server</h2>
+<ul>
+<li>Only open the ports for your websites in the firewall. With <code>ufw</code>, allow SSH before you enable it:
+<pre><code>sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable</code></pre>
+Ports that Docker publishes go around <code>ufw</code>. That is why the example above publishes port 8000 only on <code>127.0.0.1</code>.</li>
+<li>Applications behind Connector should not be reachable from the internet directly, else visitors can go around it.</li>
+<li>Set up WAF rules and Scan Protection with the <a href="security.html">security guide</a>, and a login page with <a href="zorxauth.html">Connector Auth</a>.</li>
+</ul>
+
+<h2 id="update">Update and back up</h2>
+<p>Make a copy of the data before each update. Stop Connector first, so that the database is complete. The copy contains private keys, so keep it safe.</p>
+<h3>Docker</h3>
+<p>Run this in the folder with <code>compose.yaml</code>:</p>
+<pre><code>docker compose pull
+docker compose down
+sudo tar -czf connector-backup.tar.gz config plugin
+docker compose up -d</code></pre>
+<h3>Linux service</h3>
+<p><a href="#linux">Download and check</a> the new archive, then run this in the same terminal:</p>
+<pre><code>sudo systemctl stop connector
+sudo tar -czf connector-backup.tar.gz -C /opt connector
+sudo tar -xzf "$FILE" -C /opt/connector
+sudo chown -R connector:connector /opt/connector
+sudo systemctl start connector</code></pre>
+
+<h2 id="problems">Problems</h2>
+<div class="table"><table><thead><tr><th>What you see</th><th>What to do</th></tr></thead><tbody>
+<tr><td>The panel does not open</td><td>Check the log of Connector. On another machine, check that the SSH command still runs</td></tr>
+<tr><td>The log says "Port 443 is occupied"</td><td>Another program uses the port. Stop it and restart Connector</td></tr>
+<tr><td>"permission denied" for port 80 or 443</td><td><code>AmbientCapabilities</code> is missing in the service file. Run <code>sudo systemctl daemon-reload</code> after you change it</td></tr>
+<tr><td>"Malformed -port"</td><td>Write the port with a colon, such as <code>-port=:8000</code>. The <code>PORT</code> variable in Docker has no colon</td></tr>
+<tr><td>No certificate is issued</td><td>Use <b>Check your setup</b> on the ACME page. The domain has to lead to this server, and port 80 has to be open</td></tr>
+<tr><td>The website shows an error, but the application runs</td><td>Check the target of the host. In Docker, do not use <code>127.0.0.1</code></td></tr>
+<tr><td>You forgot the password</td><td>Reset the account as below, then create it again. Your hosts and certificates are kept</td></tr>
+</tbody></table></div>
+<p>Reset the account of a Linux service:</p>
+<pre><code>sudo systemctl stop connector
+cd /opt/connector &amp;&amp; sudo -u connector ./connector -reset_ac
+sudo systemctl start connector</code></pre>
+<p>With Docker:</p>
+<pre><code>docker compose stop
+docker compose run --rm --entrypoint connector connector -reset_ac
+docker compose start</code></pre>
+
+<h2 id="more">Next steps</h2>
+<ul>
+<li><a href="security.html">Security</a>: WAF rules, Scan Protection and Security Events</li>
+<li><a href="alerts.html">Webhook alerts</a>: get a message when a website is down</li>
+<li><a href="nginx2connector.html">Nginx Converter</a>: move your existing Nginx configuration</li>
+</ul>
+<p>The outline of this guide follows <a href="https://geekscircuit.com/installing-zoraxy-reverse-proxy-your-gateway-to-efficient-web-routing/" target="_blank" rel="noopener noreferrer">the Zoraxy guide of Geeks Circuit</a>.</p>
+</article>
+<nav class="toc" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#before">Before you start</a></li>
+<li><a href="#docker">Install with Docker</a></li>
+<li><a href="#linux">Install as a Linux service</a></li>
+<li><a href="#other">Other systems</a></li>
+<li><a href="#login">Create the admin account</a></li>
+<li><a href="#host">Add your first website</a></li>
+<li><a href="#protect">Protect your server</a></li>
+<li><a href="#update">Update and back up</a></li>
+<li><a href="#problems">Problems</a></li>
+<li><a href="#more">Next steps</a></li>
+</ul>
+</nav>
+        </div>
+        <footer>Connector is a modified version of <a href="https://github.com/tobychui/zoraxy">Zoraxy</a> © Toby Chui and contributors</footer>
+    </main></div>
+</body>
+</html>
