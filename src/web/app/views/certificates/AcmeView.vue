@@ -97,9 +97,11 @@ const request = reactive({
   hmac: '',
   dns: false,
   dnsServers: '',
-  skipRecursive: false,
+  skipRecursive: true,
   skipAuthoritative: false,
 })
+// The recursive check is skipped by default. Connector needs one of the two checks, so skipping the authoritative one turns it back on.
+watch(() => request.skipAuthoritative, skip => { request.skipRecursive = !skip })
 const provider = ref('cloudflare')
 const { data: providers } = useResource(async () => {
   const [names, labels] = await Promise.all([
