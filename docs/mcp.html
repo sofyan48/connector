@@ -79,7 +79,7 @@
 <li>Open <b>Extensions &gt; MCP</b>, turn on <b>Enable the MCP endpoint</b> and save. The badge next to the title changes to "Running".</li>
 <li>Connector offers to create a host. Select <b>Cancel</b> if the client runs on the same machine, else continue with the next step.</li>
 <li>Keep <b>Mask client addresses</b> on, unless the AI client needs the full addresses of your visitors.</li>
-<li>Select <b>Create token</b> if you do not use OAuth. The token starts with <code>zmcp_</code> and is only shown once.</li>
+<li>Select <b>Create token</b> if you do not use OAuth. The token starts with <code>cmcp_</code> and is only shown once.</li>
 </ol>
 <p>A client on the same machine can now use <code>http://127.0.0.1:5490/mcp</code>. Skip the next step if you only need that.</p>
 <h2 id="host">2. Add a proxy host</h2>
@@ -101,7 +101,7 @@
 <p>On the same machine, use <code>http://127.0.0.1:5490/mcp</code> as address. Add <code>--scope user</code> to use it in all projects. <code>claude mcp list</code> shows if it is connected.</p>
 <h3>Other clients</h3>
 <p>Any client works that supports the transport "Streamable HTTP" and can send the <code>Authorization</code> header. To check the endpoint without a client, list its tools:</p>
-<pre><code>export CONNECTOR_TOKEN=zmcp_...
+<pre><code>export CONNECTOR_TOKEN=cmcp_...
 
 curl https://mcp.example.com/mcp \
   -H "Authorization: Bearer $CONNECTOR_TOKEN" \

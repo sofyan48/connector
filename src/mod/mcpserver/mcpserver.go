@@ -112,7 +112,7 @@ func New(options Options) *Server {
 		}
 	}
 	s.tokens = apitoken.New(tokens, apitoken.Options{
-		Prefix: "zmcp_",
+		Prefix: "cmcp_",
 		Rate:   requestsPerSecond,
 		Burst:  requestBurst,
 		Save:   func(tokens []apitoken.Token) error { return options.Database.Write(dbTable, "tokens", tokens) },

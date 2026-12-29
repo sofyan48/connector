@@ -55,8 +55,8 @@ const (
 	authServerPath        = "/.well-known/oauth-authorization-server"
 	tokenPath             = "/oauth/token"
 
-	accessTokenPrefix  = "zmcp_at_"
-	refreshTokenPrefix = "zmcp_rt_"
+	accessTokenPrefix  = "cmcp_at_"
+	refreshTokenPrefix = "cmcp_rt_"
 
 	accessTokenLifetime  = time.Hour
 	refreshTokenLifetime = 30 * 24 * time.Hour
@@ -673,9 +673,10 @@ func (o *oauthServer) issue(g *grant) tokenPair {
 // verify returns the connection and user of an access token and whether the rate limit allows the request
 func (o *oauthServer) verify(secret string) (id string, username string, allowed bool, err error) {
 	settings := o.settings()
-	if !settings.Enabled || !strings.HasPrefix(secret, accessTokenPrefix) {
+	if !settings.Enabled {
 		return "", "", false, apitoken.ErrInvalid
 	}
+	//The prefix is not checked, tokens issued with an older one stay valid
 	hash := apitoken.Hash(secret)
 	now := o.now()
 	o.mutex.Lock()

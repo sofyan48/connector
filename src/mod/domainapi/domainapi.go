@@ -164,7 +164,7 @@ func New(options Options) *Manager {
 		}
 	}
 	m.tokens = apitoken.New(tokens, apitoken.Options{
-		Prefix: "zdom_",
+		Prefix: "cdom_",
 		Rate:   requestsPerSecond,
 		Burst:  requestBurst,
 		Save:   func(tokens []apitoken.Token) error { return db.Write(dbTable, "tokens", tokens) },

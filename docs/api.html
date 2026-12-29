@@ -76,13 +76,13 @@
 <li><b>DNS targets</b>: the public IP addresses or hostnames of your server, e.g. <code>edge.example.com</code>. The domains of your customers must point to them.</li>
 </ul></li>
 <li>Enable the API and save.</li>
-<li>Create an access token for your application. It starts with <code>zdom_</code> and is only shown once.</li>
+<li>Create an access token for your application. It starts with <code>cdom_</code> and is only shown once.</li>
 </ol>
 <div class="note warning">The API uses the management port, 8000 by default. Let your application reach it through a private network, and do not open this port to the internet.</div>
 <h2 id="quickstart">2. Add the first domain</h2>
 <p>Every request needs the token in the <code>Authorization</code> header. Keep it on your server, never in a browser or an app.</p>
 <pre><code>export CONNECTOR_URL=http://10.0.0.2:8000
-export CONNECTOR_TOKEN=zdom_...
+export CONNECTOR_TOKEN=cdom_...
 
 curl -X PUT -H "Authorization: Bearer $CONNECTOR_TOKEN" \
   $CONNECTOR_URL/api/v1/domains/customer.com</code></pre><p>The answer has the status code 201:</p><pre><code>{

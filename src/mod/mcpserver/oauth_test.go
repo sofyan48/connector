@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/sofyan48/connector/mod/apitoken"
 )
 
 type fakeSSO struct {
@@ -181,6 +183,24 @@ func TestOAuthFlow(tt *testing.T) {
 	if after := t.refresh(second.Refresh); after.Error != "invalid_grant" || len(t.server.Connections()) != 0 {
 		t.Error("connection not revoked after the reuse of a refresh token")
 	}
+}
+
+// Connections made before the token prefix changed keep working
+func TestOAuthOldPrefix(tt *testing.T) {
+	t := newOAuthTest(tt)
+	t.exchange(t.code())
+	oldAccess, oldRefresh := "zmcp_at_old", "zmcp_rt_old"
+	for _, g := range t.server.oauth.grants {
+		g.Access[0].Hash, g.Refresh[0].Hash = apitoken.Hash(oldAccess), apitoken.Hash(oldRefresh)
+	}
+	t.expect("old access token", oldAccess, 200)
+	t.expect("old refresh token as access token", oldRefresh, 401)
+
+	renewed := t.refresh(oldRefresh)
+	if !strings.HasPrefix(renewed.Access, "cmcp_at_") || !strings.HasPrefix(renewed.Refresh, "cmcp_rt_") {
+		t.Error("the new tokens do not have the new prefix")
+	}
+	t.expect("refreshed", renewed.Access, 200)
 }
 
 // Claude identifies itself, so the user does not have to enter a client ID
