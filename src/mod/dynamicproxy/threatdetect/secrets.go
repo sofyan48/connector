@@ -17,9 +17,11 @@ const (
 	rulePrivateKey = "private-key"
 	ruleAWSKey     = "aws-access-key"
 	ruleCard       = "payment-card"
+	ruleDump       = "database-dump"  //Response, see observeResponse
+	ruleConsole    = "script-console" //Request, see reportScript
 )
 
-var secretRules = []string{rulePrivateKey, ruleAWSKey, ruleCard}
+var secretRules = []string{rulePrivateKey, ruleAWSKey, ruleCard, ruleDump, ruleConsole}
 
 // secret describes something that was found, without the secret itself
 type secret struct {

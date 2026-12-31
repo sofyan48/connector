@@ -10,7 +10,8 @@ package scanprotect
 	- sends an exploit: a path, query, header or body that only an attack uses, see exploitPath
 	  and bodyAttack, or
 	- uses Connector as an open proxy, or
-	- requests files that only scanners ask for, see builtinBaitPaths, or
+	- requests files that only scanners ask for, see builtinBaitPaths and nestedBaitPath, or
+	- sends many small scripts to a script console to test it, see checkTestScript, or
 	- looks for the admin services of several different products, see targetFamilies, or
 	- tries many different credentials that are refused (401, 403), or
 	- sends attacks to many different places, whatever the answer is, see ObserveAttack, or
@@ -54,6 +55,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/sofyan48/connector/mod/dynamicproxy/exploits"
 )
 
 const (
@@ -68,6 +71,10 @@ const (
 
 	//A source is banned once its failed requests aim at this many different products
 	mixedTargetFamilies = 3
+	//A source is banned once it sent this many different test scripts to a script console
+	maxTestScripts = 5
+	//A source is banned once this many different files of nestedBaitPath failed
+	maxNestedBaits = 4
 
 	//A repeated ban doubles up to this factor, and is not longer than maxEscalatedBan
 	//unless the ban duration of the settings is
@@ -98,7 +105,7 @@ var internetScannerUserAgent = regexp.MustCompile(`(?i)(?:^|[^a-z])(?:zgrab|mass
 // User-Agents of the attack tools that ARTEX and similar agents start. Of these ffuf and
 // sqlmap always send their name unless told otherwise, nuclei and httpx only did in older
 // versions. python-httpx is a general purpose client and must not match
-var attackToolUserAgent = regexp.MustCompile(`(?i)^(?:fuzz faster u fool|sqlmap/|gobuster/|feroxbuster/|wfuzz/|wpscan |(?:nuclei|httpx) - open-source project)|\(nikto/|\(spa-api-recon`)
+var attackToolUserAgent = regexp.MustCompile(`(?i)^(?:fuzz faster u fool|sqlmap/|gobuster/|feroxbuster/|wfuzz/|wpscan |(?:nuclei|httpx) - open-source project)|\(nikto/|\(spa-api-recon|^recon-readonly\b`)
 
 // Addresses that report back to the attacker when a server connects to them, which reveals
 // blind injections: the callback tokens of ARTEX, and random names below the public servers of
@@ -150,6 +157,12 @@ var (
 // as reading such a file was the first step of every intrusion on the honeypot
 var secretFile = regexp.MustCompile(`(?:^|/)\.(?:env(?:\.[a-z0-9._-]+)?|git(?:/.*)?|svn(?:/.*)?|hg(?:/.*)?|ssh/.*|aws/credentials|docker/config\.json|vscode/sftp\.json|git-credentials|htpasswd|npmrc|pgpass|netrc)$`)
 
+// Files with secrets, and copies of source files that an editor or administrator left, in any folder.
+// One that fails can be a file sync, several are a search. Git and Subversion are left out as their clients
+// look for their files in several folders
+var nestedBaitPath = regexp.MustCompile(`/\.(?:env(?:\.[a-z0-9._-]+)?|ssh/[^/]+|aws/credentials|docker/config\.json|vscode/sftp\.json|git-credentials|htpasswd|npmrc|pgpass|netrc)$` +
+	`|\.(?:php|sh|py|conf|ya?ml)(?:\.(?:bak|old|orig|save|swp)|~)$`)
+
 // Paths of the admin interfaces of different products, matched in lower case. An attacker
 // first has to find out what answers, so it asks for several of them. A visitor of one
 // application does not. Only failed requests count, see ObserveResponse
@@ -157,15 +170,15 @@ var targetFamilies = []*regexp.Regexp{
 	regexp.MustCompile(`^/(?:scripttext|manage/script|crumbissuer/|whoami/api/|asynchpeople/|jnlpjars/|pluginmanager/|securityrealm/|descriptorbyname/)|^/job/.*/config\.xml$`), //Jenkins
 	regexp.MustCompile(`^/(?:v1\.\d+/)?(?:containers|images|exec|swarm|volumes)/|^/(?:v1\.\d+/)?_ping$|^/v2/_catalog$`),                                                         //Docker
 	regexp.MustCompile(`^/api/v1/(?:namespaces|pods|secrets|nodes)|^/apis(?:/|$)|^/(?:pods|runningpods|stats/summary)/?$|^/run/`),                                               //Kubernetes
-	regexp.MustCompile(`^/v1/(?:sys|auth|secret)/`),                                                                                  //Vault
-	regexp.MustCompile(`^/_(?:cat|cluster|nodes|search|all|aliases|mapping|security)(?:/|$)`),                                        //Elasticsearch
-	regexp.MustCompile(`/(?:phpmyadmin|pma|adminer|phpunit)(?:/|$)|/phpinfo|/adminer\.php$`),                                         //PHP tools
-	regexp.MustCompile(`/wp-(?:admin|login|content|includes|json)|/xmlrpc\.php$`),                                                    //WordPress
-	regexp.MustCompile(`/(?:boaform|boafrm|goform|gponform|cgi-bin|hnap1)/|\.(?:cgi|xgi)$|^/sdk/`),                                   //Routers and cameras
-	regexp.MustCompile(`^/(?:autodiscover|ews|owa|ecp)/|/\+cscoe\+/|\.axd$`),                                                         //Exchange, ASP.NET, VPN gateways
-	regexp.MustCompile(`/actuator(?:/|$)|/jolokia|/manager/(?:html|text)|/solr/|/nacos/|/geoserver/|\.action$|/web-inf/|/meta-inf/`), //Java
-	regexp.MustCompile(`/_ignition/|/telescope/|/_profiler/|/debug/default/|/storage/logs/|^/server-status$|^/@vite/`),               //Debug pages
-	regexp.MustCompile(`/\.(?:env|git|svn|aws|ssh|vscode|npmrc|htpasswd|docker)(?:[./]|$)|\.(?:sql|dump|bak|tfstate)$`),              //Secrets and backups
+	regexp.MustCompile(`^/v1/(?:sys|auth|secret)/`),                                                                                                    //Vault
+	regexp.MustCompile(`^/_(?:cat|cluster|nodes|search|all|aliases|mapping|security)(?:/|$)`),                                                          //Elasticsearch
+	regexp.MustCompile(`/(?:phpmyadmin|pma|adminer|phpunit)(?:/|$)|/phpinfo|/adminer\.php$`),                                                           //PHP tools
+	regexp.MustCompile(`/wp-(?:admin|login|content|includes|json)|/xmlrpc\.php$`),                                                                      //WordPress
+	regexp.MustCompile(`/(?:boaform|boafrm|goform|gponform|cgi-bin|hnap1)/|\.(?:cgi|xgi)$|^/sdk/`),                                                     //Routers and cameras
+	regexp.MustCompile(`^/(?:autodiscover|ews|owa|ecp)/|/\+cscoe\+/|\.axd$`),                                                                           //Exchange, ASP.NET, VPN gateways
+	regexp.MustCompile(`/actuator(?:/|$)|/jolokia|/manager/(?:html|text)|/solr/|/nacos/|/geoserver/|\.action$|/web-inf/|/meta-inf/`),                   //Java
+	regexp.MustCompile(`/_ignition/|/telescope/|/_profiler/|/debug/default/|/storage/logs/|^/server-status$|^/@vite/`),                                 //Debug pages
+	regexp.MustCompile(`/\.(?:env|git|svn|aws|ssh|vscode|npmrc|htpasswd|docker)(?:[./]|$)|\.(?:sql|dump|bak|tfstate)(?:\.(?:gz|zip|bz2|xz|zst|7z))?$`), //Secrets and backups
 }
 
 // Headers a client sends its credentials in. Cookies are left out, a session that expired
@@ -294,9 +307,11 @@ type failures struct {
 	windowEnd   time.Time
 	paths       map[uint64]struct{}
 	baits       int                 //Number of paths that are bait paths
+	nested      int                 //Number of paths that match nestedBaitPath
 	families    uint32              //Bit set of the targetFamilies the paths belong to
 	credentials map[uint64]struct{} //Different credentials that were refused
 	attacks     map[uint64]struct{} //Different places that were attacked
+	scripts     map[uint64]struct{} //Different test scripts, see checkScript
 }
 
 // offence remembers how often a source was banned
@@ -561,13 +576,20 @@ func (p *Protector) Check(r *http.Request, clientIP string, unknownHost bool) st
 }
 
 // CheckBody returns the rule that rejects the request because of its body, as returned by
-// ReadBody, or an empty string to let it pass. Call it for requests that passed Check
+// ReadBody, or of a script in its query, or an empty string to let it pass. Call it for requests that passed Check
 func (p *Protector) CheckBody(r *http.Request, clientIP string, body []byte) string {
 	if p == nil {
 		return ""
 	}
-	attack := bodyAttack(body)
+	attack, sent := bodyAttack(body), "body"
+	verdict, script := exploits.InspectScriptConsole(r, body)
+	if attack == "" && verdict == exploits.ScriptAttack {
+		attack, sent = "reads accounts or secrets of the server", "script"
+	}
 	if attack == "" {
+		if verdict == exploits.ScriptTest {
+			return p.checkTestScript(r, clientIP, script)
+		}
 		return ""
 	}
 	p.mutex.RLock()
@@ -578,9 +600,38 @@ func (p *Protector) CheckBody(r *http.Request, clientIP string, body []byte) str
 		return ""
 	}
 	if bannable {
-		p.ban(source, fmt.Sprintf("exploit attempt, the body sent to %q %s on %s", truncate(r.URL.Path), attack, truncate(r.Host)),
+		p.ban(source, fmt.Sprintf("exploit attempt, the %s sent to %q %s on %s", sent, truncate(r.URL.Path), attack, truncate(r.Host)),
 			Detection{Rule: "Exploit attempt", ClientIP: clientIP, Host: r.Host, Request: r})
 	}
+	if preview {
+		return ""
+	}
+	return RuleBanned
+}
+
+// checkTestScript counts the different scripts of a source that only test if a script console runs
+// them, and rejects the request once there are too many. They succeed, so no other rule notices them
+func (p *Protector) checkTestScript(r *http.Request, clientIP string, script string) string {
+	p.mutex.Lock()
+	source, bannable, ok := p.sourceOf(clientIP)
+	preview := p.settings.Preview
+	if _, banned := p.activeBan(source); !p.settings.Enabled || !ok || !bannable || banned {
+		p.mutex.Unlock()
+		return ""
+	}
+	entry := p.trackedFailures(source)
+	if entry.scripts == nil {
+		entry.scripts = map[uint64]struct{}{}
+	}
+	entry.scripts[maphash.String(p.seed, script)] = struct{}{}
+	count := len(entry.scripts)
+	p.mutex.Unlock()
+
+	if count < maxTestScripts {
+		return ""
+	}
+	p.ban(source, fmt.Sprintf("%d different test scripts sent to a script console, last to %q on %s", count, truncate(r.URL.Path), truncate(r.Host)),
+		Detection{Rule: "Script console probes", ClientIP: clientIP, Host: r.Host, Request: r})
 	if preview {
 		return ""
 	}
@@ -604,6 +655,9 @@ func detectAttack(r *http.Request, unknownHost bool) (rule string, reason string
 
 	if exploitPath.MatchString(strings.ToLower(r.URL.Path)) {
 		return "Exploit attempt", fmt.Sprintf("exploit attempt %q", truncate(r.URL.Path))
+	}
+	if _, sensitive := exploits.PathTraversal(r); sensitive {
+		return "Exploit attempt", fmt.Sprintf("path traversal %q", truncate(r.URL.Path))
 	}
 	if query := r.URL.RawQuery; query != "" {
 		if decoded, err := url.QueryUnescape(query); err == nil {
@@ -733,8 +787,12 @@ func (p *Protector) ObserveResponse(r *http.Request, host string, clientIP strin
 	if _, known := entry.paths[key]; !known {
 		entry.paths[key] = struct{}{}
 		path := strings.ToLower(r.URL.Path)
-		if servedBait || builtinBaitPaths[path] || p.baits[path] || p.settings.BlockSecretFiles && secretFile.MatchString(path) {
+		hiddenTraversal, _ := exploits.PathTraversal(r)
+		if servedBait || hiddenTraversal || builtinBaitPaths[path] || p.baits[path] || p.settings.BlockSecretFiles && secretFile.MatchString(path) {
 			entry.baits++
+		}
+		if nestedBaitPath.MatchString(path) {
+			entry.nested++
 		}
 		for family, pattern := range targetFamilies {
 			if pattern.MatchString(path) {
@@ -744,7 +802,7 @@ func (p *Protector) ObserveResponse(r *http.Request, host string, clientIP strin
 		}
 	}
 	count := len(entry.paths)
-	baited := entry.baits >= p.settings.MaxBaitPaths
+	baited := entry.baits >= p.settings.MaxBaitPaths || entry.nested >= maxNestedBaits
 	mixed := bits.OnesCount32(entry.families) >= mixedTargetFamilies
 	exceeded := count >= p.settings.MaxFailedPaths
 	window := p.settings.WindowSeconds

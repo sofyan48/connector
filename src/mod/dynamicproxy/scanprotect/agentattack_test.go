@@ -19,6 +19,7 @@ func TestAttackToolUserAgents(t *testing.T) {
 	for userAgent, want := range map[string]bool{
 		"Fuzz Faster U Fool v2.3.0":                true,
 		"sqlmap/1.9.9#stable (https://sqlmap.org)": true,
+		"recon-readonly":                           true,
 		"gobuster/3.6":                             true,
 		"feroxbuster/2.10.0":                       true,
 		"Wfuzz/3.1.0":                              true,

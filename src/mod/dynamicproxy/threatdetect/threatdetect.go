@@ -237,6 +237,7 @@ func (i *Inspection) inspectRequest(response *secevents.Response) {
 		i.detector.submit(func() {
 			signatures, err := exploits.MatchRequestThreats(i.request, body)
 			i.report(false, response, signatures, err)
+			i.reportScript(response, body, len(signatures) == 0)
 		})
 	})
 }
@@ -259,6 +260,7 @@ func (i *Inspection) observeResponse(res *http.Response) {
 		response.Upstream = res.Request.URL.Host
 	}
 	i.inspectRequest(response)
+	i.reportDump(response)
 
 	encoding := res.Header.Get("Content-Encoding")
 	if res.Body == nil || res.Body == http.NoBody || res.ContentLength == 0 || !mayBeText(contentType) {
@@ -270,6 +272,42 @@ func (i *Inspection) observeResponse(res *http.Response) {
 	res.Body = &capture{ReadCloser: res.Body, limit: exploits.MaxInspectedResponseBody, done: func(body []byte) {
 		i.detector.submit(func() { i.inspectResponse(response, encoding, body) })
 	}}
+}
+
+// reportScript sends a threat if the request tests or attacks a script console. The OWASP rules do
+// not know Groovy. first tells that no other threat of the request was sent, see Threat.Probe
+func (i *Inspection) reportScript(response *secevents.Response, body []byte, first bool) {
+	verdict, _ := exploits.InspectScriptConsole(i.request, body)
+	if verdict == exploits.ScriptUnknown || slices.Contains(i.config.ExcludedRules, ruleConsole) {
+		return
+	}
+	threat := Threat{Rule: "Script console", Response: response, Critical: verdict == exploits.ScriptAttack}
+	message := "a script tests if the console runs it"
+	if threat.Critical {
+		message = "a script reads accounts or secrets of the server"
+		threat.Ban = i.config.BanAttackers
+	}
+	threat.Detail = "Rule " + ruleConsole + ": " + message
+	threat.Findings = []secevents.Finding{{Rule: ruleConsole, Message: message, Location: "Parameter script"}}
+	if first {
+		threat.Probe = ruleConsole + " " + i.request.URL.Path
+	}
+	i.send(threat)
+}
+
+// reportDump sends a threat if a database dump is downloaded. It is usually compressed, so its
+// content is not inspected. A page with such a name, e.g. of a single page application, is no dump
+func (i *Inspection) reportDump(response *secevents.Response) {
+	mediaType, _, _ := mime.ParseMediaType(response.ContentType)
+	if i.request.Method != http.MethodGet || response.StatusCode != http.StatusOK && response.StatusCode != http.StatusPartialContent ||
+		mediaType == "text/html" || !exploits.IsDatabaseDump(i.request.URL.Path) || slices.Contains(i.config.ExcludedRules, ruleDump) {
+		return
+	}
+	message := "a database dump was downloaded"
+	i.detector.submit(func() {
+		i.send(Threat{Outgoing: true, Critical: true, Rule: "Database dump", Response: response, Detail: "Rule " + ruleDump + ": " + message,
+			Findings: []secevents.Finding{{Rule: ruleDump, Message: message, Location: "Path"}}})
+	})
 }
 
 func (i *Inspection) inspectResponse(response *secevents.Response, encoding string, body []byte) {
