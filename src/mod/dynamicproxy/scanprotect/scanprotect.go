@@ -13,6 +13,7 @@ package scanprotect
 	- requests files that only scanners ask for, see builtinBaitPaths, or
 	- looks for the admin services of several different products, see targetFamilies, or
 	- tries many different credentials that are refused (401, 403), or
+	- sends attacks to many different places, whatever the answer is, see ObserveAttack, or
 	- requests many different paths that fail (4xx)
 
 	The rules follow what attackers did on a honeypot: they first find out which product
@@ -61,6 +62,7 @@ const (
 	maxFailedPaths    = 1000  //Upper limit of the MaxFailedPaths setting, bounds the memory used per source
 	maxCustomBaits    = 200   //Upper limit of the BaitPaths setting
 	maxManualBans     = 2000  //Upper limit of bans made by the administrator
+	maxAttackProbes   = 1000  //Upper limit of the MaxAttackProbes setting
 
 	maxManualBanMinutes = 5 * 365 * 24 * 60 //Longest ban that is not permanent
 
@@ -92,6 +94,27 @@ var scannerUserAgent = regexp.MustCompile(`(?i)(?:^|[^a-z])(?:artex|artx-|scopew
 // fake admin services for a week. General purpose clients such as curl, python-requests or
 // Go-http-client sent most of the attacks, but integrations use them too
 var internetScannerUserAgent = regexp.MustCompile(`(?i)(?:^|[^a-z])(?:zgrab|masscan|zmap|nmap|l9scan|l9explore|l9tcpid|censysinspect|infrawatch|modatscanner|genomecrawlerd|internetmeasurement|forestengine|flowiqlabsbot|libredtail|rcekit|nemesiis)|^nerva/|^hello, world$|^hello from palo alto networks|\(compatible; odin;`)
+
+// User-Agents of the attack tools that ARTEX and similar agents start. Of these ffuf and
+// sqlmap always send their name unless told otherwise, nuclei and httpx only did in older
+// versions. python-httpx is a general purpose client and must not match
+var attackToolUserAgent = regexp.MustCompile(`(?i)^(?:fuzz faster u fool|sqlmap/|gobuster/|feroxbuster/|wfuzz/|wpscan |(?:nuclei|httpx) - open-source project)|\(nikto/|\(spa-api-recon`)
+
+// Addresses that report back to the attacker when a server connects to them, which reveals
+// blind injections: the callback tokens of ARTEX, and random names below the public servers of
+// Interactsh and Burp Suite. Matched in lower case. A page that only names such a service is no match
+var callbackAddress = regexp.MustCompile(`\boob[_-][0-9a-f]{32}\b|\b[a-z0-9]{16,}\.(?:oast\.(?:pro|live|site|online|fun|me)|interact\.sh|oastify\.com|burpcollaborator\.net)\b`)
+
+// Character sets of mainframes. ARTEX encodes a form with them to hide an attack from a WAF
+var evasionCharset = regexp.MustCompile(`(?i)charset\s*=\s*"?(?:ibm|cp)-?(?:037|500)\b`)
+
+// Header that only tools for bypassing access rules send, to pretend to be a local client
+const evasionHeader = "X-Custom-Ip-Authorization"
+
+// Paths that match a secret file at the root of a site and that no client requests by itself. They
+// are trap paths even if the request succeeds: single page applications answer every path
+// with their start page, so nothing fails there. Git and Subversion clients do request .git and .svn
+var alwaysBaitPath = regexp.MustCompile(`^/\.(?:env(?:\.[a-z0-9._-]+)?|aws/credentials|ssh/id_rsa|htpasswd|npmrc|vscode/sftp\.json)$`)
 
 // Paths that only exploits request, matched in lower case. They run commands on routers,
 // cameras and debug tools, so the request is rejected before it reaches the upstream and
@@ -239,6 +262,8 @@ type Settings struct {
 	BlockSecretFiles bool
 	//Check the start of request bodies for commands that download and run a program, see bodyAttack
 	InspectBodies bool
+	//Ban a source after attacks on this many different places, see ObserveAttack. 0 turns this off
+	MaxAttackProbes int
 }
 
 // Ban is a source that is currently banned
@@ -271,6 +296,7 @@ type failures struct {
 	baits       int                 //Number of paths that are bait paths
 	families    uint32              //Bit set of the targetFamilies the paths belong to
 	credentials map[uint64]struct{} //Different credentials that were refused
+	attacks     map[uint64]struct{} //Different places that were attacked
 }
 
 // offence remembers how often a source was banned
@@ -344,6 +370,9 @@ func (p *Protector) SetSettings(settings Settings) error {
 	}
 	if settings.MaxFailedCredentials < 5 || settings.MaxFailedCredentials > 10000 {
 		return errors.New("refused credentials before a ban must be between 5 and 10000")
+	}
+	if settings.MaxAttackProbes != 0 && (settings.MaxAttackProbes < 3 || settings.MaxAttackProbes > maxAttackProbes) {
+		return fmt.Errorf("attacked places before a ban must be between 3 and %d, or 0 to turn this off", maxAttackProbes)
 	}
 	exempt := []netip.Prefix{}
 	exemptIPs := []string{}
@@ -488,6 +517,8 @@ func textAttack(text string) string {
 		return "changes the prototype of a server object"
 	case strings.HasPrefix(strings.TrimSpace(text), "<?php") && bodyPHPCommand.MatchString(text):
 		return "runs PHP code"
+	case callbackAddress.MatchString(text):
+		return "contains the callback address of an attack tool"
 	}
 	return ""
 }
@@ -559,7 +590,7 @@ func (p *Protector) CheckBody(r *http.Request, clientIP string, body []byte) str
 // detectAttack checks a request for what no visitor sends. One such request is enough for a ban
 func detectAttack(r *http.Request, unknownHost bool) (rule string, reason string) {
 	userAgent := r.UserAgent()
-	if scannerUserAgent.MatchString(userAgent) || internetScannerUserAgent.MatchString(userAgent) {
+	if scannerUserAgent.MatchString(userAgent) || internetScannerUserAgent.MatchString(userAgent) || attackToolUserAgent.MatchString(userAgent) {
 		return "Scanner User-Agent", fmt.Sprintf("scanner User-Agent %q", truncate(userAgent))
 	}
 
@@ -578,18 +609,85 @@ func detectAttack(r *http.Request, unknownHost bool) (rule string, reason string
 		if decoded, err := url.QueryUnescape(query); err == nil {
 			query = decoded
 		}
-		if exploitQuery.MatchString(strings.ToLower(query)) {
+		query = strings.ToLower(query)
+		if exploitQuery.MatchString(query) {
 			return "Exploit attempt", fmt.Sprintf("exploit attempt in the query of %q", truncate(r.URL.Path))
 		}
+		if callbackAddress.MatchString(query) {
+			return "Attack tool", fmt.Sprintf("callback address of an attack tool in the query of %q", truncate(r.URL.Path))
+		}
+	}
+	if callbackAddress.MatchString(strings.ToLower(r.URL.Path)) {
+		return "Attack tool", "callback address of an attack tool in the path"
 	}
 	for name, values := range r.Header {
 		for _, value := range values {
 			if exploitHeader.MatchString(value) {
 				return "Exploit attempt", fmt.Sprintf("exploit attempt in the %s header", truncate(name))
 			}
+			//A visitor can come from any page, so the Referer is not under its control
+			if name != "Referer" && callbackAddress.MatchString(strings.ToLower(value)) {
+				return "Attack tool", fmt.Sprintf("callback address of an attack tool in the %s header", truncate(name))
+			}
 		}
 	}
+	if len(r.Header[evasionHeader]) > 0 {
+		return "Filter evasion", fmt.Sprintf("tried to bypass an access rule with the %s header", evasionHeader)
+	}
+	if evasionCharset.MatchString(r.Header.Get("Content-Type")) {
+		return "Filter evasion", "hid the request body from a WAF with a mainframe character set"
+	}
 	return "", ""
+}
+
+// trackedFailures returns the entry of a source in the current window. The mutex must be held
+func (p *Protector) trackedFailures(source string) *failures {
+	now := p.now()
+	entry := p.failed[source]
+	if entry == nil || !now.Before(entry.windowEnd) {
+		if entry == nil && len(p.failed) >= maxTrackedSources {
+			p.dropFailures(now)
+		}
+		entry = &failures{
+			windowEnd: now.Add(time.Duration(p.settings.WindowSeconds) * time.Second),
+			paths:     map[uint64]struct{}{},
+		}
+		p.failed[source] = entry
+	}
+	return entry
+}
+
+// ObserveAttack counts a request with an attack signature and bans its source once it attacked too
+// many different places. An agent that tests an application sends its attacks to pages that exist, so
+// these requests do not fail. probe identifies what was attacked and how: the same probe counts
+// once, or a visitor whose text looks like an attack would be banned for saving it repeatedly
+func (p *Protector) ObserveAttack(r *http.Request, host string, clientIP string, probe string) {
+	if p == nil || probe == "" {
+		return
+	}
+	p.mutex.Lock()
+	source, bannable, ok := p.sourceOf(clientIP)
+	limit, window := p.settings.MaxAttackProbes, p.settings.WindowSeconds
+	if !p.settings.Enabled || limit == 0 || !ok || !bannable {
+		p.mutex.Unlock()
+		return
+	}
+	if _, banned := p.activeBan(source); banned {
+		p.mutex.Unlock()
+		return
+	}
+	entry := p.trackedFailures(source)
+	if entry.attacks == nil {
+		entry.attacks = map[uint64]struct{}{}
+	}
+	entry.attacks[maphash.String(p.seed, host+"\n"+probe)] = struct{}{}
+	count := len(entry.attacks)
+	p.mutex.Unlock()
+
+	if count >= limit {
+		p.ban(source, fmt.Sprintf("%d different attacks within %d seconds, last on %q of %s", count, window, truncate(r.URL.Path), truncate(host)),
+			Detection{Rule: "Attack probes", ClientIP: clientIP, Host: host, Request: r})
+	}
 }
 
 // ObserveResponse counts the failed requests of a source and bans it once there are too many.
@@ -598,7 +696,8 @@ func (p *Protector) ObserveResponse(r *http.Request, host string, clientIP strin
 	if p == nil {
 		return
 	}
-	if statusCode < 400 || statusCode > 499 ||
+	servedBait := statusCode >= 200 && statusCode < 400 && alwaysBaitPath.MatchString(strings.ToLower(r.URL.Path))
+	if !servedBait && (statusCode < 400 || statusCode > 499) ||
 		statusCode == http.StatusRequestTimeout || statusCode == http.StatusTooManyRequests || statusCode == 499 {
 		//Slow or impatient clients are not scanners
 		return
@@ -615,18 +714,7 @@ func (p *Protector) ObserveResponse(r *http.Request, host string, clientIP strin
 		return
 	}
 
-	now := p.now()
-	entry := p.failed[source]
-	if entry == nil || !now.Before(entry.windowEnd) {
-		if entry == nil && len(p.failed) >= maxTrackedSources {
-			p.dropFailures(now)
-		}
-		entry = &failures{
-			windowEnd: now.Add(time.Duration(p.settings.WindowSeconds) * time.Second),
-			paths:     map[uint64]struct{}{},
-		}
-		p.failed[source] = entry
-	}
+	entry := p.trackedFailures(source)
 	//One credential that is refused again and again is a client with an expired token.
 	//Many different ones are guesses, also when they all go to the same path
 	guessed := false
@@ -645,7 +733,7 @@ func (p *Protector) ObserveResponse(r *http.Request, host string, clientIP strin
 	if _, known := entry.paths[key]; !known {
 		entry.paths[key] = struct{}{}
 		path := strings.ToLower(r.URL.Path)
-		if builtinBaitPaths[path] || p.baits[path] || p.settings.BlockSecretFiles && secretFile.MatchString(path) {
+		if servedBait || builtinBaitPaths[path] || p.baits[path] || p.settings.BlockSecretFiles && secretFile.MatchString(path) {
 			entry.baits++
 		}
 		for family, pattern := range targetFamilies {
