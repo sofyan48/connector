@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
+import type { BanRequest } from '@/components/security/BanDialog.vue'
+import { PlusIcon } from '@lucide/vue'
+import { reactive, ref } from 'vue'
 import ActionButton from '@/components/common/ActionButton.vue'
 import Columns from '@/components/common/Columns.vue'
 import DataTable from '@/components/common/DataTable.vue'
@@ -11,10 +13,12 @@ import SectionCard from '@/components/common/SectionCard.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import SwitchField from '@/components/common/SwitchField.vue'
 import TextField from '@/components/common/TextField.vue'
+import BanDialog from '@/components/security/BanDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TableCell } from '@/components/ui/table'
 import { usePagedList } from '@/composables/usePagedList'
+import { useRefresh } from '@/composables/useRefresh'
 import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
 import { api } from '@/lib/api'
@@ -37,7 +41,8 @@ const { data, reload } = useResource(() => api.get<{
   Settings: Settings
   BuiltinBaitPaths: string[]
 }>('/api/scanprotect/get'))
-const bans = usePagedList<{ Source: string, Reason: string, Expires: string }>('/api/scanprotect/bans')
+const bans = usePagedList<{ Source: string, Reason: string, Expires: string, Manual: boolean }>('/api/scanprotect/bans')
+useRefresh(() => bans.reload(), 5000)
 async function load() {
   await reload()
   const settings = data.value?.Settings
@@ -83,6 +88,9 @@ function timeLeft(expires: string) {
   const minutes = (new Date(expires).getTime() - Date.now()) / 60_000
   return Math.min(Math.max(minutes / (data.value?.Settings.BanMinutes || 1) * 100, 2), 100)
 }
+const banning = ref<BanRequest>()
+/** Go has no empty time, it sends the year 1 */
+const isPermanent = (expires: string) => expires.startsWith('0001-')
 async function unban(source: string) {
   await run(() => api.post('/api/scanprotect/unban', { source }), `${source} unbanned`)
   bans.reload()
@@ -90,6 +98,7 @@ async function unban(source: string) {
 </script>
 
 <template>
+  <BanDialog v-model="banning" @banned="bans.reload" />
   <PageHeader title="Scan Protection" description="Ban automated scanners for a limited time, on all hosts and the default site.">
     <template v-if="data" #badge><StatusBadge :variant="!data.Settings.Enabled ? 'secondary' : data.Settings.Preview ? 'warning' : 'success'">{{ !data.Settings.Enabled ? 'Off' : data.Settings.Preview ? 'Preview only' : 'Active' }}</StatusBadge></template>
   </PageHeader>
@@ -129,18 +138,24 @@ async function unban(source: string) {
     </InkPanel>
   </Columns>
 
-  <SectionCard title="Banned clients" description="Bans are cleared when Connector restarts.">
-    <template #action><Button variant="outline" size="sm" @click="bans.reload">Refresh</Button></template>
+  <SectionCard title="Banned clients" description="Your own bans always apply. Automatic bans are cleared when Connector restarts, and when you turn scan protection off or change its preview.">
+    <template #action><Button size="sm" @click="banning = { ip: '' }"><PlusIcon data-icon="inline-start" /> Ban an address</Button></template>
     <SearchInput v-model="bans.search" placeholder="Search banned clients" />
     <DataTable :columns="['IP address', 'Reason', 'Until', '']" :rows="bans.rows" :error="bans.error" :row-key="row => row.Source" :empty="bans.search ? 'No banned client matches your search' : 'No banned client'">
       <template #default="{ row }">
-        <TableCell><span class="font-mono font-medium">{{ row.Source }}</span> <Badge v-if="data?.Settings.Preview" variant="warning" class="ml-1">Preview</Badge></TableCell>
+        <TableCell><span class="font-mono font-medium">{{ row.Source }}</span> <Badge v-if="row.Manual" variant="secondary" class="ml-1">Manual</Badge><Badge v-else-if="data?.Settings.Preview" variant="warning" class="ml-1">Preview</Badge></TableCell>
         <TableCell class="break-words whitespace-normal">{{ row.Reason }}</TableCell>
-        <TableCell>
+        <TableCell v-if="isPermanent(row.Expires)" class="font-medium">Permanent</TableCell>
+        <TableCell v-else>
           <p>{{ new Date(row.Expires).toLocaleString() }}</p>
-          <span aria-hidden="true" class="bg-muted mt-1.5 block h-1.5 max-w-48 overflow-hidden rounded-full"><span class="bg-mark-destructive block h-full rounded-full" :style="{ width: `${timeLeft(row.Expires)}%` }" /></span>
+          <span v-if="!row.Manual" aria-hidden="true" class="bg-muted mt-1.5 block h-1.5 max-w-48 overflow-hidden rounded-full"><span class="bg-mark-destructive block h-full rounded-full" :style="{ width: `${timeLeft(row.Expires)}%` }" /></span>
         </TableCell>
-        <TableCell><Button variant="outline" size="sm" @click="unban(row.Source)">Unban</Button></TableCell>
+        <TableCell>
+          <div class="flex justify-end gap-2">
+            <Button variant="outline" size="sm" @click="banning = { ip: row.Source, reason: row.Reason }">Change</Button>
+            <Button variant="outline" size="sm" @click="unban(row.Source)">Unban</Button>
+          </div>
+        </TableCell>
       </template>
     </DataTable>
     <ListPager v-model:page="bans.page" v-model:size="bans.pageSize" :total="bans.total" :pages="bans.pages" />

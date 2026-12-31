@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Security Events | Connector</title>
+    <meta content="Connector, security events, attack analysis, threat detection, WAF, OWASP" name="keywords">
+    <meta content="How to find out what was detected on your sites, and to analyze an attack" name="description">
+    <meta name="author" content="sofyan48">
+    <meta property="og:url" content="https://sofyan48.github.io/connector/events.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Connector Security Events">
+    <meta property="og:description" content="How to find out what was detected on your sites, and to analyze an attack">
+    <meta property="og:image" content="https://sofyan48.github.io/connector/img/og.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="twitter:domain" content="sofyan48.github.io">
+    <meta property="twitter:url" content="https://sofyan48.github.io/connector/events.html">
+    <meta name="twitter:title" content="Connector Security Events">
+    <meta name="twitter:description" content="How to find out what was detected on your sites, and to analyze an attack">
+    <meta name="twitter:image" content="https://sofyan48.github.io/connector/img/og.png">
+    <link href="favicon.png" rel="icon">
+    <link href="img/icon.png" rel="apple-touch-icon">
+    <link href="theme.css" rel="stylesheet">
+    <link href="main.css" rel="stylesheet">
+    <script src="main.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <button type="button" aria-label="Menu" aria-expanded="false"><svg aria-hidden="true"><use href="img/icons.svg#menu"/></svg></button>
+    </header>
+    <aside class="side">
+        <a class="brand" href="index.html"><img src="img/mark.svg" alt="">Connector</a>
+        <nav aria-label="Documentation">
+            <a href="index.html"><svg aria-hidden="true"><use href="img/icons.svg#house"/></svg>Home</a>
+            <a href="install.html"><svg aria-hidden="true"><use href="img/icons.svg#download"/></svg>Install</a>
+            <p>Guides</p>
+            <a href="api.html"><svg aria-hidden="true"><use href="img/icons.svg#plug"/></svg>API Integration</a>
+            <a href="mcp.html"><svg aria-hidden="true"><use href="img/icons.svg#bot"/></svg>MCP for AI Clients</a>
+            <a href="alerts.html"><svg aria-hidden="true"><use href="img/icons.svg#bell"/></svg>Webhook Alerts</a>
+            <a href="security.html"><svg aria-hidden="true"><use href="img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="events.html" aria-current="page"><svg aria-hidden="true"><use href="img/icons.svg#list"/></svg>Security Events</a>
+            <a href="zorxauth.html"><svg aria-hidden="true"><use href="img/icons.svg#circle-user"/></svg>Connector Auth</a>
+            <p>Plugins</p>
+            <a href="plugins/html/index.html"><svg aria-hidden="true"><use href="img/icons.svg#blocks"/></svg>Plugin docs</a>
+            <p>More</p>
+            <a href="nginx2connector.html"><svg aria-hidden="true"><use href="img/icons.svg#file-code"/></svg>Nginx Converter</a>
+            <a href="https://github.com/sofyan48/connector/tree/main/docker#readme"><svg aria-hidden="true"><use href="img/icons.svg#container"/></svg>Docker</a>
+            <a href="https://github.com/sofyan48/connector"><svg aria-hidden="true"><use href="img/icons.svg#code-xml"/></svg>Source Code</a>
+            <a href="https://github.com/sofyan48/connector/issues"><svg aria-hidden="true"><use href="img/icons.svg#bug"/></svg>Report a Problem</a>
+        </nav>
+        <footer>
+            <button class="theme" type="button" aria-label="Switch between light and dark"><svg class="to-dark" aria-hidden="true"><use href="img/icons.svg#moon"/></svg><svg class="to-light" aria-hidden="true"><use href="img/icons.svg#sun"/></svg></button>
+        </footer>
+    </aside>
+    <div class="with-side"><main>
+        <div class="guide">
+<article>
+<h1>Security Events</h1>
+<p class="lead">How to find out what was detected on your sites, and to analyze an attack.</p>
+
+<h2 id="overview">Overview</h2>
+<p><b>Security &gt; Security Events</b> lists what the protections of Connector detected. The protections themselves are explained in the <a href="security.html">security guide</a>.</p>
+<div class="table"><table><thead><tr><th>Type</th><th>What was detected</th></tr></thead><tbody>
+<tr><td>WAF rule</td><td>A request matched a WAF rule of the host</td></tr>
+<tr><td>Exploit check</td><td>A request matched <b>Block common exploits</b>, or came from a blocked crawler</td></tr>
+<tr><td>Scan</td><td>Scan Protection found a client that searches your sites for weak points</td></tr>
+<tr><td>Rate limit</td><td>A client sent more requests than the host allows</td></tr>
+<tr><td>Threat</td><td><a href="security.html#threat">Threat detection</a> found an attack in a request</td></tr>
+<tr><td>Data leak</td><td>Threat detection found sensitive data in a response</td></tr>
+</tbody></table></div>
+<h2 id="list">Read the list</h2>
+<ul>
+<li>The last seen event is at the top. Search by IP address, host, path or rule, and filter by type, severity and action.</li>
+<li>Repeated detections of a client on the same host are counted in one row. After a pause of 10 minutes a new row starts.</li>
+<li>Up to 2,000 events are kept, the oldest are removed first.</li>
+</ul>
+<div class="table"><table><thead><tr><th>Action</th><th>What happened to the request</th></tr></thead><tbody>
+<tr><td>Blocked</td><td>It was rejected and did not reach the upstream</td></tr>
+<tr><td>Banned</td><td>The client was banned. The request that caused the ban may still have been answered</td></tr>
+<tr><td>Preview only</td><td>It was only reported, and answered as usual</td></tr>
+</tbody></table></div>
+<h2 id="details">Analyze an event</h2>
+<p>Select <b>Details</b> to open the page of an event. At the top it shows the way of the request: the address of the client, the host and path it asked for, and the upstream that answered.</p>
+<div class="table"><table><thead><tr><th>Panel</th><th>What it tells</th></tr></thead><tbody>
+<tr><td>What matched</td><td>The parameter, header or path that matched, the value in it, and the rules that found it. It explains the commands and addresses in the attack, and decodes scripts in Base64. Also what the attack can do, with a link to its description in the CWE list</td></tr>
+<tr><td>Assessment</td><td>How far the request got, judged by the answer of the upstream, and what to check next</td></tr>
+<tr><td>Request</td><td>The latest three requests with their query, headers and body. What matched is marked</td></tr>
+<tr><td>Response</td><td>The upstream, its status code, response time and size, and headers such as <code>Server</code> and <code>Location</code></td></tr>
+<tr><td>Client</td><td>Address, country, hostname, program and the version of the connection</td></tr>
+</tbody></table></div>
+<p>The matched value, the response and the body of a request are only recorded for threat detection. The other types show the reason and the request without its body.</p>
+<div class="note">The rules for remote command execution also match paths of system files, such as <code>/etc/passwd</code>. If the value has no command in it, the page says so: then it is more likely an attempt to read the file.</div>
+<h2 id="success">Did the attack work?</h2>
+<p>The status code is a hint and not a proof:</p>
+<div class="table"><table><thead><tr><th>Assessment</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Probably failed</td><td>Status 400 to 499. The upstream rejected the request or did not find the page</td></tr>
+<tr><td>Answered normally</td><td>Status 200 to 299. Many pages ignore unknown values. Send the request again without the marked part: if the response differs, the value has an effect</td></tr>
+<tr><td>Redirected</td><td>Status 300 to 399. After a login form this can mean that the login worked</td></tr>
+<tr><td>Got a cookie</td><td>The upstream answered a <code>POST</code> request with a new cookie. Check if the client is logged in now</td></tr>
+<tr><td>Caused an error</td><td>Status 500 or higher. The attack may have reached vulnerable code. Check the log of the application at this time</td></tr>
+<tr><td>No answer from the upstream</td><td>Connector answered the request itself, or the upstream could not be reached</td></tr>
+<tr><td>Blocked</td><td>The request did not reach the upstream</td></tr>
+<tr><td>Sent to the client</td><td>For data leaks. The client received the data, so replace keys that were in it</td></tr>
+</tbody></table></div>
+<h2 id="ban">Ban a client</h2>
+<p>Select <b>Ban</b> in the list or in the details. Choose how long: from one hour to 30 days, any other duration, or permanent. The client is then blocked on all hosts.</p>
+<ul>
+<li>Bans are listed under <b>Security &gt; Scan Protection</b>. You can change or remove them there, or ban an address that has no event.</li>
+<li>Your own bans also apply while Scan Protection is off, and are kept when Connector restarts.</li>
+<li>Private addresses, such as <code>192.168.1.5</code>, and exempt addresses cannot be banned.</li>
+<li>If all clients have the address of your load balancer or CDN, add it under <b>Security &gt; Trusted Proxy</b> first. A ban would block all visitors otherwise.</li>
+</ul>
+<h2 id="false-positives">False positives</h2>
+<p>If normal use of your site causes a threat or data leak, copy the rule ID from the details, for example <code>942100</code>. Add it to <b>Excluded rules</b> under <b>Threat detection</b> in the <b>Security</b> tab of the host. You can also exclude a path.</p>
+<h2 id="privacy">What is recorded</h2>
+<ul>
+<li>Cookies, tokens and values of fields that are likely secret, such as <code>password</code>, are replaced by <code>[hidden]</code>.</li>
+<li>Other personal data in a request is recorded, for example a name or phone number in a form.</li>
+<li>Long requests are shortened.</li>
+<li>Of the content of a response only the matched error message is recorded, the last four digits of a card number, or the start and end of an AWS access key ID.</li>
+<li><b>Clear</b> removes all events.</li>
+</ul>
+<h2 id="more">Get notified</h2>
+<ul>
+<li><a href="alerts.html">Webhook alerts</a>: get a message when a client is banned or a threat is detected</li>
+<li><a href="mcp.html">MCP endpoint</a>: lets an AI client read the events, without the recorded requests</li>
+</ul>
+</article>
+<nav class="toc" aria-label="On this page">
+<p>On this page</p>
+<ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#list">Read the list</a></li>
+<li><a href="#details">Analyze an event</a></li>
+<li><a href="#success">Did the attack work?</a></li>
+<li><a href="#ban">Ban a client</a></li>
+<li><a href="#false-positives">False positives</a></li>
+<li><a href="#privacy">What is recorded</a></li>
+<li><a href="#more">Get notified</a></li>
+</ul>
+</nav>
+        </div>
+        <footer>Connector is a modified version of <a href="https://github.com/tobychui/zoraxy">Zoraxy</a> © Toby Chui and contributors</footer>
+    </main></div>
+</body>
+</html>

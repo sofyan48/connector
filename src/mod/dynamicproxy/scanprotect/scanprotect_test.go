@@ -1,6 +1,7 @@
 package scanprotect
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -370,22 +371,103 @@ func TestCustomBaitPaths(t *testing.T) {
 }
 
 func TestBanClient(t *testing.T) {
-	p, _, _ := newTestProtector(t, func(s *Settings) { s.ExemptIPs = []string{"203.0.113.0/24"} })
-	for _, ip := range []string{"203.0.113.9", "192.168.1.5", "nonsense"} {
-		if p.BanClient(ip) == nil {
+	const client = "198.51.100.1"
+	p, now, _ := newTestProtector(t, func(s *Settings) { s.ExemptIPs = []string{"203.0.113.0/24"} })
+	for _, ip := range []string{"203.0.113.9", "192.168.1.5", "127.0.0.1", "nonsense"} {
+		if _, err := p.BanClient(ip, 60, ""); err == nil {
 			t.Errorf("%s must not be bannable", ip)
 		}
+		if _, err := p.BanState(ip); err == nil {
+			t.Errorf("no problem reported for %s", ip)
+		}
 	}
-	if err := p.BanClient("198.51.100.1"); err != nil || !p.ShouldBlock(request("/", browser), "198.51.100.1") {
-		t.Errorf("client not banned: %v", err)
+	for _, minutes := range []int{-1, maxManualBanMinutes + 1} {
+		if _, err := p.BanClient(client, minutes, ""); err == nil {
+			t.Errorf("duration %d accepted", minutes)
+		}
 	}
+	check := func(when string, want bool) {
+		t.Helper()
+		if banned, err := p.BanState(client); banned != want || err != nil {
+			t.Errorf("%s: got %v, %v, want %v", when, banned, err, want)
+		}
+		if got := p.ShouldBlock(request("/", browser), client); got != want {
+			t.Errorf("%s: blocked %v, want %v", when, got, want)
+		}
+	}
+	ban := func(minutes int) {
+		t.Helper()
+		if _, err := p.BanClient(client, minutes, "test"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check("before the ban", false)
+	ban(60)
+	check("after the ban", true)
+	*now = now.Add(61 * time.Minute)
+	check("after the ban ended", false)
+
+	ban(0)
+	*now = now.Add(20 * 365 * 24 * time.Hour)
+	check("permanent", true)
 	settings := p.Settings()
 	settings.Preview = true
 	if err := p.SetSettings(settings); err != nil {
 		t.Fatal(err)
 	}
-	if p.BanClient("198.51.100.1") == nil {
-		t.Error("a ban that is not enforced must be refused")
+	check("in preview", true)
+	settings.Enabled = false
+	if err := p.SetSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	check("protection off", true)
+
+	//As after a restart
+	saved, err := json.Marshal(p.Bans())
+	if err != nil {
+		t.Fatal(err)
+	}
+	bans := []Ban{}
+	if err := json.Unmarshal(saved, &bans); err != nil {
+		t.Fatal(err)
+	}
+	bans = append(bans, Ban{Source: "198.51.100.2", Manual: true, Expires: now.Add(-time.Minute)})
+	p.bans = map[string]Ban{}
+	p.RestoreBans(bans)
+	if len(p.Bans()) != 1 || p.Bans()[0].Reason != "test" {
+		t.Errorf("restored %+v", p.Bans())
+	}
+	check("restored", true)
+
+	ban(30)
+	*now = now.Add(31 * time.Minute)
+	check("changed from permanent to 30 minutes", false)
+	ban(0)
+	if !p.Unban(client) {
+		t.Error("not unbanned")
+	}
+	check("unbanned", false)
+
+	if _, err := p.BanClient("2001:db8:1:2::5", 0, ""); err != nil {
+		t.Fatal(err)
+	}
+	if changed, err := p.BanClient(p.Bans()[0].Source, 60, ""); err != nil || changed.Source != "2001:db8:1:2::/64" || len(p.Bans()) != 1 {
+		t.Errorf("IPv6 ban not changed: %+v, %v", changed, err)
+	}
+}
+
+func TestManualBansAreNotDropped(t *testing.T) {
+	p, now, _ := newTestProtector(t, nil)
+	if _, err := p.BanClient("198.51.100.1", 0, ""); err != nil {
+		t.Fatal(err)
+	}
+	for i := range maxBans {
+		source := fmt.Sprintf("100.64.%d.%d", i/250, i%250)
+		p.bans[source] = Ban{Source: source, Expires: now.Add(time.Hour)}
+	}
+	p.dropBans(*now)
+	if _, banned := p.activeBan("198.51.100.1"); !banned || len(p.bans) > maxBans*9/10 {
+		t.Errorf("manual ban kept: %v, %d bans", banned, len(p.bans))
 	}
 }
 
@@ -496,7 +578,7 @@ func TestCredentialGuessing(t *testing.T) {
 	blocked := func(p *Protector) bool { return p.ShouldBlock(request("/", browser), ip) }
 	change := func(s *Settings) { s.MaxFailedCredentials = 5 }
 
-	p, now, logs := newTestProtector(t, change)
+	p, _, logs := newTestProtector(t, change)
 	for i := 0; i < 4; i++ {
 		try(p, "X-Vault-Token", fmt.Sprintf("hvs.%d", i), 403)
 	}
@@ -509,13 +591,13 @@ func TestCredentialGuessing(t *testing.T) {
 	if blocked(p) {
 		t.Fatal("banned below the limit")
 	}
-	try(p, "Authorization", "Basic YWRtaW46YWRtaW4=", 401)
+	try(p, "Authorization", "Basic user-and-password", 401)
 	if !blocked(p) || len(*logs) != 1 || !strings.Contains((*logs)[0], "5 different credentials refused") {
 		t.Fatalf("not banned at the limit: %v", *logs)
 	}
 
 	//The credentials of an earlier window do not count
-	p, now, _ = newTestProtector(t, change)
+	p, now, _ := newTestProtector(t, change)
 	for i := 0; i < 4; i++ {
 		try(p, "X-Api-Key", fmt.Sprintf("key-%d", i), 401)
 	}

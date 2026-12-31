@@ -138,6 +138,12 @@ func main() {
 		csrf.Secure(false),
 		csrf.Path("/"),
 		csrf.SameSite(csrf.SameSiteLaxMode),
+		csrf.ErrorHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			reason := csrf.FailureReason(r)
+			SystemWideLogger.PrintAndLog("webmin", fmt.Sprintf("Refused %s %q", r.Method, r.URL.Path), reason)
+			//The admin panel looks for this text to try again with a new token
+			http.Error(w, "Forbidden - "+reason.Error(), http.StatusForbidden)
+		})),
 	)
 
 	//Startup all modules, see start.go

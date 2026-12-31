@@ -155,3 +155,49 @@ func TestQuery(t *testing.T) {
 		}
 	}
 }
+
+func TestSamples(t *testing.T) {
+	s, now := newTestStore()
+	for i := range maxSamples + 3 {
+		*now = now.Add(time.Second)
+		s.Record(Event{Rule: "r", IP: "198.51.100.1", Path: fmt.Sprint("/", i), Samples: []Sample{{
+			Response: &Response{StatusCode: 200 + i}, Findings: make([]Finding, maxFindings+4)}}})
+		if i == 0 {
+			//A list handed out before must not change
+			first := s.List()
+			defer func() {
+				if len(first[0].Samples) != 1 || first[0].Samples[0].Path != "/0" {
+					t.Errorf("earlier list changed: %+v", first)
+				}
+			}()
+		}
+	}
+	samples := s.List()[0].Samples
+	if len(samples) != maxSamples || len(samples[0].Findings) != maxFindings {
+		t.Fatalf("got %d samples: %+v", len(samples), samples)
+	}
+	for i, sample := range samples {
+		last := maxSamples + 2 - i
+		if sample.Path != fmt.Sprint("/", last) || sample.Response.StatusCode != 200+last || !sample.Time.Equal(now.Add(-time.Duration(i)*time.Second)) {
+			t.Errorf("sample %d: got %+v", i, sample)
+		}
+	}
+	//Events saved by an older version have no samples
+	s.Load([]Event{{ID: 1, Rule: "r", IP: "198.51.100.1", LastSeen: *now}})
+	s.Record(Event{Rule: "r", IP: "198.51.100.1"})
+	if got := s.List(); len(got) != 1 || len(got[0].Samples) != 1 {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestGet(t *testing.T) {
+	s, _ := newTestStore()
+	s.Record(Event{Rule: "a", IP: "198.51.100.1"})
+	s.Record(Event{Rule: "b", IP: "198.51.100.1"})
+	if event, ok := s.Get(2); !ok || event.Rule != "b" {
+		t.Errorf("got %+v, %v", event, ok)
+	}
+	if _, ok := s.Get(9); ok {
+		t.Error("found an event that does not exist")
+	}
+}

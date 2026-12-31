@@ -77,6 +77,9 @@ func RegisterHTTPProxyAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/proxy/header/handleHostOverwrite", HandleHostOverwrite)
 	authRouter.HandleFunc("/api/proxy/header/handlePermissionPolicy", HandlePermissionPolicy)
 	authRouter.HandleFunc("/api/proxy/header/handleWsHeaderBehavior", HandleWsHeaderBehavior)
+	/* Reverse proxy threat detection */
+	authRouter.HandleFunc("/api/proxy/threatdetect/get", HandleGetThreatDetection)
+	authRouter.HandleFunc("/api/proxy/threatdetect/set", HandleSetThreatDetection)
 	/* Reverse proxy custom WAF rules */
 	authRouter.HandleFunc("/api/proxy/waf/list", HandleListWAFRules)
 	authRouter.HandleFunc("/api/proxy/waf/set", HandleSetWAFRules)
@@ -203,6 +206,7 @@ func RegisterAccessRuleAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/scanprotect/ban", HandleBanScanner)
 	/* Security Events */
 	authRouter.HandleFunc("/api/securityevents/list", HandleListSecurityEvents)
+	authRouter.HandleFunc("/api/securityevents/get", HandleGetSecurityEvent)
 	authRouter.HandleFunc("/api/securityevents/clear", HandleClearSecurityEvents)
 	/* Quick Ban List */
 	authRouter.HandleFunc("/api/quickban/list", handleListQuickBan)

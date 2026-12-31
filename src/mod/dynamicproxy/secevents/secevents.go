@@ -4,16 +4,18 @@ package secevents
 	secevents.go
 
 	Records what the security features of the proxy detect: WAF rules, exploit
-	patterns, scan protection and rate limits.
+	patterns, scan protection, rate limits and threat detection.
 
 	Requests that repeat the same detection are counted in one event, so an attack
 	with thousands of requests does not push everything else out of the list.
 
-	The query, headers other than the User-Agent, and the body are never recorded as
-	they can contain passwords or tokens.
+	The latest requests of an event are kept as samples to analyze them. Cookies and
+	fields that are likely secret have to be removed before, see
+	exploits.DescribeRequest().
 */
 
 import (
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -24,6 +26,8 @@ const (
 	MaxEvents   = 2000             //The oldest events are dropped above this
 	mergeWindow = 10 * time.Minute //A repeated detection starts a new event after this pause
 	maxTextLen  = 200              //Upper limit for text sent by the client
+	maxSamples  = 3                //Latest requests kept for each event
+	maxFindings = 6                //Findings kept for each sample
 )
 
 type Type string
@@ -33,6 +37,8 @@ const (
 	TypeExploit   Type = "exploit"   //Block Common Exploits, Block AI and Crawlers
 	TypeScan      Type = "scan"      //Scan protection
 	TypeRateLimit Type = "ratelimit" //Rate limit exceeded
+	TypeThreat    Type = "threat"    //Threat detection, attack in a request
+	TypeDataLeak  Type = "dataleak"  //Threat detection, sensitive data in a response
 )
 
 type Severity string
@@ -68,6 +74,56 @@ type Event struct {
 	Count     int
 	FirstSeen time.Time
 	LastSeen  time.Time
+	//The latest requests, the last one first. To Record at most one sample can be given, with
+	//the Request, Response and Findings, the rest is filled in
+	Samples []Sample `json:",omitempty"`
+}
+
+// Sample is one of the requests of an event
+type Sample struct {
+	Time      time.Time
+	Method    string
+	Path      string
+	UserAgent string
+	Detail    string
+	Request   *Request  `json:",omitempty"`
+	Response  *Response `json:",omitempty"` //nil if the upstream did not answer, or it is not known
+	Findings  []Finding `json:",omitempty"`
+}
+
+// Request has the parts of a request that are not in the Sample, shortened and without secrets
+type Request struct {
+	Protocol  string   `json:",omitempty"` //E.g. "HTTP/2.0"
+	TLS       string   `json:",omitempty"` //E.g. "TLS 1.3", empty for plain HTTP
+	Connected string   `json:",omitempty"` //Address of the connection if it is not the client, e.g. of a trusted proxy
+	Query     string   `json:",omitempty"`
+	Headers   []Header `json:",omitempty"`
+	Body      string   `json:",omitempty"` //Start of the body. JSON can be formatted differently
+}
+
+// Header of a request or response
+type Header struct {
+	Name  string
+	Value string
+}
+
+// Response describes the answer of the upstream
+type Response struct {
+	StatusCode  int
+	ContentType string
+	Size        int64 //Bytes, -1 if not known in advance
+	Upstream    string
+	Duration    int64    //Milliseconds until the answer started
+	Headers     []Header `json:",omitempty"` //Only those that tell what the upstream did
+}
+
+// Finding is a rule that matched the request or its response
+type Finding struct {
+	Rule     string //ID
+	Message  string //What the rule looks for
+	Location string //Where it matched, e.g. "Query parameter id"
+	Match    string `json:",omitempty"` //Part of the value that matched
+	Hidden   bool   `json:",omitempty"` //Match is left out as it is likely secret
 }
 
 type eventKey struct {
@@ -114,6 +170,7 @@ func (s *Store) Record(event Event) {
 	event.Method = clean(event.Method)
 	event.Path = clean(event.Path)
 	event.UserAgent = clean(event.UserAgent)
+	event.Samples = []Sample{newSample(&event)}
 
 	if s.merge(&event) {
 		return
@@ -134,9 +191,29 @@ func (s *Store) Record(event Event) {
 	event.Count = 1
 	event.FirstSeen = now
 	event.LastSeen = now
+	event.Samples[0].Time = now
 	s.nextID++
 	s.add(&event)
 	s.dirty = true
+}
+
+// newSample completes the sample given to Record with the details of the event
+func newSample(event *Event) Sample {
+	sample := Sample{}
+	if len(event.Samples) > 0 {
+		sample = event.Samples[0]
+	}
+	sample.Method, sample.Path = event.Method, event.Path
+	sample.UserAgent, sample.Detail = event.UserAgent, event.Detail
+	findings := []Finding{}
+	for _, finding := range sample.Findings[:min(len(sample.Findings), maxFindings)] {
+		finding.Message = clean(finding.Message)
+		finding.Location = clean(finding.Location)
+		finding.Match = clean(finding.Match)
+		findings = append(findings, finding)
+	}
+	sample.Findings = findings
+	return sample
 }
 
 func (s *Store) merge(event *Event) bool {
@@ -157,6 +234,10 @@ func (s *Store) mergeLocked(event *Event) bool {
 	previous.Method = event.Method
 	previous.Path = event.Path
 	previous.UserAgent = event.UserAgent
+	event.Samples[0].Time = now
+	//A new slice, List hands out the old one
+	older := previous.Samples[:min(len(previous.Samples), maxSamples-1)]
+	previous.Samples = append([]Sample{event.Samples[0]}, older...)
 	s.dirty = true
 	return true
 }
@@ -187,6 +268,16 @@ func (s *Store) List() []Event {
 		events = append(events, *event)
 	}
 	return events
+}
+
+// Get returns the event with the given ID
+func (s *Store) Get(id uint64) (event Event, ok bool) {
+	events := s.List()
+	index := slices.IndexFunc(events, func(event Event) bool { return event.ID == id })
+	if index == -1 {
+		return Event{}, false
+	}
+	return events[index], true
 }
 
 // Filter selects events, empty fields match everything

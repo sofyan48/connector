@@ -189,5 +189,7 @@ func handleInjectHTML(w http.ResponseWriter, r *http.Request, relativeFilepath s
 
 	// Write the modified HTML content to the response
 	w.Header().Set("Content-Type", "text/html")
+	//The token only fits the cookie of this response
+	w.Header().Set("Cache-Control", "no-store")
 	w.Write([]byte(htmlContent))
 }

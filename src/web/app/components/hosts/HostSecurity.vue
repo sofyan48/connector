@@ -14,6 +14,7 @@ import { authMethods, mitigationActions } from '@/lib/proxy'
 import { useAccessStore } from '@/stores/access'
 import AuthExceptions from './AuthExceptions.vue'
 import CredentialList from './CredentialList.vue'
+import ThreatDetection from './ThreatDetection.vue'
 import WafRules from './WafRules.vue'
 
 const props = defineProps<{ host: ProxyHost }>()
@@ -116,4 +117,6 @@ async function saveWaf(rules: WAFRule[]) {
     <Notice v-if="waf.error.value" kind="error">{{ waf.error.value }}</Notice>
     <WafRules v-else :rules="waf.data.value ?? []" :save="saveWaf" />
   </SectionCard>
+
+  <ThreatDetection :host="name" />
 </template>

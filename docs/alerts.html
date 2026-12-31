@@ -39,6 +39,7 @@
             <a href="mcp.html"><svg aria-hidden="true"><use href="img/icons.svg#bot"/></svg>MCP for AI Clients</a>
             <a href="alerts.html" aria-current="page"><svg aria-hidden="true"><use href="img/icons.svg#bell"/></svg>Webhook Alerts</a>
             <a href="security.html"><svg aria-hidden="true"><use href="img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="events.html"><svg aria-hidden="true"><use href="img/icons.svg#list"/></svg>Security Events</a>
             <a href="zorxauth.html"><svg aria-hidden="true"><use href="img/icons.svg#circle-user"/></svg>Connector Auth</a>
             <p>Plugins</p>
             <a href="plugins/html/index.html"><svg aria-hidden="true"><use href="img/icons.svg#blocks"/></svg>Plugin docs</a>
@@ -59,7 +60,7 @@
 <p class="lead">How to receive problems of Connector in your own application or chat.</p>
 
 <h2 id="overview">Overview</h2>
-<p>Connector sends a message when an upstream is down, a certificate has a problem, a scanner was banned or a login looks suspicious. A message goes to one or more channels, which are webhooks or Telegram chats.</p>
+<p>Connector sends a message when an upstream is down, a certificate has a problem, a scanner was banned, a threat was detected or a login looks suspicious. A message goes to one or more channels, which are webhooks or Telegram chats.</p>
 <div class="note">Alerts cannot be sent while Connector or its server is down. Use a monitor on another machine to notice that.</div>
 <h2 id="setup">1. Add a channel</h2>
 <ol>
@@ -87,7 +88,7 @@
 <tr><td><code>node</code></td><td>Hostname of the server, to tell several nodes apart</td></tr>
 <tr><td><code>text</code></td><td>All alerts of the message as text for people</td></tr>
 <tr><td><code>alerts</code></td><td>One to 20 alerts. Alerts within 5 seconds are sent together</td></tr>
-<tr><td><code>type</code></td><td><code>upstream</code>, <code>certificate</code>, <code>scanner</code>, <code>login</code> or <code>test</code></td></tr>
+<tr><td><code>type</code></td><td><code>upstream</code>, <code>certificate</code>, <code>scanner</code>, <code>threat</code>, <code>login</code> or <code>test</code></td></tr>
 <tr><td><code>status</code></td><td><code>problem</code>, <code>resolved</code> or <code>info</code></td></tr>
 <tr><td><code>title</code></td><td>Short summary</td></tr>
 <tr><td><code>message</code></td><td>Details, can have several lines</td></tr>
@@ -165,6 +166,7 @@ ThreadingHTTPServer(("", 9000), Receiver).serve_forever()</code></pre></div>
 <tr><td><code>upstream</code></td><td><code>resolved</code></td><td>The upstream answers again</td></tr>
 <tr><td><code>certificate</code></td><td><code>problem</code></td><td>A renewal failed, or the certificate expires in 14, 7, 3 or 1 days or has expired. Certificates with a short lifetime are reported later</td></tr>
 <tr><td><code>scanner</code></td><td><code>info</code></td><td>Scan Protection banned a client. The first ban is sent at once, more bans are summarized. Bans in preview mode are not reported</td></tr>
+<tr><td><code>threat</code></td><td><code>info</code></td><td>The <a href="security.html#threat">threat detection</a> of a host found something with high severity in a request or response. The first one is sent at once, more are summarized. Nothing was blocked. Channels that existed before this type was added have to select it</td></tr>
 <tr><td><code>login</code></td><td><code>problem</code></td><td>Many failed logins to the management interface</td></tr>
 <tr><td><code>login</code></td><td><code>info</code></td><td>A login to the management interface from a new address</td></tr>
 <tr><td><code>test</code></td><td><code>info</code></td><td>You selected <b>Test</b></td></tr>

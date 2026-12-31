@@ -82,6 +82,11 @@ func (router *Router) PrepareProxyRoute(endpoint *ProxyEndpoint) (*ProxyEndpoint
 	// Initialize the exploit detector for this endpoint
 	endpoint.InitializeExploitDetector()
 
+	if err := endpoint.ThreatDetection.Validate(); err != nil {
+		//Only from a hand-edited config file, the host has to stay available
+		router.logThreatDetection("Threat detection is off on "+endpoint.RootOrMatchingDomain, err)
+	}
+
 	return endpoint, nil
 }
 
