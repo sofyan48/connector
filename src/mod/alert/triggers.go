@@ -24,11 +24,11 @@ const (
 
 	certificateScanInterval = 6 * time.Hour
 
-	maxLoginTimes    = 1000 //Upper limit of failed logins to remember
-	maxLoginSources  = 5    //Upper limit of addresses in one alert
-	maxKnownSources  = 100  //Upper limit of addresses of successful logins to remember
-	maxBannedSources = 5    //Upper limit of banned clients in one alert
-	maxErrorLen      = 300
+	maxLoginTimes       = 1000 //Upper limit of failed logins to remember
+	maxLoginSources     = 5    //Upper limit of addresses in one alert
+	maxKnownSources     = 100  //Upper limit of addresses of successful logins to remember
+	maxListedDetections = 5    //Upper limit of banned clients in one alert
+	maxErrorLen         = 300
 )
 
 // certificateDays are the remaining days at which an expiring certificate is reported
@@ -204,7 +204,7 @@ func (m *Manager) checkCertificates(certificates []Certificate) {
 // tick does the regular work, it is called every minute
 func (m *Manager) tick() {
 	m.mutex.Lock()
-	m.reportBans()
+	m.reportDetections()
 	now := m.now()
 	scan := m.wants(TypeCertificate) && !now.Before(m.nextScan) && m.options.Certificates != nil
 	if scan {
@@ -217,50 +217,75 @@ func (m *Manager) tick() {
 	}
 }
 
-type banState struct {
+// summary collects detections, so an attack does not cause an alert for each request
+type summary struct {
 	lastReport time.Time
-	count      int      //Bans that were not reported yet
-	details    []string //Of the first ones
+	count      int      //Detections that were not reported yet
+	details    []string //Of the first ones, without duplicates
 }
 
 // ScannerBanned reports a client that was banned by the scan protection. The first ban is
 // sent at once, the following ones are summarized after the pause
 func (m *Manager) ScannerBanned(source string, rule string, host string) {
+	m.addDetection(TypeScanner, fmt.Sprintf("%s on %s (%s)", source, shorten(host), rule))
+}
+
+// ThreatDetected reports an attack in a request of the client, or sensitive data in the
+// response to it. Summarized like the bans
+func (m *Manager) ThreatDetected(clientIP string, rule string, host string, inResponse bool) {
+	detail := fmt.Sprintf("%s from %s on %s", rule, clientIP, shorten(host))
+	if inResponse {
+		detail = fmt.Sprintf("%s in a response of %s to %s", rule, shorten(host), clientIP)
+	}
+	m.addDetection(TypeThreat, detail)
+}
+
+func (m *Manager) addDetection(alertType Type, detail string) {
 	if m == nil {
 		return
 	}
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
-	if !m.wants(TypeScanner) {
+	if !m.wants(alertType) {
 		return
 	}
-	m.bans.count++
-	if len(m.bans.details) < maxBannedSources {
-		m.bans.details = append(m.bans.details, fmt.Sprintf("%s on %s (%s)", source, shorten(host), rule))
+	waiting := &m.bans
+	if alertType == TypeThreat {
+		waiting = &m.threats
 	}
-	m.reportBans()
+	waiting.count++
+	if len(waiting.details) < maxListedDetections && !slices.Contains(waiting.details, detail) {
+		waiting.details = append(waiting.details, detail)
+	}
+	m.reportDetections()
 }
 
-// reportBans sends the waiting bans unless there was an alert recently, the mutex must be held
-func (m *Manager) reportBans() {
-	if !m.wants(TypeScanner) {
-		m.bans = banState{}
+// reportDetections sends the waiting detections unless there was an alert recently, the mutex must be held
+func (m *Manager) reportDetections() {
+	m.reportSummary(TypeScanner, &m.bans, "Scanner banned", "%d scanners banned")
+	m.reportSummary(TypeThreat, &m.threats, "Threat detected", "%d threats detected")
+}
+
+func (m *Manager) reportSummary(alertType Type, waiting *summary, title string, pluralTitle string) {
+	if !m.wants(alertType) {
+		*waiting = summary{}
 		return
 	}
 	now := m.now()
-	if m.bans.count == 0 || (!m.bans.lastReport.IsZero() && now.Sub(m.bans.lastReport) < m.settings.cooldown()) {
+	if waiting.count == 0 || (!waiting.lastReport.IsZero() && now.Sub(waiting.lastReport) < m.settings.cooldown()) {
 		return
 	}
-	title := "Scanner banned"
-	if m.bans.count > 1 {
-		title = fmt.Sprintf("%d scanners banned", m.bans.count)
+	if waiting.count > 1 {
+		title = fmt.Sprintf(pluralTitle, waiting.count)
 	}
-	message := strings.Join(m.bans.details, "\n")
-	if more := m.bans.count - len(m.bans.details); more > 0 {
+	message := strings.Join(waiting.details, "\n")
+	if alertType == TypeThreat {
+		message += "\nNothing was blocked, see Security Events"
+	} else if more := waiting.count - len(waiting.details); more > 0 {
 		message += fmt.Sprintf("\nand %d more, see Security Events", more)
 	}
-	m.bans = banState{lastReport: now}
-	m.send(Alert{Type: TypeScanner, Status: StatusInfo, Title: title, Message: message})
+	*waiting = summary{lastReport: now}
+	m.send(Alert{Type: alertType, Status: StatusInfo, Title: title, Message: message})
 }
 
 type failedLogin struct {

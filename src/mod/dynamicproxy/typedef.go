@@ -30,6 +30,7 @@ import (
 	"github.com/sofyan48/connector/mod/dynamicproxy/rewrite"
 	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
 	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
+	"github.com/sofyan48/connector/mod/dynamicproxy/threatdetect"
 	"github.com/sofyan48/connector/mod/geodb"
 	"github.com/sofyan48/connector/mod/info/logger"
 	"github.com/sofyan48/connector/mod/mtls"
@@ -120,6 +121,7 @@ type RouterOption struct {
 	DevelopmentMode bool                        //Enable development mode, provide more debug information in headers
 	Logger          *logger.Logger              //Logger for reverse proxy requests
 	OnScannerBan    func(scanprotect.Detection) `json:"-"` //Called when the scan protection bans a client, optional
+	OnThreat        func(threatdetect.Threat)   `json:"-"` //Called when the threat detection found something, optional
 }
 
 /* Router Object */
@@ -148,6 +150,8 @@ type Router struct {
 
 	ScanProtector  *scanprotect.Protector //Detects and bans scanners on all hosts
 	SecurityEvents *secevents.Store       //Detections of the security features, nil to not record them
+
+	threatDetector *threatdetect.Detector //Inspects requests and responses in the background, nil to turn it off
 
 	captchaSessionStore *captcha.SessionStore //CAPTCHA session store for tracking verified sessions
 
@@ -339,6 +343,9 @@ type ProxyEndpoint struct {
 
 	//Custom WAF rules, in the format of Google Cloud Armor security policy rules
 	WAFRules []exploits.WAFRule
+
+	//Threat detection in requests and responses, off by default
+	ThreatDetection threatdetect.Config
 
 	//Allowed HTTP Methods
 	AllowedMethods []HTTPMethod //HTTP methods accepted by this endpoint, other methods get a 405 response. Empty to allow all methods

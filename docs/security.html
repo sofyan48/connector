@@ -39,6 +39,7 @@
             <a href="mcp.html"><svg aria-hidden="true"><use href="img/icons.svg#bot"/></svg>MCP for AI Clients</a>
             <a href="alerts.html"><svg aria-hidden="true"><use href="img/icons.svg#bell"/></svg>Webhook Alerts</a>
             <a href="security.html" aria-current="page"><svg aria-hidden="true"><use href="img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="events.html"><svg aria-hidden="true"><use href="img/icons.svg#list"/></svg>Security Events</a>
             <a href="zorxauth.html"><svg aria-hidden="true"><use href="img/icons.svg#circle-user"/></svg>Connector Auth</a>
             <p>Plugins</p>
             <a href="plugins/html/index.html"><svg aria-hidden="true"><use href="img/icons.svg#blocks"/></svg>Plugin docs</a>
@@ -65,6 +66,7 @@
 <tr><td>Block common exploits</td><td>Built-in patterns for SQL injection, XSS, path traversal and similar requests</td><td>Security tab of a host</td></tr>
 <tr><td>Block AI and other crawlers</td><td>Blocks known crawlers and automated agents. Experimental</td><td>Security tab of a host</td></tr>
 <tr><td>Scan Protection</td><td>Bans clients that search your sites for weak points</td><td><b>Security &gt; Scan Protection</b></td></tr>
+<tr><td>Threat detection</td><td>Reports attacks in requests and leaked data in responses, without blocking them</td><td>Security tab of a host, and <b>Gateway &gt; Default Site</b></td></tr>
 <tr><td>Access rules</td><td>Blacklist and whitelist by country and IP address</td><td><b>Security &gt; Access Control</b>, then select the rule in the host</td></tr>
 <tr><td>Rate limit</td><td>Requests per second for each IP address. More get error 429</td><td>Security tab of a host</td></tr>
 <tr><td>Allowed HTTP methods</td><td>Other methods get error 405</td><td>Security tab of a host</td></tr>
@@ -118,12 +120,17 @@
 <h3>Limits</h3>
 <p>Up to 100 rules for each host, 2048 bytes for an expression, and 10 address ranges for a rule in basic mode.</p>
 <h2 id="scan">Scan Protection</h2>
-<p>Bans automated scanners for a limited time, on all hosts and the default site. It is off by default. A client is banned if it</p>
-<ul>
-<li>sends the User-Agent of a known scanner,</li>
-<li>requests trap paths that no page links to, such as <code>/.env</code> or <code>/.git/config</code>,</li>
-<li>or requests many different paths that fail with a 4xx status.</li>
-</ul>
+<p>Bans automated scanners and attackers for a limited time, on all hosts and the default site. It is off by default. The rules follow what attackers did on a honeypot: they first find out which product answers, then read its secrets, and then send a command that downloads and runs their program.</p>
+<div class="table"><table><thead><tr><th>Rule</th><th>A client is banned if it</th><th>Requests needed</th></tr></thead><tbody>
+<tr><td>Scanner User-Agent</td><td>sends the User-Agent of a known scanner, such as zgrab, masscan, Nmap or CensysInspect</td><td>1</td></tr>
+<tr><td>Exploit attempt</td><td>requests a path, query or header that only an exploit uses, such as <code>/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php</code>, <code>/boaform/admin/formSysCmd</code> or a Shellshock header. With <b>Inspect request bodies</b> also if the body downloads a program to a temporary folder and runs it, opens a shell, adds an SSH key or runs PHP code</td><td>1</td></tr>
+<tr><td>Proxy probe</td><td>tries to use Connector as an open proxy, with <code>CONNECT</code> or the URL of a site that is not hosted here</td><td>1</td></tr>
+<tr><td>Trap paths</td><td>requests files that no page links to, such as <code>/.env</code>, <code>/.git/config</code> or <code>/containers/json</code></td><td>2 that fail</td></tr>
+<tr><td>Mixed targets</td><td>looks for the admin pages of different products, for example Jenkins, Docker and WordPress. A visitor only uses the one application that is there</td><td>3 products that fail</td></tr>
+<tr><td>Credential guessing</td><td>sends many different tokens or passwords that are refused with 401 or 403, also when they all go to one path</td><td>50 credentials</td></tr>
+<tr><td>Failed paths</td><td>requests many different paths that fail with a 4xx status</td><td>20 paths</td></tr>
+</tbody></table></div>
+<p>The requests of the first three rules are rejected before they reach your server. A client that is banned again is banned twice as long each time, up to 7 days, as most scanners return within a day.</p>
 <ol>
 <li>If Connector is behind a CDN or another proxy, first set up <b>Security &gt; Trusted Proxy</b> and trust proxy headers in the access rules of your hosts. Otherwise the address of the CDN is banned instead of the scanner.</li>
 <li>Open <b>Security &gt; Scan Protection</b>, and turn on <b>Enable scan protection</b> and <b>Preview only</b>.</li>
@@ -135,21 +142,40 @@
 <tr><td>Within (seconds)</td><td>600</td><td>1 to 3600</td></tr>
 <tr><td>Ban for (minutes)</td><td>60</td><td>1 to 43200</td></tr>
 <tr><td>Ban after this many different trap paths</td><td>2</td><td>1 to 100</td></tr>
+<tr><td>Different refused credentials</td><td>50</td><td>5 to 10000</td></tr>
+<tr><td>Inspect request bodies</td><td>Off</td><td></td></tr>
+<tr><td>Never serve secret files</td><td>Off</td><td></td></tr>
 </tbody></table></div>
 <ul>
+<li>General purpose clients such as curl or python-requests are not banned by their User-Agent, as integrations use them too. To keep them away from a host, add a WAF rule to it.</li>
+<li><b>Inspect request bodies</b> reads the first 8 KB of forms, JSON, XML and text that are sent with POST, PUT or PATCH. A body is only an attack if it has the whole chain, for example a download, <code>chmod</code> and a temporary folder. Use the preview first if your users post shell scripts, for example to a wiki or a CI server.</li>
+<li><b>Never serve secret files</b> rejects requests for <code>.env</code>, <code>.git</code>, <code>.svn</code>, <code>.ssh</code>, <code>.aws/credentials</code>, <code>.htpasswd</code> and <code>.npmrc</code> in any folder of all hosts, also if the file exists on your server. Such requests then count as trap paths. Leave it off if a host has to serve these files, for example a file sync.</li>
+<li>Credentials are the <code>Authorization</code>, <code>X-Api-Key</code>, <code>X-Auth-Token</code> and <code>X-Vault-Token</code> headers. A client that repeats one expired token counts once. Many users behind one address each count once, so add the address of a large office to the addresses that are never checked.</li>
 <li>You can add up to 200 trap paths of your own. Only failed requests count, so a path that exists on a host is not a trap there.</li>
 <li>Private addresses are never banned. An IPv6 client is banned with its whole /64 network.</li>
-<li>Bans are listed on the same page and can be removed there. All bans are cleared when Connector restarts.</li>
+<li>Bans are listed on the same page and can be removed there. Automatic bans are cleared when Connector restarts, and when you turn Scan Protection off or change its preview.</li>
+<li>You can also ban an address yourself, for a time or permanently. These bans are kept after a restart, and apply even if Scan Protection is off.</li>
 <li>Scans that use a new address for every request cannot be found this way.</li>
 </ul>
-<h2 id="events">Security Events</h2>
-<p><b>Security &gt; Security Events</b> lists what the WAF rules, exploit checks, Scan Protection and rate limits detected, with the client, its country and the last request. You can search the list, filter it by type, severity and action, and ban a client from it.</p>
+<h2 id="threat">Threat detection</h2>
+<p>Inspects the requests that passed the other checks, and the responses of your servers. It only reports what it finds and never blocks anything. The inspection runs in the background, so your visitors do not wait for it. It is off by default.</p>
 <ul>
-<li>Repeated detections of a client are counted in one row.</li>
-<li>Up to 2,000 events are kept, the oldest are removed first.</li>
-<li>Queries, request bodies and cookies are never recorded.</li>
+<li><b>Requests</b>: OWASP signatures for file inclusion, remote command execution, PHP and Java attacks, SSRF, XSS and SQL injection.</li>
+<li><b>Responses</b>: error messages of databases and programming languages, directory listings, web shells, private keys, AWS access keys and payment card numbers.</li>
 </ul>
-<p>Get a message when Scan Protection bans a client with <a href="alerts.html">alerts</a>, or let an AI client read the events with <a href="mcp.html">MCP</a>.</p>
+<ol>
+<li>Open the <b>Security</b> tab of a host, turn on <b>Detect threats (preview)</b> and select <b>Save threat detection</b>. Start with one host, as the inspection needs CPU time.</li>
+<li>Check <b>Security &gt; Security Events</b> after some days, with the types <b>Threat</b> and <b>Data leak</b>.</li>
+<li>For false positives, copy the rule ID from the event to <b>Excluded rules</b>, or exclude the path.</li>
+</ol>
+<ul>
+<li>About one in ten long numbers that start like a payment card passes the checksum of card numbers. If your site shows such numbers, for example for shipments, exclude the rule <code>payment-card</code>.</li>
+<li>Only the first 8 KB of a request body and the first 64 KB of a response are inspected. Request bodies have to be forms, JSON or XML, and responses have to be text.</li>
+<li>WebSocket messages and responses compressed with Brotli or zstd are not inspected.</li>
+<li>If there is more traffic than can be inspected, the rest is skipped. The system log shows how much.</li>
+</ul>
+<h2 id="events">Security Events</h2>
+<p><b>Security &gt; Security Events</b> lists what all these protections detected. Open the details of an event to see the request, the affected upstream and the client, and to ban it. The <a href="events.html">guide to Security Events</a> explains how to analyze an attack.</p>
 <h2 id="start">Recommended setup</h2>
 <ol>
 <li>Under <b>Gateway &gt; Ingress</b>, use TLS and redirect HTTP to HTTPS. Turn off TLS 1.0 and 1.1.</li>
@@ -165,6 +191,7 @@
 <li><a href="#overview">Overview</a></li>
 <li><a href="#waf">WAF rules</a></li>
 <li><a href="#scan">Scan Protection</a></li>
+<li><a href="#threat">Threat detection</a></li>
 <li><a href="#events">Security Events</a></li>
 <li><a href="#start">Recommended setup</a></li>
 </ul>

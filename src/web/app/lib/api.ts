@@ -26,10 +26,28 @@ function getCsrfToken() {
     const token = readToken(document)
     if (!token.startsWith('{{')) return token
     // The Vite dev server does not fill in the token. It has the page of Connector itself at /backend-page
-    const html = await (await fetch('/backend-page')).text()
-    return readToken(new DOMParser().parseFromString(html, 'text/html'))
+    return loadToken('/backend-page')
   })()
   return csrfToken
+}
+
+async function loadToken(page: string) {
+  const html = await (await fetch(page, { cache: 'no-store' })).text()
+  return readToken(new DOMParser().parseFromString(html, 'text/html'))
+}
+
+/** The token belongs to a cookie, which can change or expire while the page is open. Returns the answer to a second try */
+async function withToken<T>(send: (token: string) => Promise<T>): Promise<T> {
+  try {
+    return await send(await getCsrfToken())
+  }
+  catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 403 || !e.message.includes('CSRF token')) throw e
+    csrfToken = loadToken(import.meta.env?.DEV ? '/backend-page' : '/')
+    // Try again with the next request if the page cannot be loaded
+    csrfToken.catch(() => csrfToken = undefined)
+    return send(await csrfToken)
+  }
 }
 
 export type Params = Record<string, string | number | boolean | undefined>
@@ -94,7 +112,7 @@ async function request<T>(path: string, init?: RequestInit, timeout?: number): P
 }
 
 async function submit<T>(method: string, path: string, body: BodyInit, timeout?: number) {
-  return request<T>(path, { method, headers: { 'X-CSRF-Token': await getCsrfToken() }, body }, timeout)
+  return withToken(token => request<T>(path, { method, headers: { 'X-CSRF-Token': token }, body }, timeout))
 }
 
 export const api = {
@@ -109,7 +127,7 @@ export const api = {
 
   /** Send files to a handler that does not answer with JSON */
   async uploadPlain(path: string, form: FormData, timeout = 600_000) {
-    await send(path, { method: 'POST', headers: { 'X-CSRF-Token': await getCsrfToken() }, body: form }, timeout)
+    await withToken(token => send(path, { method: 'POST', headers: { 'X-CSRF-Token': token }, body: form }, timeout))
   },
 
   /** Load something that is not JSON, such as a log file */

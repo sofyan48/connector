@@ -11,6 +11,7 @@ import (
 
 	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
 	"github.com/sofyan48/connector/mod/dynamicproxy/exploits"
+	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
 	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
 	"github.com/sofyan48/connector/mod/netutils"
 	"github.com/sofyan48/connector/mod/utils"
@@ -80,6 +81,11 @@ func (router *Router) PrepareProxyRoute(endpoint *ProxyEndpoint) (*ProxyEndpoint
 
 	// Initialize the exploit detector for this endpoint
 	endpoint.InitializeExploitDetector()
+
+	if err := endpoint.ThreatDetection.Validate(); err != nil {
+		//Only from a hand-edited config file, the host has to stay available
+		router.logThreatDetection("Threat detection is off on "+endpoint.RootOrMatchingDomain, err)
+	}
 
 	return endpoint, nil
 }
@@ -186,17 +192,35 @@ func (pe *ProxyEndpoint) InitializeExploitDetector() {
 // handleScanProtection rejects requests from scanners. Return true if the request is blocked
 func (router *Router) handleScanProtection(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint) bool {
 	clientIP := router.GetClientIPForEndpoint(r, sep)
-	if !router.ScanProtector.ShouldBlock(r, clientIP) {
+	//The default site answers for all names that no host has
+	rule := router.ScanProtector.Check(r, clientIP, sep == router.Root)
+	timedOut := false
+	if rule == "" {
+		//Only clients that are not banned have their body read
+		var body []byte
+		if body, timedOut = router.ScanProtector.ReadBody(r, http.NewResponseController(w).SetReadDeadline); timedOut {
+			rule = scanprotect.RuleBodyTimeout
+		} else {
+			rule = router.ScanProtector.CheckBody(r, clientIP, body)
+		}
+	}
+	if rule == "" {
 		return false
 	}
 	router.recordSecurityEvent(r, r.Host, clientIP, secevents.Event{
 		Type:     secevents.TypeScan,
 		Severity: secevents.SeverityLow,
 		Action:   secevents.ActionBlocked,
-		Rule:     "Banned client or scanner",
+		Rule:     rule,
 	})
-	http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
-	router.logRequest(r, false, http.StatusForbidden, "scan-blocked", strings.Split(r.Host, ":")[0], "blocked", sep)
+	status := http.StatusForbidden
+	if timedOut {
+		//The rest of the body cannot be read anymore
+		status = http.StatusRequestTimeout
+		w.Header().Set("Connection", "close")
+	}
+	http.Error(w, http.StatusText(status), status)
+	router.logRequest(r, false, status, "scan-blocked", strings.Split(r.Host, ":")[0], "blocked", sep)
 	return true
 }
 

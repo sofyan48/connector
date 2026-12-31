@@ -115,7 +115,7 @@ type mcpUptime struct {
 }
 
 type mcpEventsInput struct {
-	Type     string `json:"type,omitempty" jsonschema:"waf, exploit, scan or ratelimit"`
+	Type     string `json:"type,omitempty" jsonschema:"waf, exploit, scan, ratelimit, threat or dataleak"`
 	Severity string `json:"severity,omitempty" jsonschema:"low, medium or high"`
 	Action   string `json:"action,omitempty" jsonschema:"blocked, banned or preview"`
 	Search   string `json:"search,omitempty" jsonschema:"part of the client, country, host, path, rule, detail or User-Agent"`
@@ -171,7 +171,7 @@ func registerMCPTools(server *mcp.Server) {
 	addMCPTool(server, "get_uptime", "Upstream uptime",
 		"Latest health check and recorded availability of all monitored upstreams.", mcpGetUptime)
 	addMCPTool(server, "list_security_events", "Security events",
-		"What WAF rules, exploit checks, scan protection and rate limits detected, the last seen first."+mcpUntrustedNotice, mcpListEvents)
+		"What WAF rules, exploit checks, scan protection, rate limits and threat detection detected, the last seen first."+mcpUntrustedNotice, mcpListEvents)
 }
 
 func mcpTime(t time.Time) string {
@@ -387,9 +387,9 @@ func mcpListEvents(input mcpEventsInput) (mcpEvents, error) {
 
 func mcpQueryEvents(store *secevents.Store, input mcpEventsInput, mask bool) (mcpEvents, error) {
 	switch secevents.Type(input.Type) {
-	case "", secevents.TypeWAF, secevents.TypeExploit, secevents.TypeScan, secevents.TypeRateLimit:
+	case "", secevents.TypeWAF, secevents.TypeExploit, secevents.TypeScan, secevents.TypeRateLimit, secevents.TypeThreat, secevents.TypeDataLeak:
 	default:
-		return mcpEvents{}, errors.New("type must be waf, exploit, scan or ratelimit")
+		return mcpEvents{}, errors.New("type must be waf, exploit, scan, ratelimit, threat or dataleak")
 	}
 	switch secevents.Severity(input.Severity) {
 	case "", secevents.SeverityLow, secevents.SeverityMedium, secevents.SeverityHigh:

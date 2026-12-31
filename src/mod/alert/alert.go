@@ -5,7 +5,7 @@ package alert
 
 	Notifies the administrator about problems that need a reaction: an upstream that
 	is down, a certificate that is about to expire or cannot be renewed, scanners that
-	were banned and suspicious logins to the management interface.
+	were banned, detected attacks and data leaks, and suspicious logins to the management interface.
 
 	The functions that report what happened are in triggers.go. They never block, the
 	alerts are delivered in the background, see delivery.go.
@@ -40,6 +40,7 @@ const (
 	TypeUpstream    Type = "upstream"
 	TypeCertificate Type = "certificate"
 	TypeScanner     Type = "scanner"
+	TypeThreat      Type = "threat"
 	TypeLogin       Type = "login"
 	TypeTest        Type = "test"
 )
@@ -127,7 +128,8 @@ type Manager struct {
 	renewals     map[string]time.Time //Last alert about a failed renewal
 	certificates map[string]certificateState
 	nextScan     time.Time //Of the certificates
-	bans         banState
+	bans         summary
+	threats      summary
 	logins       loginState
 	deliveries   map[string]Delivery //Last one of each channel, by its ID
 }
