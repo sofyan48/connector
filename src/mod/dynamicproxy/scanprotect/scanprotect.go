@@ -7,9 +7,17 @@ package scanprotect
 
 	A source is banned for a limited time when it
 	- sends the User-Agent of a known scanning agent or internet scanner, or
-	- requests a path that only an exploit uses, see exploitPath, or
+	- sends an exploit: a path, query, header or body that only an attack uses, see exploitPath
+	  and bodyAttack, or
+	- uses Connector as an open proxy, or
 	- requests files that only scanners ask for, see builtinBaitPaths, or
+	- looks for the admin services of several different products, see targetFamilies, or
+	- tries many different credentials that are refused (401, 403), or
 	- requests many different paths that fail (4xx)
+
+	The rules follow what attackers did on a honeypot: they first find out which product
+	answers, then read its secrets, and then reuse those secrets on the other services.
+	A source that is banned again is banned twice as long each time, as most return within a day.
 
 	The behavior is the important part. Recent ARTEX builds pick a random browser
 	User-Agent, so the name of the tool only reveals older or unmodified builds.
@@ -27,12 +35,18 @@ package scanprotect
 */
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"hash/maphash"
+	"io"
 	"maps"
+	"math/bits"
+	"mime"
 	"net/http"
 	"net/netip"
+	"net/url"
+	"os"
 	"regexp"
 	"sort"
 	"strings"
@@ -48,6 +62,26 @@ const (
 	maxManualBans     = 2000  //Upper limit of bans made by the administrator
 
 	maxManualBanMinutes = 5 * 365 * 24 * 60 //Longest ban that is not permanent
+
+	//A source is banned once its failed requests aim at this many different products
+	mixedTargetFamilies = 3
+
+	//A repeated ban doubles up to this factor, and is not longer than maxEscalatedBan
+	//unless the ban duration of the settings is
+	maxBanFactor    = 1 << 10
+	maxEscalatedBan = 7 * 24 * time.Hour
+	//Time after the end of a ban in which the next ban of the source counts as repeated
+	offenceMemory = 7 * 24 * time.Hour
+
+	maxBodyBytes = 8 * 1024 //Inspected part of a request body
+	bodyTimeout  = 15 * time.Second
+)
+
+// Rules that reject a request, as returned by Check
+const (
+	RuleBanned      = "Banned client or scanner"
+	RuleSecretFile  = "Secret file"
+	RuleBodyTimeout = "Body timeout" //The body did not arrive in time, the request cannot be forwarded anymore
 )
 
 // User-Agents of ARTEX, its forks and similar agents
@@ -67,7 +101,52 @@ var exploitPath = regexp.MustCompile(`/eval-stdin\.php$` + //PHPUnit, CVE-2017-9
 	`|/gponform/diag_form$` + //GPON routers, CVE-2018-10561
 	`|^/sdk/weblanguage$` + //Hikvision, CVE-2021-36260
 	`|^/cgi-bin/luci/;stok=` + //OpenWrt LuCI based routers
-	`|^/\$\(pwd\)/`) //Unexpanded shell command of a secrets scanner
+	`|^/\$\(pwd\)/` + //Unexpanded shell command of a secrets scanner
+	`|[\x{2028}\x{2029}]`) //Code injected with Unicode line separators into ASP.NET cookieless paths
+
+// Queries that only exploits send, matched decoded and in lower case
+var exploitQuery = regexp.MustCompile(`think\\app/invokefunction|function=call_user_func_array`) //ThinkPHP, CVE-2018-20062
+
+// Start of a header value that runs a command in bash, CVE-2014-6271 (Shellshock)
+var exploitHeader = regexp.MustCompile(`^\(\)\s*\{`)
+
+// What the exploits on the honeypot had in common is the command they sent, whatever the
+// product: download a program to a temporary folder and run it, or open a shell to the
+// attacker. The patterns need the whole chain, a page that documents one command is no match
+var (
+	bodyDownload   = regexp.MustCompile(`\b(?:wget|curl|tftp)\s[^\n]{0,200}?(?:(?:https?|ftp)://|\b\d{1,3}(?:\.\d{1,3}){3}\b)`)
+	bodyChmod      = regexp.MustCompile(`\bchmod\s+(?:\+x|[0-7]{3,4})\b`)
+	bodyTempFolder = regexp.MustCompile(`/tmp\b|/dev/shm\b|/var/tmp\b`)
+	bodyPipedShell = regexp.MustCompile(`base64\s+(?:-d|--decode)\s*\|\s*(?:ba)?sh\b|\bnc\s+\S+\s+\d+\s*\|\s*(?:ba)?sh\b|\b(?:ba)?sh\s+-i\s*[>&]+\s*/dev/tcp/`)
+	bodySSHKey     = regexp.MustCompile(`ssh-(?:rsa|ed25519)\s+aaaa`)
+	bodyPHPCommand = regexp.MustCompile(`\b(?:system|passthru|shell_exec|eval)\s*\(`)
+)
+
+// Files with secrets in any folder. With the BlockSecretFiles setting they are never served,
+// as reading such a file was the first step of every intrusion on the honeypot
+var secretFile = regexp.MustCompile(`(?:^|/)\.(?:env(?:\.[a-z0-9._-]+)?|git(?:/.*)?|svn(?:/.*)?|hg(?:/.*)?|ssh/.*|aws/credentials|docker/config\.json|vscode/sftp\.json|git-credentials|htpasswd|npmrc|pgpass|netrc)$`)
+
+// Paths of the admin interfaces of different products, matched in lower case. An attacker
+// first has to find out what answers, so it asks for several of them. A visitor of one
+// application does not. Only failed requests count, see ObserveResponse
+var targetFamilies = []*regexp.Regexp{
+	regexp.MustCompile(`^/(?:scripttext|manage/script|crumbissuer/|whoami/api/|asynchpeople/|jnlpjars/|pluginmanager/|securityrealm/|descriptorbyname/)|^/job/.*/config\.xml$`), //Jenkins
+	regexp.MustCompile(`^/(?:v1\.\d+/)?(?:containers|images|exec|swarm|volumes)/|^/(?:v1\.\d+/)?_ping$|^/v2/_catalog$`),                                                         //Docker
+	regexp.MustCompile(`^/api/v1/(?:namespaces|pods|secrets|nodes)|^/apis(?:/|$)|^/(?:pods|runningpods|stats/summary)/?$|^/run/`),                                               //Kubernetes
+	regexp.MustCompile(`^/v1/(?:sys|auth|secret)/`),                                                                                  //Vault
+	regexp.MustCompile(`^/_(?:cat|cluster|nodes|search|all|aliases|mapping|security)(?:/|$)`),                                        //Elasticsearch
+	regexp.MustCompile(`/(?:phpmyadmin|pma|adminer|phpunit)(?:/|$)|/phpinfo|/adminer\.php$`),                                         //PHP tools
+	regexp.MustCompile(`/wp-(?:admin|login|content|includes|json)|/xmlrpc\.php$`),                                                    //WordPress
+	regexp.MustCompile(`/(?:boaform|boafrm|goform|gponform|cgi-bin|hnap1)/|\.(?:cgi|xgi)$|^/sdk/`),                                   //Routers and cameras
+	regexp.MustCompile(`^/(?:autodiscover|ews|owa|ecp)/|/\+cscoe\+/|\.axd$`),                                                         //Exchange, ASP.NET, VPN gateways
+	regexp.MustCompile(`/actuator(?:/|$)|/jolokia|/manager/(?:html|text)|/solr/|/nacos/|/geoserver/|\.action$|/web-inf/|/meta-inf/`), //Java
+	regexp.MustCompile(`/_ignition/|/telescope/|/_profiler/|/debug/default/|/storage/logs/|^/server-status$|^/@vite/`),               //Debug pages
+	regexp.MustCompile(`/\.(?:env|git|svn|aws|ssh|vscode|npmrc|htpasswd|docker)(?:[./]|$)|\.(?:sql|dump|bak|tfstate)$`),              //Secrets and backups
+}
+
+// Headers a client sends its credentials in. Cookies are left out, a session that expired
+// would look like a new credential for every visitor behind the same address
+var credentialHeaders = []string{"Authorization", "Proxy-Authorization", "X-Vault-Token", "X-Api-Key", "X-Auth-Token"}
 
 // Files with secrets that scanners look for at the root of a site. No page links to them.
 // Paths that normal clients can request are left out, e.g. wp-login.php (bookmarks),
@@ -152,6 +231,13 @@ type Settings struct {
 	MaxBaitPaths   int      //Ban a source after this many different failed bait paths
 	BaitPaths      []string //Bait paths in addition to the built-in ones, matched exactly but in any letter case
 	ExemptIPs      []string //IP addresses or CIDR ranges that are never checked
+
+	//Ban a source after this many different credentials that were refused with 401 or 403
+	MaxFailedCredentials int
+	//Reject requests for files with secrets such as .env or .git/config on all hosts, see secretFile
+	BlockSecretFiles bool
+	//Check the start of request bodies for commands that download and run a program, see bodyAttack
+	InspectBodies bool
 }
 
 // Ban is a source that is currently banned
@@ -179,9 +265,17 @@ type Detection struct {
 
 // failures are the different paths that failed for a source in the current window
 type failures struct {
-	windowEnd time.Time
-	paths     map[uint64]struct{}
-	baits     int //Number of paths that are bait paths
+	windowEnd   time.Time
+	paths       map[uint64]struct{}
+	baits       int                 //Number of paths that are bait paths
+	families    uint32              //Bit set of the targetFamilies the paths belong to
+	credentials map[uint64]struct{} //Different credentials that were refused
+}
+
+// offence remembers how often a source was banned
+type offence struct {
+	count  int
+	forget time.Time
 }
 
 // Protector tracks the sources of requests. It is safe for concurrent use
@@ -195,6 +289,7 @@ type Protector struct {
 	baits    map[string]bool //BaitPaths of the settings
 	failed   map[string]*failures
 	bans     map[string]Ban
+	offences map[string]offence
 	seed     maphash.Seed
 }
 
@@ -207,6 +302,8 @@ func DefaultSettings() Settings {
 		MaxBaitPaths:   2,
 		BaitPaths:      []string{},
 		ExemptIPs:      []string{},
+
+		MaxFailedCredentials: 50,
 	}
 }
 
@@ -218,6 +315,7 @@ func New(onBan func(Detection)) *Protector {
 		settings: DefaultSettings(),
 		failed:   map[string]*failures{},
 		bans:     map[string]Ban{},
+		offences: map[string]offence{},
 		seed:     maphash.MakeSeed(),
 	}
 }
@@ -240,6 +338,9 @@ func (p *Protector) SetSettings(settings Settings) error {
 	}
 	if settings.BanMinutes < 1 || settings.BanMinutes > 43200 {
 		return errors.New("ban duration must be between 1 and 43200 minutes")
+	}
+	if settings.MaxFailedCredentials < 5 || settings.MaxFailedCredentials > 10000 {
+		return errors.New("refused credentials before a ban must be between 5 and 10000")
 	}
 	exempt := []netip.Prefix{}
 	exemptIPs := []string{}
@@ -281,6 +382,7 @@ func (p *Protector) SetSettings(settings Settings) error {
 	defer p.mutex.Unlock()
 	if !settings.Enabled || settings.Preview != p.settings.Preview {
 		maps.DeleteFunc(p.bans, func(_ string, ban Ban) bool { return !ban.Manual })
+		p.offences = map[string]offence{}
 	}
 	p.settings = settings
 	p.exempt = exempt
@@ -291,39 +393,200 @@ func (p *Protector) SetSettings(settings Settings) error {
 
 // ShouldBlock returns true if the request must be rejected
 func (p *Protector) ShouldBlock(r *http.Request, clientIP string) bool {
-	if p == nil {
-		return false
+	return p.Check(r, clientIP, false) != ""
+}
+
+// ReadBody returns the start of the request body if the settings ask to inspect it, and puts
+// it back for the upstream. setReadDeadline limits the time to wait for the body, optional.
+// After a timeout the request cannot be forwarded anymore, see RuleBodyTimeout
+func (p *Protector) ReadBody(r *http.Request, setReadDeadline func(time.Time) error) (body []byte, timedOut bool) {
+	if p == nil || r.Body == nil || r.Body == http.NoBody || !inspectableBody(r) {
+		return nil, false
 	}
 	p.mutex.RLock()
-	enabled, preview := p.settings.Enabled, p.settings.Preview
+	inspect := p.settings.Enabled && p.settings.InspectBodies
+	p.mutex.RUnlock()
+	if !inspect {
+		return nil, false
+	}
+
+	//Without a deadline a client that stops sending would keep the request open
+	hasDeadline := setReadDeadline != nil && setReadDeadline(time.Now().Add(bodyTimeout)) == nil
+	original := r.Body
+	body, err := io.ReadAll(io.LimitReader(original, maxBodyBytes))
+	if errors.Is(err, os.ErrDeadlineExceeded) {
+		return nil, true
+	}
+	if hasDeadline {
+		setReadDeadline(time.Time{})
+	}
+	var rest io.Reader = original
+	if err != nil {
+		rest = failingReader{err}
+	}
+	r.Body = struct {
+		io.Reader
+		io.Closer
+	}{io.MultiReader(bytes.NewReader(body), rest), original}
+	return body, false
+}
+
+// failingReader repeats the error of an interrupted request body
+type failingReader struct{ err error }
+
+func (f failingReader) Read([]byte) (int, error) { return 0, f.err }
+
+// inspectableBody tells if the body of a request is text of a known length. Waiting for the
+// first bytes of anything else could block a stream in both directions, such as gRPC
+func inspectableBody(r *http.Request) bool {
+	if r.ContentLength <= 0 || r.Method != http.MethodPost && r.Method != http.MethodPut && r.Method != http.MethodPatch {
+		return false
+	}
+	contentType := r.Header.Get("Content-Type")
+	if contentType == "" {
+		return true
+	}
+	mediaType, _, _ := mime.ParseMediaType(contentType)
+	switch {
+	case mediaType == "application/x-www-form-urlencoded", mediaType == "multipart/form-data",
+		strings.HasPrefix(mediaType, "text/"),
+		mediaType == "application/json", strings.HasSuffix(mediaType, "+json"),
+		mediaType == "application/xml", strings.HasSuffix(mediaType, "+xml"):
+		return true
+	}
+	return false
+}
+
+// bodyAttack returns what the start of a request body does if it is an attack, empty otherwise
+func bodyAttack(body []byte) string {
+	if len(body) == 0 {
+		return ""
+	}
+	text := strings.ToLower(string(body))
+	if attack := textAttack(text); attack != "" {
+		return attack
+	}
+	//Forms encode the command. JSON and XML do not, decoding would turn their + into a space
+	if decoded, err := url.QueryUnescape(text); err == nil && decoded != text {
+		return textAttack(decoded)
+	}
+	return ""
+}
+
+func textAttack(text string) string {
+	switch {
+	case bodyDownload.MatchString(text) && bodyChmod.MatchString(text) && bodyTempFolder.MatchString(text):
+		return "downloads a program and runs it"
+	case bodyPipedShell.MatchString(text):
+		return "pipes data into a shell"
+	case strings.Contains(text, "authorized_keys") && strings.Contains(text, ">>") && bodySSHKey.MatchString(text):
+		return "adds an SSH key"
+	case strings.Contains(text, ":__proto__:then"): //React Server Components, CVE-2025-55182
+		return "changes the prototype of a server object"
+	case strings.HasPrefix(strings.TrimSpace(text), "<?php") && bodyPHPCommand.MatchString(text):
+		return "runs PHP code"
+	}
+	return ""
+}
+
+// Check returns the rule that rejects the request, or an empty string to let it pass.
+// unknownHost tells that the request is for the default site, no host has its name
+func (p *Protector) Check(r *http.Request, clientIP string, unknownHost bool) string {
+	if p == nil {
+		return ""
+	}
+	p.mutex.RLock()
+	enabled, preview, blockSecrets := p.settings.Enabled, p.settings.Preview, p.settings.BlockSecretFiles
 	source, bannable, ok := p.sourceOf(clientIP)
 	ban, banned := p.activeBan(source)
 	p.mutex.RUnlock()
 	if ok && banned && ban.Manual {
-		return true
+		return RuleBanned
 	}
 	if !enabled || !ok {
-		return false
+		return ""
 	}
 
 	if !banned {
-		var rule, reason string
-		userAgent := r.UserAgent()
-		switch {
-		case scannerUserAgent.MatchString(userAgent) || internetScannerUserAgent.MatchString(userAgent):
-			rule = "Scanner User-Agent"
-			reason = fmt.Sprintf("scanner User-Agent %q on %s", truncate(userAgent), truncate(r.Host))
-		case exploitPath.MatchString(strings.ToLower(r.URL.Path)):
-			rule = "Exploit attempt"
-			reason = fmt.Sprintf("exploit attempt %q on %s", truncate(r.URL.Path), truncate(r.Host))
-		default:
-			return false
+		rule, reason := detectAttack(r, unknownHost)
+		if rule == "" {
+			//Not a reason for a ban by itself, the request is counted as a trap path when it is logged
+			if blockSecrets && !preview && secretFile.MatchString(strings.ToLower(r.URL.Path)) {
+				return RuleSecretFile
+			}
+			return ""
 		}
 		if bannable {
-			p.ban(source, reason, Detection{Rule: rule, ClientIP: clientIP, Host: r.Host, Request: r})
+			p.ban(source, reason+" on "+truncate(r.Host), Detection{Rule: rule, ClientIP: clientIP, Host: r.Host, Request: r})
 		}
 	}
-	return !preview
+	if preview {
+		return ""
+	}
+	return RuleBanned
+}
+
+// CheckBody returns the rule that rejects the request because of its body, as returned by
+// ReadBody, or an empty string to let it pass. Call it for requests that passed Check
+func (p *Protector) CheckBody(r *http.Request, clientIP string, body []byte) string {
+	if p == nil {
+		return ""
+	}
+	attack := bodyAttack(body)
+	if attack == "" {
+		return ""
+	}
+	p.mutex.RLock()
+	enabled, preview := p.settings.Enabled, p.settings.Preview
+	source, bannable, ok := p.sourceOf(clientIP)
+	p.mutex.RUnlock()
+	if !enabled || !ok {
+		return ""
+	}
+	if bannable {
+		p.ban(source, fmt.Sprintf("exploit attempt, the body sent to %q %s on %s", truncate(r.URL.Path), attack, truncate(r.Host)),
+			Detection{Rule: "Exploit attempt", ClientIP: clientIP, Host: r.Host, Request: r})
+	}
+	if preview {
+		return ""
+	}
+	return RuleBanned
+}
+
+// detectAttack checks a request for what no visitor sends. One such request is enough for a ban
+func detectAttack(r *http.Request, unknownHost bool) (rule string, reason string) {
+	userAgent := r.UserAgent()
+	if scannerUserAgent.MatchString(userAgent) || internetScannerUserAgent.MatchString(userAgent) {
+		return "Scanner User-Agent", fmt.Sprintf("scanner User-Agent %q", truncate(userAgent))
+	}
+
+	//Connector is not a forward proxy. Scanners test this to hide behind the address of the server
+	if r.Method == http.MethodConnect {
+		return "Proxy probe", fmt.Sprintf("tried to use the server as a proxy to %q", truncate(r.Host))
+	}
+	if unknownHost && r.URL.Scheme != "" && r.URL.Host != "" {
+		return "Proxy probe", fmt.Sprintf("tried to use the server as a proxy to %q", truncate(r.URL.Host))
+	}
+
+	if exploitPath.MatchString(strings.ToLower(r.URL.Path)) {
+		return "Exploit attempt", fmt.Sprintf("exploit attempt %q", truncate(r.URL.Path))
+	}
+	if query := r.URL.RawQuery; query != "" {
+		if decoded, err := url.QueryUnescape(query); err == nil {
+			query = decoded
+		}
+		if exploitQuery.MatchString(strings.ToLower(query)) {
+			return "Exploit attempt", fmt.Sprintf("exploit attempt in the query of %q", truncate(r.URL.Path))
+		}
+	}
+	for name, values := range r.Header {
+		for _, value := range values {
+			if exploitHeader.MatchString(value) {
+				return "Exploit attempt", fmt.Sprintf("exploit attempt in the %s header", truncate(name))
+			}
+		}
+	}
+	return "", ""
 }
 
 // ObserveResponse counts the failed requests of a source and bans it once there are too many.
@@ -361,27 +624,68 @@ func (p *Protector) ObserveResponse(r *http.Request, host string, clientIP strin
 		}
 		p.failed[source] = entry
 	}
+	//One credential that is refused again and again is a client with an expired token.
+	//Many different ones are guesses, also when they all go to the same path
+	guessed := false
+	if statusCode == http.StatusUnauthorized || statusCode == http.StatusForbidden {
+		if credential := credentialOf(r); credential != "" {
+			if entry.credentials == nil {
+				entry.credentials = map[uint64]struct{}{}
+			}
+			entry.credentials[maphash.String(p.seed, credential)] = struct{}{}
+			guessed = len(entry.credentials) >= p.settings.MaxFailedCredentials
+		}
+	}
+
 	//The query is left out, a broken page can repeat one path with changing parameters
 	key := maphash.String(p.seed, host+r.URL.Path)
 	if _, known := entry.paths[key]; !known {
 		entry.paths[key] = struct{}{}
-		if path := strings.ToLower(r.URL.Path); builtinBaitPaths[path] || p.baits[path] {
+		path := strings.ToLower(r.URL.Path)
+		if builtinBaitPaths[path] || p.baits[path] || p.settings.BlockSecretFiles && secretFile.MatchString(path) {
 			entry.baits++
+		}
+		for family, pattern := range targetFamilies {
+			if pattern.MatchString(path) {
+				entry.families |= 1 << family
+				break
+			}
 		}
 	}
 	count := len(entry.paths)
 	baited := entry.baits >= p.settings.MaxBaitPaths
+	mixed := bits.OnesCount32(entry.families) >= mixedTargetFamilies
 	exceeded := count >= p.settings.MaxFailedPaths
 	window := p.settings.WindowSeconds
+	credentials := len(entry.credentials)
 	p.mutex.Unlock()
 
-	if baited {
+	switch {
+	case baited:
 		p.ban(source, fmt.Sprintf("requested trap paths, last %q on %s", truncate(r.URL.Path), truncate(host)),
 			Detection{Rule: "Trap paths", ClientIP: clientIP, Host: host, Request: r})
-	} else if exceeded {
+	case guessed:
+		p.ban(source, fmt.Sprintf("%d different credentials refused within %d seconds, last on %s", credentials, window, truncate(host)),
+			Detection{Rule: "Credential guessing", ClientIP: clientIP, Host: host, Request: r})
+	case mixed:
+		p.ban(source, fmt.Sprintf("looked for %d different products, last %q on %s", mixedTargetFamilies, truncate(r.URL.Path), truncate(host)),
+			Detection{Rule: "Mixed targets", ClientIP: clientIP, Host: host, Request: r})
+	case exceeded:
 		p.ban(source, fmt.Sprintf("%d different failed paths within %d seconds, last on %s", count, window, truncate(host)),
 			Detection{Rule: "Failed paths", ClientIP: clientIP, Host: host, Request: r})
 	}
+}
+
+// credentialOf returns the credentials a request was sent with, empty if it has none
+func credentialOf(r *http.Request) string {
+	var credential strings.Builder
+	for _, name := range credentialHeaders {
+		if value := r.Header.Get(name); value != "" {
+			credential.WriteString(name)
+			credential.WriteString(value)
+		}
+	}
+	return credential.String()
 }
 
 // Bans returns the current bans, the latest to expire first. In preview only the manual ones are enforced
@@ -413,6 +717,8 @@ func (p *Protector) Unban(source string) bool {
 	defer p.mutex.Unlock()
 	_, banned := p.activeBan(source)
 	delete(p.bans, source)
+	//A ban that had to be lifted was a mistake, it must not make the next one longer
+	delete(p.offences, source)
 	return banned
 }
 
@@ -506,14 +812,31 @@ func (p *Protector) ban(source string, reason string, detection Detection) {
 		p.dropBans(now)
 	}
 	delete(p.failed, source)
-	detection.Ban = Ban{Source: source, Reason: reason, Expires: now.Add(time.Duration(p.settings.BanMinutes) * time.Minute)}
+
+	//Most scanners return within a day, each ban of the same source is twice as long as the one before
+	duration := time.Duration(p.settings.BanMinutes) * time.Minute
+	previous := p.offences[source]
+	if !now.Before(previous.forget) {
+		previous = offence{}
+	}
+	if previous.count > 0 {
+		longest := max(duration, maxEscalatedBan)
+		duration = min(duration*time.Duration(min(1<<previous.count, maxBanFactor)), longest)
+		reason = fmt.Sprintf("%s (ban %d of this client)", reason, previous.count+1)
+	}
+	if _, known := p.offences[source]; !known && len(p.offences) >= maxBans {
+		p.dropOffences(now)
+	}
+	p.offences[source] = offence{count: min(previous.count+1, 30), forget: now.Add(duration + offenceMemory)}
+
+	detection.Ban = Ban{Source: source, Reason: reason, Expires: now.Add(duration)}
 	detection.Preview = p.settings.Preview
 	p.bans[source] = detection.Ban
 	outcome := "Banned"
 	if p.settings.Preview {
 		outcome = "Preview: would ban"
 	}
-	detection.Message = fmt.Sprintf("%s %s for %d minutes: %s", outcome, source, p.settings.BanMinutes, reason)
+	detection.Message = fmt.Sprintf("%s %s for %d minutes: %s", outcome, source, int(duration/time.Minute), reason)
 	p.mutex.Unlock()
 
 	if p.onBan != nil {
@@ -557,6 +880,21 @@ func (p *Protector) dropBans(now time.Time) {
 		if !ban.Manual {
 			delete(p.bans, source)
 		}
+	}
+}
+
+// dropOffences makes room for new offences like dropFailures, the mutex must be held
+func (p *Protector) dropOffences(now time.Time) {
+	for source, entry := range p.offences {
+		if !now.Before(entry.forget) {
+			delete(p.offences, source)
+		}
+	}
+	for source := range p.offences {
+		if len(p.offences) <= maxBans*9/10 {
+			return
+		}
+		delete(p.offences, source)
 	}
 }
 
