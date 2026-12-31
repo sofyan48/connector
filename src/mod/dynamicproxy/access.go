@@ -69,7 +69,7 @@ func accessRequestBlocked(accessRule *access.AccessRule, errorPages *errorpage.M
 
 // GetClientIPForEndpoint resolves the real client IP of a request using the
 // access rule bounded to the given proxy endpoint. Header supplied addresses
-// (X-Real-IP, CF-Connecting-IP, Fastly-Client-IP, X-Forwarded-For) are only
+// (CF-Connecting-IP, X-Forwarded-For, X-Real-IP) are only
 // honored when the access rule opted in to trusting proxy headers
 func (router *Router) GetClientIPForEndpoint(r *http.Request, pe *ProxyEndpoint) string {
 	ruleID := "default"

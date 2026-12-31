@@ -31,7 +31,8 @@ func GetRequesterIPUntrusted(r *http.Request) string {
 	return ip
 }
 
-// Get the requester IP, trust the X-Real-IP and X-Forwarded-For headers
+// Get the requester IP, trust the X-Real-IP and X-Forwarded-For headers. A client can forge them,
+// use AccessRule.GetClientIP for anything that protects a host
 func GetRequesterIP(r *http.Request) string {
 	candidates := []string{
 		r.Header.Get("X-Real-Ip"),
@@ -40,7 +41,7 @@ func GetRequesterIP(r *http.Request) string {
 		r.Header.Get("X-Forwarded-For"),
 	}
 	for _, candidate := range candidates {
-		if ip := normalizeIP(candidate); ip != "" {
+		if ip := NormalizeIP(candidate); ip != "" {
 			return ip
 		}
 	}
@@ -48,7 +49,7 @@ func GetRequesterIP(r *http.Request) string {
 }
 
 /*
-Extract the first IP address from a header value, e.g.
+NormalizeIP extracts the first IP address from a header value, e.g.
 
 	127.0.0.1:61001
 	[15c4:cbb4:cc98:4291:ffc1:3a46:06a1:51a7]:61002
@@ -58,7 +59,7 @@ Extract the first IP address from a header value, e.g.
 
 Returns empty string if the value is not a valid IP address.
 */
-func normalizeIP(raw string) string {
+func NormalizeIP(raw string) string {
 	raw, _, _ = strings.Cut(raw, ",")
 	raw = strings.TrimSpace(raw)
 	if host, _, err := net.SplitHostPort(raw); err == nil {
