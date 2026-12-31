@@ -6,7 +6,8 @@ package threatdetect
 	Looks for attacks in the requests that passed all other checks, and for sensitive
 	data in the responses of the upstreams.
 
-	Only detects, nothing is blocked. The start of both bodies is copied while they
+	The request itself is never blocked, but its client can be banned if the attack is
+	clear. The start of both bodies is copied while they
 	pass through and inspected in the background, so streams keep working and the
 	traffic does not wait for the inspection. If there is more traffic than the
 	workers can inspect, the excess is not inspected.
@@ -44,6 +45,7 @@ const (
 	maxExclusions    = 100
 	maxPathLength    = 256
 	maxListedRuleIDs = 8
+	clearAttackRules = 2 //Different rules of one category that have to match a request for a ban
 )
 
 // owaspRuleID matches the IDs of the OWASP rules in use, see exploits.Signature
@@ -54,6 +56,7 @@ type Config struct {
 	Mode          string   //ModeOff or ModePreview
 	ExcludedPaths []string //Requests to paths that start with one of these are not inspected
 	ExcludedRules []string //IDs of rules that are ignored, as shown in the security events
+	BanAttackers  bool     //Ban the client of a clear attack, see isClearAttack
 }
 
 // Validate returns an error if the config cannot be used, the detection is off if the mode is unknown
@@ -114,6 +117,7 @@ func (c Config) Enabled() bool {
 type Threat struct {
 	Outgoing bool //Found in the response
 	Critical bool
+	Ban      bool   //The client has to be banned
 	Rule     string //What was found, e.g. "SQL injection"
 	Detail   string //The signatures
 	Findings []secevents.Finding
@@ -315,8 +319,25 @@ func (i *Inspection) report(outgoing bool, response *secevents.Response, signatu
 		if len(ids) > maxListedRuleIDs {
 			threat.Detail += fmt.Sprintf(" and %d more", len(ids)-maxListedRuleIDs)
 		}
+		threat.Ban = i.config.BanAttackers && !outgoing && isClearAttack(signatures, threat.Rule, i.config.ExcludedRules)
 		i.send(*threat)
 	}
+}
+
+// isClearAttack tells if the signatures of a category are enough to ban a client. A single one
+// also matches normal text, such as an SQL query or a path in a support ticket. Script tags
+// match several, but are normal in an HTML editor
+func isClearAttack(signatures []exploits.Signature, category string, excluded []string) bool {
+	if !slices.Contains(exploits.BanCategories, category) {
+		return false
+	}
+	ids := map[int]bool{}
+	for _, signature := range signatures {
+		if signature.Category == category && signature.Critical && !slices.Contains(excluded, strconv.Itoa(signature.ID)) {
+			ids[signature.ID] = true
+		}
+	}
+	return len(ids) >= clearAttackRules || ids[exploits.RuleLog4Shell]
 }
 
 func (i *Inspection) send(threat Threat) {

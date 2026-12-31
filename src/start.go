@@ -556,6 +556,7 @@ func ShutdownSeq() {
 	if dynamicProxyRouter != nil {
 		SystemWideLogger.Println("Saving security events")
 		saveSecurityEvents()
+		saveNewBans()
 	}
 
 	//Close database
