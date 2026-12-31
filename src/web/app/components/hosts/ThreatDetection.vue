@@ -48,7 +48,7 @@ async function save() {
         Does not block the requests. Findings are listed in <RouterLink to="/security-events">Security Events</RouterLink>.
       </SwitchField>
       <template v-if="form.enabled">
-        <SwitchField v-model="form.ban" label="Ban attackers" description="Bans a client on all hosts after a clear attack: remote command execution, PHP or SQL injection, file inclusion or a Java attack that at least two rules match, or Log4Shell. The first request still reaches the upstream. Leave it off if users post commands or code here, or exclude those paths." />
+        <SwitchField v-model="form.ban" label="Ban attackers" description="Bans a client on all hosts after a clear attack: remote command execution, PHP or SQL injection, file inclusion or a Java attack that at least two rules match, Log4Shell, or a script for the Jenkins console that reads secrets. The first request still reaches the upstream. Leave it off if users post commands or code here, or exclude those paths." />
         <Notice v-if="form.ban && scan && !scanIsOn" kind="warning">
           Nobody is banned yet, as Scan Protection is {{ scan.Settings.Enabled ? 'in preview' : 'off' }}. Change it under <RouterLink to="/scan-protection">Scan Protection</RouterLink>.
         </Notice>
