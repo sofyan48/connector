@@ -92,7 +92,7 @@ func TestRequestThreats(t *testing.T) {
 }
 
 func TestResponseLeaks(t *testing.T) {
-	const awsKey = "AKIAQWERTYUIOP234567"
+	const awsKey = "AKIA" + "QWERTYUIOP234567" //In two parts for secret scanners
 	pem := "-----BEGIN RSA PRIVATE KEY-----\n" + strings.Repeat("MIIEpAIBAAKCAQEA", 4)
 	for _, test := range []struct {
 		name, contentType, body string

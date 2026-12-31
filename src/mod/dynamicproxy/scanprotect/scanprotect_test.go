@@ -591,7 +591,7 @@ func TestCredentialGuessing(t *testing.T) {
 	if blocked(p) {
 		t.Fatal("banned below the limit")
 	}
-	try(p, "Authorization", "Basic YWRtaW46YWRtaW4=", 401)
+	try(p, "Authorization", "Basic user-and-password", 401)
 	if !blocked(p) || len(*logs) != 1 || !strings.Contains((*logs)[0], "5 different credentials refused") {
 		t.Fatalf("not banned at the limit: %v", *logs)
 	}
