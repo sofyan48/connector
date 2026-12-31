@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/sofyan48/connector/mod/netutils"
@@ -185,13 +186,69 @@ func (c *Controller) SaveTrustedProxies() error {
 	return err
 }
 
+// cloudflareRanges are the addresses Cloudflare connects from. Not taken from the trusted proxy
+// list, as the administrator can add other proxies to that
+var cloudflareRanges = parseDefaultTrustedRanges()
+
+func parseDefaultTrustedRanges() []*net.IPNet {
+	ranges := []*net.IPNet{}
+	for _, proxy := range loadDefaultTrustedProxiesFromCSV() {
+		if _, cidr, err := net.ParseCIDR(proxy.IP); err == nil {
+			ranges = append(ranges, cidr)
+		}
+	}
+	return ranges
+}
+
+func isCloudflare(ip string) bool {
+	parsedIP := net.ParseIP(ip)
+	return slices.ContainsFunc(cloudflareRanges, func(cidr *net.IPNet) bool { return cidr.Contains(parsedIP) })
+}
+
 // GetClientIP returns the client IP based on the access rule's trusted proxy config.
 // When TrustProxyHeadersOnly is enabled, proxy headers (X-Forwarded-For, X-Real-IP, etc.)
 // are only trusted if the direct connection comes from an IP in the trusted proxy list.
 func (s *AccessRule) GetClientIP(r *http.Request) string {
 	remoteIP := netutils.GetRequesterIPUntrusted(r)
 	if s.TrustProxyHeadersOnly && s.parent != nil && s.parent.IsTrustedProxy(remoteIP) {
-		return netutils.GetRequesterIP(r)
+		return s.parent.forwardedClientIP(r, remoteIP)
 	}
 	return remoteIP
+}
+
+// forwardedClientIP returns the client address that the trusted proxy at proxyIP reports.
+// A proxy passes on headers it does not know, so a client can send any of them itself. Only
+// what the proxy wrote can be used:
+//   - Cloudflare always replaces CF-Connecting-IP
+//   - Other proxies append the address they were connected from to X-Forwarded-For. The entries
+//     are read from the right, the first one that is not a trusted proxy is the client. All
+//     entries before it could be forged
+//   - X-Real-IP and similar headers are only used if there is no X-Forwarded-For
+func (c *Controller) forwardedClientIP(r *http.Request, proxyIP string) string {
+	if isCloudflare(proxyIP) {
+		if ip := netutils.NormalizeIP(r.Header.Get("CF-Connecting-IP")); ip != "" {
+			return ip
+		}
+	}
+
+	//Some proxies add their own header line instead of extending the one of the client
+	forwarded := strings.Join(r.Header.Values("X-Forwarded-For"), ",")
+	if strings.Trim(forwarded, ", ") == "" {
+		return netutils.GetRequesterIP(r)
+	}
+
+	clientIP := proxyIP
+	entries := strings.Split(forwarded, ",")
+	for _, entry := range slices.Backward(entries) {
+		ip := netutils.NormalizeIP(entry)
+		if ip == "" {
+			//Not written by a proxy, so nothing before it can be trusted either
+			break
+		}
+		clientIP = ip
+		if !c.IsTrustedProxy(ip) {
+			break
+		}
+	}
+	return clientIP
 }
