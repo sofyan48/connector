@@ -85,7 +85,7 @@ async function unban(source: string) {
     <template v-if="data" #badge><StatusBadge :variant="!data.Settings.Enabled ? 'secondary' : data.Settings.Preview ? 'warning' : 'success'">{{ !data.Settings.Enabled ? 'Off' : data.Settings.Preview ? 'Preview only' : 'Active' }}</StatusBadge></template>
   </PageHeader>
   <Columns aside>
-    <SectionCard title="Detection" description="Bans clients that send the User-Agent of a known scanner, request trap paths such as /.git/config or /.env, or request many different paths that fail (4xx).">
+    <SectionCard title="Detection" description="Bans clients that send the User-Agent of a known scanner, request a path that only an exploit uses, request trap paths such as /.git/config or /.env, or request many different paths that fail (4xx).">
       <SwitchField v-model="form.enabled" label="Enable scan protection" />
       <SwitchField v-model="form.preview" label="Preview only" description="List and log what would be banned, without blocking anything" />
       <div class="grid items-start gap-5 @sm:grid-cols-2 @3xl:grid-cols-4">

@@ -6,7 +6,8 @@ package scanprotect
 	Protects all hosts from automated scanners, e.g. AI pentest agents like ARTEX.
 
 	A source is banned for a limited time when it
-	- sends the User-Agent of a known scanning agent, or
+	- sends the User-Agent of a known scanning agent or internet scanner, or
+	- requests a path that only an exploit uses, see exploitPath, or
 	- requests files that only scanners ask for, see builtinBaitPaths, or
 	- requests many different paths that fail (4xx)
 
@@ -48,6 +49,22 @@ const (
 // User-Agents of ARTEX, its forks and similar agents
 var scannerUserAgent = regexp.MustCompile(`(?i)(?:^|[^a-z])(?:artex|artx-|scopeweaver|antifox|cyberstrikeai|hexstrike)|^norma/`)
 
+// User-Agents of internet-wide scanners and exploit tools, as seen on a honeypot that exposed
+// fake admin services for a week. General purpose clients such as curl, python-requests or
+// Go-http-client sent most of the attacks, but integrations use them too
+var internetScannerUserAgent = regexp.MustCompile(`(?i)(?:^|[^a-z])(?:zgrab|masscan|zmap|nmap|l9scan|l9explore|l9tcpid|censysinspect|infrawatch|modatscanner|genomecrawlerd|internetmeasurement|forestengine|flowiqlabsbot|libredtail|rcekit|nemesiis)|^nerva/|^hello, world$|^hello from palo alto networks|\(compatible; odin;`)
+
+// Paths that only exploits request, matched in lower case. They run commands on routers,
+// cameras and debug tools, so the request is rejected before it reaches the upstream and
+// the source is banned at once. Paths that an application could use itself are trap paths instead
+var exploitPath = regexp.MustCompile(`/eval-stdin\.php$` + //PHPUnit, CVE-2017-9841
+	`|^/_ignition/execute-solution$` + //Laravel Ignition, CVE-2021-3129
+	`|/(?:boaform|boafrm|goform)/(?:.*/)?form(?:syscmd|ping6?|tracert6?)$` + //Boa and GoAhead routers
+	`|/gponform/diag_form$` + //GPON routers, CVE-2018-10561
+	`|^/sdk/weblanguage$` + //Hikvision, CVE-2021-36260
+	`|^/cgi-bin/luci/;stok=` + //OpenWrt LuCI based routers
+	`|^/\$\(pwd\)/`) //Unexpanded shell command of a secrets scanner
+
 // Files with secrets that scanners look for at the root of a site. No page links to them.
 // Paths that normal clients can request are left out, e.g. wp-login.php (bookmarks),
 // .DS_Store (Finder) or .js.map (browser developer tools)
@@ -66,11 +83,20 @@ var builtinBaitPaths = map[string]bool{
 	"/.env.backup":       true,
 	"/.env.bak":          true,
 	"/.env.dev":          true,
+	"/.env.development":  true,
+	"/.env.dist":         true,
+	"/.env.example":      true,
 	"/.env.local":        true,
 	"/.env.old":          true,
 	"/.env.prod":         true,
 	"/.env.production":   true,
+	"/.env.save":         true,
+	"/.env.staging":      true,
+	"/.env.test":         true,
+	"/env.bak":           true,
 	"/.aws/credentials":  true,
+	"/.npmrc":            true,
+	"/.vscode/sftp.json": true,
 	"/.ssh/id_rsa":       true,
 	"/.htpasswd":         true,
 	"/wp-config.php.bak": true,
@@ -80,8 +106,36 @@ var builtinBaitPaths = map[string]bool{
 	"/db.sql":            true,
 	"/dump.sql":          true,
 	"/phpinfo.php":       true,
+	"/phpinfo":           true,
+	"/info.php":          true,
+	"/_profiler/phpinfo": true,
 	"/actuator/env":      true,
 	"/actuator/heapdump": true,
+
+	//Debug pages and configuration files
+	"/@vite/env":                 true,
+	"/debug/default/view":        true,
+	"/telescope/requests":        true,
+	"/trace.axd":                 true,
+	"/server-status":             true,
+	"/storage/logs/laravel.log":  true,
+	"/docker-compose.yml":        true,
+	"/docker-compose.yaml":       true,
+	"/terraform.tfstate":         true,
+	"/secrets.json":              true,
+	"/secrets.yml":               true,
+	"/___proxy_subdomain_cpanel": true,
+
+	//APIs of admin services. They only fail on hosts that are not such a service
+	"/containers/json":                    true, //Docker
+	"/images/json":                        true,
+	"/v2/_catalog":                        true, //Container registry
+	"/_cat/indices":                       true, //Elasticsearch
+	"/_cluster/health":                    true,
+	"/v1/sys/mounts":                      true, //Vault
+	"/scripttext":                         true, //Jenkins script console
+	"/crumbissuer/api/json":               true,
+	"/developmentserver/metadatauploader": true, //SAP NetWeaver, CVE-2025-31324
 }
 
 // Settings of the scan protection, shared by all hosts
@@ -241,12 +295,20 @@ func (p *Protector) ShouldBlock(r *http.Request, clientIP string) bool {
 	}
 
 	if !banned {
-		if !scannerUserAgent.MatchString(r.UserAgent()) {
+		var rule, reason string
+		userAgent := r.UserAgent()
+		switch {
+		case scannerUserAgent.MatchString(userAgent) || internetScannerUserAgent.MatchString(userAgent):
+			rule = "Scanner User-Agent"
+			reason = fmt.Sprintf("scanner User-Agent %q on %s", truncate(userAgent), truncate(r.Host))
+		case exploitPath.MatchString(strings.ToLower(r.URL.Path)):
+			rule = "Exploit attempt"
+			reason = fmt.Sprintf("exploit attempt %q on %s", truncate(r.URL.Path), truncate(r.Host))
+		default:
 			return false
 		}
 		if bannable {
-			p.ban(source, fmt.Sprintf("scanner User-Agent %q on %s", truncate(r.UserAgent()), truncate(r.Host)),
-				Detection{Rule: "Scanner User-Agent", ClientIP: clientIP, Host: r.Host, Request: r})
+			p.ban(source, reason, Detection{Rule: rule, ClientIP: clientIP, Host: r.Host, Request: r})
 		}
 	}
 	return !preview
