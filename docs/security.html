@@ -120,8 +120,9 @@
 <h2 id="scan">Scan Protection</h2>
 <p>Bans automated scanners for a limited time, on all hosts and the default site. It is off by default. A client is banned if it</p>
 <ul>
-<li>sends the User-Agent of a known scanner,</li>
-<li>requests trap paths that no page links to, such as <code>/.env</code> or <code>/.git/config</code>,</li>
+<li>sends the User-Agent of a known scanner, such as zgrab, masscan, Nmap or CensysInspect,</li>
+<li>requests a path that only an exploit uses, such as <code>/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php</code> or <code>/boaform/admin/formSysCmd</code>. This request is rejected before it reaches your server, and one is enough for a ban,</li>
+<li>requests trap paths that no page links to, such as <code>/.env</code>, <code>/.git/config</code> or <code>/containers/json</code>,</li>
 <li>or requests many different paths that fail with a 4xx status.</li>
 </ul>
 <ol>
@@ -137,6 +138,7 @@
 <tr><td>Ban after this many different trap paths</td><td>2</td><td>1 to 100</td></tr>
 </tbody></table></div>
 <ul>
+<li>General purpose clients such as curl or python-requests are not banned by their User-Agent, as integrations use them too. To keep them away from a host, add a WAF rule to it.</li>
 <li>You can add up to 200 trap paths of your own. Only failed requests count, so a path that exists on a host is not a trap there.</li>
 <li>Private addresses are never banned. An IPv6 client is banned with its whole /64 network.</li>
 <li>Bans are listed on the same page and can be removed there. All bans are cleared when Connector restarts.</li>

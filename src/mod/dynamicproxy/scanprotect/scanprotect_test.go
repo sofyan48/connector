@@ -58,16 +58,36 @@ func TestScannerUserAgents(t *testing.T) {
 		"Mozilla/5.0 ARTeX":        true,
 		"scopeweaver":              true,
 		"Mozilla/5.0 HexStrike-AI": true,
-		"Mozilla/5.0 (X11; Linux x86_64) artex-i28722": true,
-		"Mozilla/5.0 (compatible; artx-security)":      true,
-		browser:              false,
-		"curl/8.7.1":         false,
-		"":                   false,
-		"BRTEX/2.0":          false,
-		"stryx-verify/1.0":   false,
-		"SmartExplorer/1.0":  false,
-		"Paranorma/1.0":      false,
-		"Mozilla/5.0 Vartex": false,
+		"Mozilla/5.0 (X11; Linux x86_64) artex-i28722":                                    true,
+		"Mozilla/5.0 (compatible; artx-security)":                                         true,
+		"Mozilla/5.0 zgrab/0.x":                                                           true,
+		"ivre-masscan/1.3 https://github.com/robertdavidgraham/":                          true,
+		"zmap-proxy-probe/1.0":                                                            true,
+		"Mozilla/5.0 (compatible; Nmap Scripting Engine; https://nmap.org/book/nse.html)": true,
+		"Mozilla/5.0 (l9scan/2.0.1; +https://leakix.net)":                                 true,
+		"l9explore/1.2.2":                                                                 true,
+		"Mozilla/5.0 (compatible; CensysInspect/1.1; +https://about.censys.io/)":          true,
+		"Mozilla/5.0 (compatible; Infrawatch/1.0; +https://infrawat.ch/)":                 true,
+		"Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0 Safari/537.36 ModatScanner/1.0": true,
+		"Mozilla/5.0 (compatible; Odin; https://docs.getodin.com/)":                       true,
+		"Hello from Palo Alto Networks, find out more about our scans":                    true,
+		"libredtail-http":         true,
+		"rcekit/1.0":              true,
+		"Hello, world":            true,
+		browser:                   false,
+		"curl/8.7.1":              false,
+		"python-requests/2.34.2":  false,
+		"Go-http-client/1.1":      false,
+		"Mozilla/5.0":             false,
+		"Sunmap/2.0":              false,
+		"Hello, world wide web":   false,
+		"Mozilla/5.0 (Odin; x64)": false,
+		"":                        false,
+		"BRTEX/2.0":               false,
+		"stryx-verify/1.0":        false,
+		"SmartExplorer/1.0":       false,
+		"Paranorma/1.0":           false,
+		"Mozilla/5.0 Vartex":      false,
 	} {
 		p, _, _ := newTestProtector(t, nil)
 		if got := p.ShouldBlock(request("/", userAgent), "198.51.100.1"); got != want {
@@ -77,6 +97,52 @@ func TestScannerUserAgents(t *testing.T) {
 		if got := p.ShouldBlock(request("/", browser), "198.51.100.1"); got != want {
 			t.Errorf("request after %q: got %v, want %v", userAgent, got, want)
 		}
+	}
+}
+
+func TestExploitPaths(t *testing.T) {
+	for path, want := range map[string]bool{
+		"/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php":   true,
+		"/phpunit/phpunit/Util/PHP/eval-stdin.php?c=id":         true,
+		"/_ignition/execute-solution":                           true,
+		"/boaform/admin/formLogout//boaform/admin/formTracert6": true,
+		"/boafrm/formSysCmd?cmd=id":                             true,
+		"/goform/formSysCmd":                                    true,
+		"/GponForm/diag_Form?images/":                           true,
+		"/SDK/webLanguage":                                      true,
+		"/cgi-bin/luci/;stok=/locale":                           true,
+		"/$(pwd)/%2eenv":                                        true,
+		"/":                                                     false,
+		"/.env":                                                 false,
+		"/boaform/admin/formLogin":                              false,
+		"/goform/formPingStatus":                                false,
+		"/cgi-bin/luci/":                                        false,
+		"/docs/eval-stdin.php.html":                             false,
+		"/sdk/weblanguage/en":                                   false,
+		"/blog/_ignition/execute-solution":                      false,
+	} {
+		p, _, logs := newTestProtector(t, nil)
+		if got := p.ShouldBlock(request(path, browser), "198.51.100.1"); got != want {
+			t.Errorf("%s: got %v, want %v", path, got, want)
+		}
+		//One request is enough, whatever the upstream would have answered
+		if got := p.ShouldBlock(request("/", browser), "198.51.100.1"); got != want {
+			t.Errorf("request after %s: got %v, want %v", path, got, want)
+		}
+		if want && (len(*logs) != 1 || !strings.Contains((*logs)[0], "exploit attempt")) {
+			t.Errorf("%s: want one exploit message, got %v", path, *logs)
+		}
+	}
+
+	//A private address is often shared: the request is rejected, the address is not banned
+	p, _, _ := newTestProtector(t, nil)
+	if !p.ShouldBlock(request("/SDK/webLanguage", browser), "10.0.0.5") || p.ShouldBlock(request("/", browser), "10.0.0.5") || len(p.Bans()) != 0 {
+		t.Error("private address: the exploit must be rejected without a ban")
+	}
+
+	p, _, _ = newTestProtector(t, func(s *Settings) { s.Preview = true })
+	if p.ShouldBlock(request("/SDK/webLanguage", browser), "198.51.100.1") || len(p.Bans()) != 1 {
+		t.Error("preview: the exploit must be listed, not rejected")
 	}
 }
 
@@ -266,6 +332,9 @@ func TestBaitPaths(t *testing.T) {
 		{"same file again", []string{"/.env", "/.env", "/.env?a=1"}, 404, false},
 		{"one file", []string{"/.env", "/favicon.ico", "/robots.txt"}, 404, false},
 		{"files that exist", []string{"/.git/config", "/.env"}, 200, false},
+		{"APIs of admin services", []string{"/containers/json", "/_cat/indices?v"}, 404, true},
+		{"debug pages", []string{"/telescope/requests", "/.env.save"}, 404, true},
+		{"host that is a Docker API", []string{"/containers/json", "/images/json"}, 200, false},
 		{"files in a synced folder", []string{"/dav/project/.git/config", "/dav/project/.env"}, 404, false},
 	} {
 		p, _, _ := newTestProtector(t, nil)
