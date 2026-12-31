@@ -430,6 +430,7 @@ func (p *ReverseProxy) ProxyHTTP(rw http.ResponseWriter, req *http.Request, rrr 
 	}
 
 	markEmptyBody(outreq)
+	limitBody(outreq)
 
 	// Fix for #997
 	// Only leave the shared transport when the configuration needs to change.
