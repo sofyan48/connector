@@ -48,7 +48,9 @@ func TestScanProtectionOnAllHosts(t *testing.T) {
 	for scanned := range hosts {
 		_, serve := setup()
 		send := func(host string, path string, ip string) int {
-			r := httptest.NewRequest("GET", "http://"+host+path, nil)
+			//As sent by a browser. With the host in the request line it would be a request to a proxy
+			r := httptest.NewRequest("GET", path, nil)
+			r.Host = host
 			r.RemoteAddr = ip + ":1234"
 			w := httptest.NewRecorder()
 			serve[host](w, r)
@@ -67,5 +69,42 @@ func TestScanProtectionOnAllHosts(t *testing.T) {
 				t.Errorf("scan of %s: other client got %d on %s, want 404", scanned, code, host)
 			}
 		}
+	}
+}
+
+// Only a request line with the URL of a site that is not hosted here is a proxy probe
+func TestScanProtectionProxyProbe(t *testing.T) {
+	router := newTestWAFRouter(t)
+	router.ScanProtector = scanprotect.New(nil)
+	settings := scanprotect.DefaultSettings()
+	settings.Enabled = true
+	if err := router.ScanProtector.SetSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	router.ProxyEndpoints = &EndpointTable{}
+	//The WAF rule answers, so the host needs no upstream
+	host := &ProxyEndpoint{
+		RootOrMatchingDomain: "a.local",
+		WAFRules:             []exploits.WAFRule{{Priority: 1, Action: "deny(404)", Match: exploits.WAFRuleMatch{Expr: &exploits.WAFRuleExpr{Expression: "true"}}}},
+		parent:               router,
+	}
+	host.InitializeExploitDetector()
+	router.ProxyEndpoints.Store("a.local", host)
+	router.Root = &ProxyEndpoint{ProxyType: ProxyTypeRoot, RootOrMatchingDomain: "/", DefaultSiteOption: DefaultSite_NotFoundPage, parent: router}
+	send := func(target string, ip string) int {
+		r := httptest.NewRequest("GET", target, nil)
+		r.RemoteAddr = ip + ":1234"
+		w := httptest.NewRecorder()
+		router.mux.ServeHTTP(w, r)
+		return w.Code
+	}
+	if code := send("http://a.local/", "198.51.100.1"); code != http.StatusNotFound {
+		t.Errorf("absolute URL of a host: got %d, want the 404 of the host", code)
+	}
+	if code := send("http://api.ipify.org/", "198.51.100.2"); code != http.StatusForbidden {
+		t.Errorf("absolute URL of another site: got %d, want 403", code)
+	}
+	if len(router.ScanProtector.Bans()) != 1 {
+		t.Errorf("want one ban, got %v", router.ScanProtector.Bans())
 	}
 }

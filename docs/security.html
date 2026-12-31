@@ -118,13 +118,17 @@
 <h3>Limits</h3>
 <p>Up to 100 rules for each host, 2048 bytes for an expression, and 10 address ranges for a rule in basic mode.</p>
 <h2 id="scan">Scan Protection</h2>
-<p>Bans automated scanners for a limited time, on all hosts and the default site. It is off by default. A client is banned if it</p>
-<ul>
-<li>sends the User-Agent of a known scanner, such as zgrab, masscan, Nmap or CensysInspect,</li>
-<li>requests a path that only an exploit uses, such as <code>/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php</code> or <code>/boaform/admin/formSysCmd</code>. This request is rejected before it reaches your server, and one is enough for a ban,</li>
-<li>requests trap paths that no page links to, such as <code>/.env</code>, <code>/.git/config</code> or <code>/containers/json</code>,</li>
-<li>or requests many different paths that fail with a 4xx status.</li>
-</ul>
+<p>Bans automated scanners and attackers for a limited time, on all hosts and the default site. It is off by default. The rules follow what attackers did on a honeypot: they first find out which product answers, then read its secrets, and then send a command that downloads and runs their program.</p>
+<div class="table"><table><thead><tr><th>Rule</th><th>A client is banned if it</th><th>Requests needed</th></tr></thead><tbody>
+<tr><td>Scanner User-Agent</td><td>sends the User-Agent of a known scanner, such as zgrab, masscan, Nmap or CensysInspect</td><td>1</td></tr>
+<tr><td>Exploit attempt</td><td>requests a path, query or header that only an exploit uses, such as <code>/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php</code>, <code>/boaform/admin/formSysCmd</code> or a Shellshock header. With <b>Inspect request bodies</b> also if the body downloads a program to a temporary folder and runs it, opens a shell, adds an SSH key or runs PHP code</td><td>1</td></tr>
+<tr><td>Proxy probe</td><td>tries to use Connector as an open proxy, with <code>CONNECT</code> or the URL of a site that is not hosted here</td><td>1</td></tr>
+<tr><td>Trap paths</td><td>requests files that no page links to, such as <code>/.env</code>, <code>/.git/config</code> or <code>/containers/json</code></td><td>2 that fail</td></tr>
+<tr><td>Mixed targets</td><td>looks for the admin pages of different products, for example Jenkins, Docker and WordPress. A visitor only uses the one application that is there</td><td>3 products that fail</td></tr>
+<tr><td>Credential guessing</td><td>sends many different tokens or passwords that are refused with 401 or 403, also when they all go to one path</td><td>50 credentials</td></tr>
+<tr><td>Failed paths</td><td>requests many different paths that fail with a 4xx status</td><td>20 paths</td></tr>
+</tbody></table></div>
+<p>The requests of the first three rules are rejected before they reach your server. A client that is banned again is banned twice as long each time, up to 7 days, as most scanners return within a day.</p>
 <ol>
 <li>If Connector is behind a CDN or another proxy, first set up <b>Security &gt; Trusted Proxy</b> and trust proxy headers in the access rules of your hosts. Otherwise the address of the CDN is banned instead of the scanner.</li>
 <li>Open <b>Security &gt; Scan Protection</b>, and turn on <b>Enable scan protection</b> and <b>Preview only</b>.</li>
@@ -136,9 +140,15 @@
 <tr><td>Within (seconds)</td><td>600</td><td>1 to 3600</td></tr>
 <tr><td>Ban for (minutes)</td><td>60</td><td>1 to 43200</td></tr>
 <tr><td>Ban after this many different trap paths</td><td>2</td><td>1 to 100</td></tr>
+<tr><td>Different refused credentials</td><td>50</td><td>5 to 10000</td></tr>
+<tr><td>Inspect request bodies</td><td>Off</td><td></td></tr>
+<tr><td>Never serve secret files</td><td>Off</td><td></td></tr>
 </tbody></table></div>
 <ul>
 <li>General purpose clients such as curl or python-requests are not banned by their User-Agent, as integrations use them too. To keep them away from a host, add a WAF rule to it.</li>
+<li><b>Inspect request bodies</b> reads the first 8 KB of forms, JSON, XML and text that are sent with POST, PUT or PATCH. A body is only an attack if it has the whole chain, for example a download, <code>chmod</code> and a temporary folder. Use the preview first if your users post shell scripts, for example to a wiki or a CI server.</li>
+<li><b>Never serve secret files</b> rejects requests for <code>.env</code>, <code>.git</code>, <code>.svn</code>, <code>.ssh</code>, <code>.aws/credentials</code>, <code>.htpasswd</code> and <code>.npmrc</code> in any folder of all hosts, also if the file exists on your server. Such requests then count as trap paths. Leave it off if a host has to serve these files, for example a file sync.</li>
+<li>Credentials are the <code>Authorization</code>, <code>X-Api-Key</code>, <code>X-Auth-Token</code> and <code>X-Vault-Token</code> headers. A client that repeats one expired token counts once. Many users behind one address each count once, so add the address of a large office to the addresses that are never checked.</li>
 <li>You can add up to 200 trap paths of your own. Only failed requests count, so a path that exists on a host is not a trap there.</li>
 <li>Private addresses are never banned. An IPv6 client is banned with its whole /64 network.</li>
 <li>Bans are listed on the same page and can be removed there. All bans are cleared when Connector restarts.</li>
