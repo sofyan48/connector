@@ -121,6 +121,9 @@ type Threat struct {
 	Response *secevents.Response //nil if the upstream did not answer the request
 	Request  *http.Request       //As received from the client, without the body
 	ClientIP string
+	//What was attacked and how, for the first threat of a request. Requests that only differ in
+	//their values have the same probe
+	Probe string
 }
 
 // Detector inspects copies of the traffic. It is safe for concurrent use, a nil Detector does nothing
@@ -309,6 +312,9 @@ func (i *Inspection) report(outgoing bool, response *secevents.Response, signatu
 		threats[index].Findings = append(threats[index].Findings, secevents.Finding{Rule: id, Message: signature.Message,
 			Location: signature.Location, Match: signature.Match, Hidden: signature.Hidden})
 	}
+	if len(threats) > 0 && !outgoing {
+		threats[0].Probe = probeOf(i.request.URL.Path, threats)
+	}
 	for _, threat := range threats {
 		ids := ruleIDs[threat.Rule]
 		threat.Detail = "OWASP rule " + strings.Join(ids[:min(len(ids), maxListedRuleIDs)], ", ")
@@ -317,6 +323,23 @@ func (i *Inspection) report(outgoing bool, response *secevents.Response, signatu
 		}
 		i.send(*threat)
 	}
+}
+
+// probeOf returns the rules and places that matched. The path is left out for cookies and headers: a
+// browser sends them with every request, so a false positive would look like an attack on every page
+func probeOf(path string, threats []*Threat) string {
+	places := []string{}
+	for _, threat := range threats {
+		for _, finding := range threat.Findings {
+			place := finding.Rule + " " + finding.Location
+			if !strings.HasPrefix(finding.Location, "Cookie") && !strings.HasPrefix(finding.Location, "Header") {
+				place += " " + path
+			}
+			places = append(places, place)
+		}
+	}
+	slices.Sort(places)
+	return strings.Join(slices.Compact(places), "\n")
 }
 
 func (i *Inspection) send(threat Threat) {
