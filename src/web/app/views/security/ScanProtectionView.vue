@@ -35,8 +35,9 @@ interface Settings {
   MaxFailedCredentials: number
   BlockSecretFiles: boolean
   InspectBodies: boolean
+  MaxAttackProbes: number
 }
-const form = reactive({ enabled: false, preview: false, paths: '' as number | string, window: '' as number | string, ban: '' as number | string, exempt: '', baits: '', maxBaits: '' as number | string, credentials: '' as number | string, blockSecrets: false, inspectBodies: false })
+const form = reactive({ enabled: false, preview: false, paths: '' as number | string, window: '' as number | string, ban: '' as number | string, exempt: '', baits: '', maxBaits: '' as number | string, credentials: '' as number | string, blockSecrets: false, inspectBodies: false, attacks: '' as number | string })
 const { data, reload } = useResource(() => api.get<{
   Settings: Settings
   BuiltinBaitPaths: string[]
@@ -59,6 +60,7 @@ async function load() {
     credentials: settings.MaxFailedCredentials,
     blockSecrets: settings.BlockSecretFiles,
     inspectBodies: settings.InspectBodies,
+    attacks: settings.MaxAttackProbes,
   })
 }
 load()
@@ -77,6 +79,7 @@ async function save() {
     MaxFailedCredentials: number(form.credentials),
     BlockSecretFiles: form.blockSecrets,
     InspectBodies: form.inspectBodies,
+    MaxAttackProbes: number(form.attacks),
   }
   if (await run(() => api.post('/api/scanprotect/set', { settings: JSON.stringify(settings) }), 'Scan protection updated')) {
     await load()
@@ -103,16 +106,17 @@ async function unban(source: string) {
     <template v-if="data" #badge><StatusBadge :variant="!data.Settings.Enabled ? 'secondary' : data.Settings.Preview ? 'warning' : 'success'">{{ !data.Settings.Enabled ? 'Off' : data.Settings.Preview ? 'Preview only' : 'Active' }}</StatusBadge></template>
   </PageHeader>
   <Columns aside>
-    <SectionCard title="Detection" description="Bans clients that send the User-Agent of a known scanner or an exploit, use the server as a proxy, request trap paths such as /.git/config or /.env, look for the admin pages of several different products, guess credentials, or request many different paths that fail (4xx). A client that is banned again is banned twice as long each time.">
+    <SectionCard title="Detection" description="Bans clients that send the User-Agent of a known scanner or an exploit, use the server as a proxy, request trap paths such as /.git/config or /.env, look for the admin pages of several different products, guess credentials, attack many places of a site, or request many different paths that fail (4xx). A client that is banned again is banned twice as long each time.">
       <SwitchField v-model="form.enabled" label="Enable scan protection" />
       <SwitchField v-model="form.preview" label="Preview only" description="List and log what would be banned, without blocking anything" />
-      <SwitchField v-model="form.inspectBodies" label="Inspect request bodies" description="Bans clients whose request body downloads a program to a temporary folder and runs it, opens a shell, adds an SSH key or runs PHP code. Only the first 8 KB of forms, JSON, XML and text are read. Use the preview first if your users post shell scripts, for example to a wiki or a CI server." />
+      <SwitchField v-model="form.inspectBodies" label="Inspect request bodies" description="Bans clients whose request body downloads a program to a temporary folder and runs it, opens a shell, adds an SSH key, runs PHP code or contains the callback address of an attack tool. Only the first 8 KB of forms, JSON, XML and text are read. Use the preview first if your users post shell scripts, for example to a wiki or a CI server." />
       <SwitchField v-model="form.blockSecrets" label="Never serve secret files" description="Rejects requests for .env, .git, .svn, .ssh, .aws/credentials, .htpasswd and .npmrc in any folder of all hosts, and counts them as trap paths. Leave it off if a host has to serve such files, for example a file sync." />
       <div class="grid items-start gap-5 @sm:grid-cols-2 @3xl:grid-cols-4">
           <TextField v-model="form.paths" type="number" min="5" max="1000" label="Different failed paths" description="Ban after this many" />
           <TextField v-model="form.window" type="number" min="1" max="3600" label="Within (seconds)" description="Use several minutes, as AI agents pause between requests" />
           <TextField v-model="form.maxBaits" type="number" min="1" max="100" label="Different trap paths" description="Ban after this many. 2 is safer than 1, as a link on another website can cause a single request." />
           <TextField v-model="form.credentials" type="number" min="5" max="10000" label="Different refused credentials" description="Ban after this many tokens or passwords that got 401 or 403. Many users behind one address each count once." />
+          <TextField v-model="form.attacks" type="number" min="0" max="1000" label="Different attacks" description="Ban after attacks on this many places, also if they succeed. 0 is off, 10 is a good start. Needs threat detection, common exploit blocking or OWASP rules on the host." />
           <TextField v-model="form.ban" type="number" min="1" max="43200" label="Ban for (minutes)" description="Doubles with each repeated ban, up to 7 days" />
       </div>
       <div class="grid items-start gap-5 @2xl:grid-cols-2">

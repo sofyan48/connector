@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -237,6 +239,12 @@ func (router *Router) handleExploitDetection(w http.ResponseWriter, r *http.Requ
 	}
 
 	if detector.CheckIsAttack(w, r) {
+		if detector.CheckCommonExploits && detector.RequestContainCommonExploits(r) {
+			//The names of the parameters only, a search field can send a request for each letter
+			names := slices.Sorted(maps.Keys(r.URL.Query()))
+			router.ScanProtector.ObserveAttack(r, originalHostname, router.GetClientIPForEndpoint(r, sep),
+				"common exploit "+r.URL.Path+"?"+strings.Join(names, "&"))
+		}
 		router.recordSecurityEvent(r, originalHostname, router.GetClientIPForEndpoint(r, sep), secevents.Event{
 			Type:     secevents.TypeExploit,
 			Severity: secevents.SeverityMedium,
@@ -315,6 +323,7 @@ func (router *Router) handleWAFRules(w http.ResponseWriter, r *http.Request, sep
 	if len(rule.Signatures) > 0 {
 		//The access log has no room for the signatures, which are needed to tune false positives
 		logMatch("Enforced", rule)
+		router.ScanProtector.ObserveAttack(r, originalHostname, clientIP, "waf "+r.URL.Path+" "+strings.Join(rule.Signatures, " "))
 	}
 	recordMatch(secevents.ActionBlocked, rule)
 	statusCode := rule.DenyStatusCode()

@@ -39,6 +39,9 @@ func (router *Router) handleThreat(threat threatdetect.Threat) {
 		event.Action = secevents.ActionBanned
 	}
 	router.recordSecurityEvent(threat.Request, threat.Request.Host, threat.ClientIP, event)
+	if threat.Probe != "" {
+		router.ScanProtector.ObserveAttack(threat.Request, threat.Request.Host, threat.ClientIP, threat.Probe)
+	}
 	if router.Option.OnThreat != nil {
 		router.Option.OnThreat(threat)
 	}
