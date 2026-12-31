@@ -30,6 +30,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/maphash"
+	"maps"
 	"net/http"
 	"net/netip"
 	"regexp"
@@ -44,6 +45,9 @@ const (
 	maxBans           = 20000 //Upper limit of banned sources to remember
 	maxFailedPaths    = 1000  //Upper limit of the MaxFailedPaths setting, bounds the memory used per source
 	maxCustomBaits    = 200   //Upper limit of the BaitPaths setting
+	maxManualBans     = 2000  //Upper limit of bans made by the administrator
+
+	maxManualBanMinutes = 5 * 365 * 24 * 60 //Longest ban that is not permanent
 )
 
 // User-Agents of ARTEX, its forks and similar agents
@@ -154,7 +158,12 @@ type Settings struct {
 type Ban struct {
 	Source  string //IPv4 address or IPv6 /64 prefix
 	Reason  string
-	Expires time.Time
+	Expires time.Time //Zero if the ban is permanent
+	Manual  bool      //Made by the administrator, so it does not depend on the settings
+}
+
+func (b Ban) isActive(now time.Time) bool {
+	return b.Expires.IsZero() || now.Before(b.Expires)
 }
 
 // Detection describes a new ban and the request that caused it
@@ -220,7 +229,7 @@ func (p *Protector) Settings() Settings {
 	return p.settings
 }
 
-// SetSettings validates and applies the settings. Bans are kept unless the
+// SetSettings validates and applies the settings. Automatic bans are removed if the
 // protection is turned off or switched from or to preview
 func (p *Protector) SetSettings(settings Settings) error {
 	if settings.MaxFailedPaths < 5 || settings.MaxFailedPaths > maxFailedPaths {
@@ -271,7 +280,7 @@ func (p *Protector) SetSettings(settings Settings) error {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
 	if !settings.Enabled || settings.Preview != p.settings.Preview {
-		p.bans = map[string]Ban{}
+		maps.DeleteFunc(p.bans, func(_ string, ban Ban) bool { return !ban.Manual })
 	}
 	p.settings = settings
 	p.exempt = exempt
@@ -288,8 +297,11 @@ func (p *Protector) ShouldBlock(r *http.Request, clientIP string) bool {
 	p.mutex.RLock()
 	enabled, preview := p.settings.Enabled, p.settings.Preview
 	source, bannable, ok := p.sourceOf(clientIP)
-	_, banned := p.activeBan(source)
+	ban, banned := p.activeBan(source)
 	p.mutex.RUnlock()
+	if ok && banned && ban.Manual {
+		return true
+	}
 	if !enabled || !ok {
 		return false
 	}
@@ -372,18 +384,21 @@ func (p *Protector) ObserveResponse(r *http.Request, host string, clientIP strin
 	}
 }
 
-// Bans returns the current bans, the latest to expire first. In preview these are not enforced
+// Bans returns the current bans, the latest to expire first. In preview only the manual ones are enforced
 func (p *Protector) Bans() []Ban {
 	p.mutex.RLock()
 	defer p.mutex.RUnlock()
 	now := p.now()
 	bans := []Ban{}
 	for _, ban := range p.bans {
-		if now.Before(ban.Expires) {
+		if ban.isActive(now) {
 			bans = append(bans, ban)
 		}
 	}
 	sort.Slice(bans, func(i, j int) bool {
+		if permanent := bans[i].Expires.IsZero(); permanent != bans[j].Expires.IsZero() {
+			return permanent
+		}
 		if !bans[i].Expires.Equal(bans[j].Expires) {
 			return bans[i].Expires.After(bans[j].Expires)
 		}
@@ -401,27 +416,82 @@ func (p *Protector) Unban(source string) bool {
 	return banned
 }
 
-// BanClient bans a client on request of the administrator
-func (p *Protector) BanClient(clientIP string) error {
-	p.mutex.Lock()
-	defer p.mutex.Unlock()
-	if !p.settings.Enabled || p.settings.Preview {
-		return errors.New("enable scan protection and turn off its preview to ban clients")
-	}
+// banTarget returns what to ban to block a client, or why that is not possible. The mutex must be held
+func (p *Protector) banTarget(clientIP string) (source string, err error) {
 	source, bannable, ok := p.sourceOf(clientIP)
 	if !ok {
-		return errors.New("this address is invalid or exempt in the scan protection settings")
+		return "", errors.New("this address is invalid or exempt in the scan protection settings")
 	}
 	if !bannable {
-		return errors.New("private addresses cannot be banned, they are often shared by many clients")
+		return "", errors.New("private addresses cannot be banned, they are often shared by many clients")
+	}
+	return source, nil
+}
+
+// BanState tells if a client is blocked now, and if not, why BanClient would fail
+func (p *Protector) BanState(clientIP string) (banned bool, problem error) {
+	p.mutex.RLock()
+	defer p.mutex.RUnlock()
+	source, err := p.banTarget(clientIP)
+	if err != nil {
+		return false, err
+	}
+	ban, banned := p.activeBan(source)
+	return banned && (ban.Manual || p.settings.Enabled && !p.settings.Preview), nil
+}
+
+// BanClient bans a client on request of the administrator, also while the protection is off. It
+// replaces a current ban. The ban is permanent if minutes is 0. clientIP can be the source of a ban
+func (p *Protector) BanClient(clientIP string, minutes int, reason string) (Ban, error) {
+	if minutes < 0 || minutes > maxManualBanMinutes {
+		return Ban{}, fmt.Errorf("ban duration must be between 1 and %d minutes, or 0 for a permanent ban", maxManualBanMinutes)
+	}
+	reason = truncate(strings.TrimSpace(reason))
+	if reason == "" {
+		reason = "banned manually"
+	}
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	source, err := p.banTarget(strings.TrimSuffix(strings.TrimSpace(clientIP), "/64"))
+	if err != nil {
+		return Ban{}, err
 	}
 	now := p.now()
+	if current, banned := p.activeBan(source); (!banned || !current.Manual) && p.countManual(now) >= maxManualBans {
+		return Ban{}, fmt.Errorf("at most %d clients can be banned manually, use an access rule for more", maxManualBans)
+	}
 	if len(p.bans) >= maxBans {
 		p.dropBans(now)
 	}
 	delete(p.failed, source)
-	p.bans[source] = Ban{Source: source, Reason: "banned manually", Expires: now.Add(time.Duration(p.settings.BanMinutes) * time.Minute)}
-	return nil
+	ban := Ban{Source: source, Reason: reason, Manual: true}
+	if minutes > 0 {
+		ban.Expires = now.Add(time.Duration(minutes) * time.Minute)
+	}
+	p.bans[source] = ban
+	return ban, nil
+}
+
+// countManual must be called with the mutex held
+func (p *Protector) countManual(now time.Time) (count int) {
+	for _, ban := range p.bans {
+		if ban.Manual && ban.isActive(now) {
+			count++
+		}
+	}
+	return count
+}
+
+// RestoreBans adds bans of the administrator that were saved before a restart
+func (p *Protector) RestoreBans(bans []Ban) {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	now := p.now()
+	for _, ban := range bans[:min(len(bans), maxManualBans)] {
+		if ban.Manual && ban.Source != "" && ban.isActive(now) {
+			p.bans[ban.Source] = ban
+		}
+	}
 }
 
 func (p *Protector) ban(source string, reason string, detection Detection) {
@@ -454,7 +524,7 @@ func (p *Protector) ban(source string, reason string, detection Detection) {
 // activeBan must be called with the mutex held
 func (p *Protector) activeBan(source string) (Ban, bool) {
 	ban, ok := p.bans[source]
-	return ban, ok && p.now().Before(ban.Expires)
+	return ban, ok && ban.isActive(p.now())
 }
 
 // dropFailures makes room for new sources, the mutex must be held.
@@ -476,15 +546,17 @@ func (p *Protector) dropFailures(now time.Time) {
 // dropBans makes room for new bans like dropFailures, the mutex must be held
 func (p *Protector) dropBans(now time.Time) {
 	for source, ban := range p.bans {
-		if !now.Before(ban.Expires) {
+		if !ban.isActive(now) {
 			delete(p.bans, source)
 		}
 	}
-	for source := range p.bans {
+	for source, ban := range p.bans {
 		if len(p.bans) <= maxBans*9/10 {
 			return
 		}
-		delete(p.bans, source)
+		if !ban.Manual {
+			delete(p.bans, source)
+		}
 	}
 }
 

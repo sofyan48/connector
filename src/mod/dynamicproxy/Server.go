@@ -117,6 +117,10 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		// Threat detection, only observes the request and its response
+		r, finishInspection := h.Parent.beginThreatInspection(r, sep)
+		defer finishInspection()
+
 		// CAPTCHA Gating
 		if handled, challenged := h.Parent.handleCaptchaGating(w, r, sep); handled {
 			if challenged {
@@ -185,6 +189,9 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if blocked {
 		return
 	}
+
+	r, finishInspection := h.Parent.beginThreatInspection(r, h.Parent.Root)
+	defer finishInspection()
 
 	//Clean up the request URI
 	proxyingPath := strings.TrimSpace(r.RequestURI)

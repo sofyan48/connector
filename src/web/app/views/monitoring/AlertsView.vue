@@ -29,6 +29,7 @@ const events: Record<string, [string, string]> = {
   upstream: ['Upstream', 'Down or back online. Only for hosts with the uptime monitor enabled.'],
   certificate: ['Certificate', 'A renewal failed, or 14, 7, 3 and 1 days before it expires'],
   scanner: ['Scanner banned', 'Needs Scan Protection without preview. Further bans are summarized.'],
+  threat: ['Threat detected', 'A serious finding of the threat detection of a host. Further ones are summarized.'],
   login: ['Admin login', 'Many failed logins, or a login from a new address'],
 }
 const settings = reactive<Record<keyof Settings, number | string | boolean>>({ Enabled: false, UpstreamFailures: '', CooldownMinutes: '', LoginFailures: '', LoginWindowMinutes: '' })

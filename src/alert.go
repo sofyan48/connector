@@ -18,6 +18,7 @@ import (
 
 	"github.com/sofyan48/connector/mod/alert"
 	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
+	"github.com/sofyan48/connector/mod/dynamicproxy/threatdetect"
 	"github.com/sofyan48/connector/mod/netutils"
 	"github.com/sofyan48/connector/mod/uptime"
 	"github.com/sofyan48/connector/mod/utils"
@@ -82,6 +83,14 @@ func alertOnScannerBan(detection scanprotect.Detection) {
 		return
 	}
 	alertManager.ScannerBanned(detection.Source, detection.Rule, detection.Host)
+}
+
+// alertOnThreat reports critical findings of the threat detection. The others are too often
+// false positives, e.g. shipment numbers that look like payment cards
+func alertOnThreat(threat threatdetect.Threat) {
+	if threat.Critical {
+		alertManager.ThreatDetected(threat.ClientIP, threat.Rule, threat.Request.Host, threat.Outgoing)
+	}
 }
 
 // alertOnLogin reports logins to the management interface

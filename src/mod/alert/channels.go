@@ -30,7 +30,7 @@ const (
 )
 
 // Events are the types of alerts that a channel can receive
-var Events = []Type{TypeUpstream, TypeCertificate, TypeScanner, TypeLogin}
+var Events = []Type{TypeUpstream, TypeCertificate, TypeScanner, TypeThreat, TypeLogin}
 
 // Channel is a webhook or a Telegram chat
 type Channel struct {
