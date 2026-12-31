@@ -66,7 +66,7 @@
 <tr><td>Block common exploits</td><td>Built-in patterns for SQL injection, XSS, path traversal and similar requests</td><td>Security tab of a host</td></tr>
 <tr><td>Block AI and other crawlers</td><td>Blocks known crawlers and automated agents. Experimental</td><td>Security tab of a host</td></tr>
 <tr><td>Scan Protection</td><td>Bans clients that search your sites for weak points</td><td><b>Security &gt; Scan Protection</b></td></tr>
-<tr><td>Threat detection</td><td>Reports attacks in requests and leaked data in responses, without blocking them</td><td>Security tab of a host, and <b>Gateway &gt; Default Site</b></td></tr>
+<tr><td>Threat detection</td><td>Reports attacks in requests and leaked data in responses, and can ban attackers</td><td>Security tab of a host, and <b>Gateway &gt; Default Site</b></td></tr>
 <tr><td>Access rules</td><td>Blacklist and whitelist by country and IP address</td><td><b>Security &gt; Access Control</b>, then select the rule in the host</td></tr>
 <tr><td>Rate limit</td><td>Requests per second for each IP address. More get error 429</td><td>Security tab of a host</td></tr>
 <tr><td>Allowed HTTP methods</td><td>Other methods get error 405</td><td>Security tab of a host</td></tr>
@@ -153,22 +153,28 @@
 <li>Credentials are the <code>Authorization</code>, <code>X-Api-Key</code>, <code>X-Auth-Token</code> and <code>X-Vault-Token</code> headers. A client that repeats one expired token counts once. Many users behind one address each count once, so add the address of a large office to the addresses that are never checked.</li>
 <li>You can add up to 200 trap paths of your own. Only failed requests count, so a path that exists on a host is not a trap there.</li>
 <li>Private addresses are never banned. An IPv6 client is banned with its whole /64 network.</li>
-<li>Bans are listed on the same page and can be removed there. Automatic bans are cleared when Connector restarts, and when you turn Scan Protection off or change its preview.</li>
-<li>You can also ban an address yourself, for a time or permanently. These bans are kept after a restart, and apply even if Scan Protection is off.</li>
+<li>Bans are listed on the same page and can be removed there. Automatic bans are cleared when you turn Scan Protection off or change its preview.</li>
+<li>You can also ban an address yourself, for a time or permanently. These bans apply even if Scan Protection is off.</li>
+<li>All bans are kept when Connector restarts, until they expire. If it crashes, automatic bans of the last 5 seconds can be lost.</li>
 <li>Scans that use a new address for every request cannot be found this way.</li>
 </ul>
 <h2 id="threat">Threat detection</h2>
-<p>Inspects the requests that passed the other checks, and the responses of your servers. It only reports what it finds and never blocks anything. The inspection runs in the background, so your visitors do not wait for it. It is off by default.</p>
+<p>Inspects the requests that passed the other checks, and the responses of your servers. It reports what it finds and can ban the attackers, but does not block the request itself. The inspection runs in the background, so your visitors do not wait for it. It is off by default.</p>
 <ul>
 <li><b>Requests</b>: OWASP signatures for file inclusion, remote command execution, PHP and Java attacks, SSRF, XSS and SQL injection.</li>
 <li><b>Responses</b>: error messages of databases and programming languages, directory listings, web shells, private keys, AWS access keys and payment card numbers.</li>
 </ul>
 <ol>
-<li>Open the <b>Security</b> tab of a host, turn on <b>Detect threats (preview)</b> and select <b>Save threat detection</b>. Start with one host, as the inspection needs CPU time.</li>
+<li>Open the <b>Security</b> tab of a host, turn on <b>Detect threats</b> and select <b>Save threat detection</b>. Start with one host, as the inspection needs CPU time.</li>
 <li>Check <b>Security &gt; Security Events</b> after some days, with the types <b>Threat</b> and <b>Data leak</b>.</li>
 <li>For false positives, copy the rule ID from the event to <b>Excluded rules</b>, or exclude the path.</li>
+<li>To ban attackers automatically, turn on <b>Ban attackers</b>. Scan Protection has to be on, without its preview.</li>
 </ol>
+<p><b>Ban attackers</b> only acts on clear attacks: at least two different rules have to match for file inclusion, remote command execution, PHP or SQL injection, or a Java attack. One match is enough for Log4Shell. The duration and the exempt addresses are those of Scan Protection.</p>
 <ul>
+<li>The first attack still reaches your server, as the inspection runs in the background. Use a WAF rule to block it.</li>
+<li>Attacks that only one rule matches, XSS, SSRF and leaked data are reported without a ban.</li>
+<li>A text with shell commands can look like an attack, for example in a wiki or a support form. Exclude such paths or leave the ban off.</li>
 <li>About one in ten long numbers that start like a payment card passes the checksum of card numbers. If your site shows such numbers, for example for shipments, exclude the rule <code>payment-card</code>.</li>
 <li>Only the first 8 KB of a request body and the first 64 KB of a response are inspected. Request bodies have to be forms, JSON or XML, and responses have to be text.</li>
 <li>WebSocket messages and responses compressed with Brotli or zstd are not inspected.</li>

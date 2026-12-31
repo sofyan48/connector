@@ -51,6 +51,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -282,6 +283,8 @@ type offence struct {
 type Protector struct {
 	onBan func(Detection)
 	now   func() time.Time
+
+	changed atomic.Bool //See TakeBansChanged
 
 	mutex    sync.RWMutex
 	settings Settings
@@ -788,16 +791,41 @@ func (p *Protector) countManual(now time.Time) (count int) {
 	return count
 }
 
-// RestoreBans adds bans of the administrator that were saved before a restart
+// RestoreBans adds the bans saved before a restart. Automatic ones only apply while the
+// protection is on, so the settings have to be set before
 func (p *Protector) RestoreBans(bans []Ban) {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
 	now := p.now()
-	for _, ban := range bans[:min(len(bans), maxManualBans)] {
-		if ban.Manual && ban.Source != "" && ban.isActive(now) {
+	for _, ban := range bans[:min(len(bans), maxBans)] {
+		if (ban.Manual || p.settings.Enabled) && ban.Source != "" && ban.isActive(now) {
 			p.bans[ban.Source] = ban
 		}
 	}
+}
+
+// TakeBansChanged returns true if an automatic ban was added since the last call
+func (p *Protector) TakeBansChanged() bool {
+	return p.changed.Swap(false)
+}
+
+// BanAttacker bans a client because another check is sure that it attacks, like a scanner.
+// Returns if the client is banned now, which it is not if the protection is off or in preview
+func (p *Protector) BanAttacker(reason string, detection Detection) bool {
+	if p == nil {
+		return false
+	}
+	p.mutex.RLock()
+	source, bannable, ok := p.sourceOf(detection.ClientIP)
+	p.mutex.RUnlock()
+	if !ok || !bannable {
+		return false
+	}
+	p.ban(source, reason, detection)
+	p.mutex.RLock()
+	defer p.mutex.RUnlock()
+	_, banned := p.activeBan(source)
+	return banned && p.settings.Enabled && !p.settings.Preview
 }
 
 func (p *Protector) ban(source string, reason string, detection Detection) {
@@ -832,6 +860,7 @@ func (p *Protector) ban(source string, reason string, detection Detection) {
 	detection.Ban = Ban{Source: source, Reason: reason, Expires: now.Add(duration)}
 	detection.Preview = p.settings.Preview
 	p.bans[source] = detection.Ban
+	p.changed.Store(true)
 	outcome := "Banned"
 	if p.settings.Preview {
 		outcome = "Preview: would ban"

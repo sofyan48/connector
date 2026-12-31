@@ -166,7 +166,7 @@ ThreadingHTTPServer(("", 9000), Receiver).serve_forever()</code></pre></div>
 <tr><td><code>upstream</code></td><td><code>resolved</code></td><td>The upstream answers again</td></tr>
 <tr><td><code>certificate</code></td><td><code>problem</code></td><td>A renewal failed, or the certificate expires in 14, 7, 3 or 1 days or has expired. Certificates with a short lifetime are reported later</td></tr>
 <tr><td><code>scanner</code></td><td><code>info</code></td><td>Scan Protection banned a client. The first ban is sent at once, more bans are summarized. Bans in preview mode are not reported</td></tr>
-<tr><td><code>threat</code></td><td><code>info</code></td><td>The <a href="security.html#threat">threat detection</a> of a host found something with high severity in a request or response. The first one is sent at once, more are summarized. Nothing was blocked. Channels that existed before this type was added have to select it</td></tr>
+<tr><td><code>threat</code></td><td><code>info</code></td><td>The <a href="security.html#threat">threat detection</a> of a host found something with high severity in a request or response. The first one is sent at once, more are summarized. The request was not blocked. Channels that existed before this type was added have to select it</td></tr>
 <tr><td><code>login</code></td><td><code>problem</code></td><td>Many failed logins to the management interface</td></tr>
 <tr><td><code>login</code></td><td><code>info</code></td><td>A login to the management interface from a new address</td></tr>
 <tr><td><code>test</code></td><td><code>info</code></td><td>You selected <b>Test</b></td></tr>
