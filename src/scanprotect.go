@@ -20,35 +20,48 @@ import (
 
 const (
 	scanProtectionDBKey = "scanProtection"
-	manualBansDBKey     = "scanProtectionBans"
+	bansSaveInterval    = 5 * time.Second //Limits writes to the disk during an attack
+	bansDBKey           = "scanProtectionBans"
 )
 
-var manualBansMutex sync.Mutex //Keeps the saved bans in the order of the changes
+var savedBansMutex sync.Mutex //Keeps the saved bans in the order of the changes
 
-// saveManualBans saves the bans of the administrator, the automatic ones are lost on a restart
-func saveManualBans() error {
-	manualBansMutex.Lock()
-	defer manualBansMutex.Unlock()
-	bans := []scanprotect.Ban{}
-	for _, ban := range dynamicProxyRouter.ScanProtector.Bans() {
-		if ban.Manual {
-			bans = append(bans, ban)
-		}
-	}
-	err := sysdb.Write("settings", manualBansDBKey, bans)
+// saveBans saves all bans for the next start
+func saveBans() error {
+	savedBansMutex.Lock()
+	defer savedBansMutex.Unlock()
+	err := sysdb.Write("settings", bansDBKey, dynamicProxyRouter.ScanProtector.Bans())
 	if err != nil {
 		SystemWideLogger.PrintAndLog("scan-protection", "Unable to save the bans", err)
 	}
 	return err
 }
 
-func loadManualBans() {
-	if !sysdb.KeyExists("settings", manualBansDBKey) {
+// saveNewBans saves the bans if there are new automatic ones
+func saveNewBans() {
+	if dynamicProxyRouter.ScanProtector.TakeBansChanged() {
+		saveBans()
+	}
+}
+
+// startBans restores the saved bans and saves new automatic ones regularly. Those of the
+// administrator are saved at once
+func startBans() {
+	loadBans()
+	go func() {
+		for range time.Tick(bansSaveInterval) {
+			saveNewBans()
+		}
+	}()
+}
+
+func loadBans() {
+	if !sysdb.KeyExists("settings", bansDBKey) {
 		return
 	}
 	bans := []scanprotect.Ban{}
-	if err := sysdb.Read("settings", manualBansDBKey, &bans); err != nil {
-		SystemWideLogger.PrintAndLog("scan-protection", "Unable to load the bans of the administrator", err)
+	if err := sysdb.Read("settings", bansDBKey, &bans); err != nil {
+		SystemWideLogger.PrintAndLog("scan-protection", "Unable to load the saved bans", err)
 		return
 	}
 	dynamicProxyRouter.ScanProtector.RestoreBans(bans)
@@ -120,9 +133,15 @@ func HandleSetScanProtection(w http.ResponseWriter, r *http.Request) {
 		message += fmt.Sprintf(", %d automatic bans removed", removed)
 	}
 	SystemWideLogger.PrintAndLog("scan-protection", message, nil)
+	//The saved automatic bans of a preview must not be enforced after a restart
+	bansErr := saveBans()
 	if err := sysdb.Write("settings", scanProtectionDBKey, dynamicProxyRouter.ScanProtector.Settings()); err != nil {
 		SystemWideLogger.PrintAndLog("scan-protection", "Unable to save the settings", err)
 		utils.SendErrorResponse(w, "Settings applied but could not be saved")
+		return
+	}
+	if bansErr != nil {
+		utils.SendErrorResponse(w, "Settings applied but the bans could not be saved")
 		return
 	}
 	utils.SendOK(w)
@@ -144,7 +163,7 @@ func HandleUnbanScanner(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	SystemWideLogger.PrintAndLog("scan-protection", "Unbanned "+source, nil)
-	if saveManualBans() != nil {
+	if saveBans() != nil {
 		utils.SendErrorResponse(w, "Unbanned, but this could not be saved for the next restart")
 		return
 	}
@@ -181,7 +200,7 @@ func HandleBanScanner(w http.ResponseWriter, r *http.Request) {
 		until = "until " + ban.Expires.Format(time.DateTime)
 	}
 	SystemWideLogger.PrintAndLog("scan-protection", fmt.Sprintf("Banned %s manually %s: %q", ban.Source, until, ban.Reason), nil)
-	if saveManualBans() != nil {
+	if saveBans() != nil {
 		utils.SendErrorResponse(w, "Banned, but this could not be saved for the next restart")
 		return
 	}

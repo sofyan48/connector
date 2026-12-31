@@ -142,7 +142,7 @@ async function unban(source: string) {
     </InkPanel>
   </Columns>
 
-  <SectionCard title="Banned clients" description="Your own bans always apply. Automatic bans are cleared when Connector restarts, and when you turn scan protection off or change its preview.">
+  <SectionCard title="Banned clients" description="Your own bans always apply. Automatic bans are cleared when you turn scan protection off or change its preview. All bans are kept when Connector restarts.">
     <template #action><Button size="sm" @click="banning = { ip: '' }"><PlusIcon data-icon="inline-start" /> Ban an address</Button></template>
     <SearchInput v-model="bans.search" placeholder="Search banned clients" />
     <DataTable :columns="['IP address', 'Reason', 'Until', '']" :rows="bans.rows" :error="bans.error" :row-key="row => row.Source" :empty="bans.search ? 'No banned client matches your search' : 'No banned client'">

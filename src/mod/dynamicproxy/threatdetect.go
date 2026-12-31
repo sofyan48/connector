@@ -3,6 +3,7 @@ package dynamicproxy
 import (
 	"net/http"
 
+	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
 	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
 	"github.com/sofyan48/connector/mod/dynamicproxy/threatdetect"
 )
@@ -32,6 +33,10 @@ func (router *Router) handleThreat(threat threatdetect.Threat) {
 	}
 	if threat.Critical {
 		event.Severity = secevents.SeverityHigh
+	}
+	if threat.Ban && router.ScanProtector.BanAttacker(threat.Rule+" on "+threat.Request.Host+" ("+threat.Detail+")", scanprotect.Detection{
+		Rule: "Threat detection", ClientIP: threat.ClientIP, Host: threat.Request.Host, Request: threat.Request}) {
+		event.Action = secevents.ActionBanned
 	}
 	router.recordSecurityEvent(threat.Request, threat.Request.Host, threat.ClientIP, event)
 	if threat.Probe != "" {
