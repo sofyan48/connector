@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sofyan48/connector/mod/builtinpage"
 	"github.com/sofyan48/connector/mod/pathmatch"
 )
 
@@ -457,7 +458,7 @@ func RenderChallenge(w http.ResponseWriter, r *http.Request, config *Config, dom
 	}
 
 	// Parse and execute template
-	tmpl, err := template.New(templateName).Parse(templateContent)
+	tmpl, err := template.New(templateName).Parse(string(builtinpage.Build([]byte(templateContent))))
 	if err != nil {
 		http.Error(w, "Failed to parse template", http.StatusInternalServerError)
 		return

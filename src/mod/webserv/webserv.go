@@ -70,7 +70,10 @@ func NewWebServer(options *WebServerOptions) *WebServer {
 		} else {
 			os.WriteFile(filepath.Join(options.WebRoot, "html", "index.html"), indexTemplate, 0775)
 		}
-
+	} else if updated, err := updateDefaultPage(options.WebRoot); err != nil {
+		options.Logger.PrintAndLog("static-webserv", "Unable to update the default page", err)
+	} else if updated {
+		options.Logger.PrintAndLog("static-webserv", "Replaced the default page of an older version", nil)
 	}
 
 	//Create a new WebDAV server if AuthAgent is provided

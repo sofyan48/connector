@@ -305,7 +305,7 @@ func (c *Collector) RecordRequest(ri RequestInfo) {
 
 		//Record the HTTP method of the request
 		if ri.RequestMethod != "" {
-			c.incr(d.RequestMethods, d.bounded.RequestMethods, ri.RequestMethod)
+			c.incr(d.RequestMethods, d.bounded.RequestMethods, truncateStatKey(ri.RequestMethod))
 		}
 
 		originISO := strings.ToLower(ri.RequestOriginalCountryISOCode)
@@ -321,6 +321,7 @@ func (c *Collector) RecordRequest(ri RequestInfo) {
 			}
 		}
 
+		ri.IpAddr = truncateStatKey(ri.IpAddr)
 		c.incr(d.RequestClientIp, d.bounded.RequestClientIp, ri.IpAddr)
 		if isBotUserAgent(ri.UserAgent) {
 			c.incr(d.BotClientIp, d.bounded.BotClientIp, ri.IpAddr)
@@ -343,12 +344,12 @@ func (c *Collector) RecordRequest(ri RequestInfo) {
 
 		//Record the downstream hostname
 		//This is the hostname that the user visited, not the target domain
-		c.incr(d.DownstreamHostnames, d.bounded.DownstreamHostnames, ri.Target)
+		c.incr(d.DownstreamHostnames, d.bounded.DownstreamHostnames, truncateStatKey(ri.Target))
 
 		//Record the upstream hostname
 		//This is the selected load balancer upstream hostname or ip
 		if ri.Upstream != "" && class != StatusClassBlocked {
-			c.incr(d.UpstreamHostnames, d.bounded.UpstreamHostnames, ri.Upstream)
+			c.incr(d.UpstreamHostnames, d.bounded.UpstreamHostnames, truncateStatKey(ri.Upstream))
 		}
 
 		//Record the path pattern of the request

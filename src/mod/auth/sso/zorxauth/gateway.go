@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/pquerna/otp/totp"
+	"github.com/sofyan48/connector/mod/builtinpage"
 )
 
 // validateTOTPCode is a thin wrapper so that gateway.go can validate
@@ -24,10 +25,12 @@ func validateTOTPCode(code, secret string) bool {
 var authPageHTML []byte
 
 //go:embed noaccess.html
-var noAccessHTML []byte
+var noAccessSource []byte
+var noAccessHTML = builtinpage.Build(noAccessSource)
 
 //go:embed logout.html
-var logoutHTML []byte
+var logoutSource []byte
+var logoutHTML = builtinpage.Build(logoutSource)
 
 //go:embed favicon.png
 var faviconPNG []byte

@@ -227,15 +227,18 @@ func (router *Router) handleScanProtection(w http.ResponseWriter, r *http.Reques
 }
 
 // handleExploitDetection checks the request against the custom WAF rules and the
-// built-in exploit patterns of the endpoint. Return true if the request is blocked
-func (router *Router) handleExploitDetection(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint, originalHostname string) bool {
+// built-in exploit patterns of the endpoint. blocked is true if the request was rejected.
+// clean is what the WAF rules did not find, for beginThreatInspection
+func (router *Router) handleExploitDetection(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint, originalHostname string) (blocked bool, clean exploits.CleanSets) {
 	detector := sep.detector
 	if detector == nil {
-		return false
+		return false, clean
 	}
 
-	if detector.HasWAFRules() && router.handleWAFRules(w, r, sep, originalHostname) {
-		return true
+	if detector.HasWAFRules() {
+		if blocked, clean = router.handleWAFRules(w, r, sep, originalHostname); blocked {
+			return true, clean
+		}
 	}
 
 	if detector.CheckIsAttack(w, r) {
@@ -252,14 +255,14 @@ func (router *Router) handleExploitDetection(w http.ResponseWriter, r *http.Requ
 			Rule:     "Built-in exploit and crawler checks",
 		})
 		router.logRequest(r, false, detector.GetResponseStatusCode(), "exploit-blocked", originalHostname, "blocked", sep)
-		return true
+		return true, clean
 	}
-	return false
+	return false, clean
 }
 
-// handleWAFRules evaluates the custom WAF rules. Return true if the request is denied.
+// handleWAFRules evaluates the custom WAF rules. denied is true if the request was rejected.
 // An allow rule only ends the evaluation of the custom rules, later checks still apply
-func (router *Router) handleWAFRules(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint, originalHostname string) bool {
+func (router *Router) handleWAFRules(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint, originalHostname string) (denied bool, clean exploits.CleanSets) {
 	clientIP := router.GetClientIPForEndpoint(r, sep)
 	wafRequest := &exploits.WAFRequest{
 		Request:  r,
@@ -314,10 +317,10 @@ func (router *Router) handleWAFRules(w http.ResponseWriter, r *http.Request, sep
 		w.Header().Set("Connection", "close")
 		http.Error(w, http.StatusText(http.StatusRequestTimeout), http.StatusRequestTimeout)
 		router.logRequestWithResponseInfoAs(r, false, http.StatusRequestTimeout, "exploit-blocked:waf-body-timeout", "exploit-blocked", originalHostname, "blocked", sep, 0, "")
-		return true
+		return true, clean
 	}
 	if rule == nil || rule.Action == exploits.WAFActionAllow {
-		return false
+		return false, wafRequest.CleanSets()
 	}
 
 	if len(rule.Signatures) > 0 {
@@ -331,5 +334,5 @@ func (router *Router) handleWAFRules(w http.ResponseWriter, r *http.Request, sep
 	//Name the rule in the access log only, statistics count every block as "exploit-blocked"
 	logClass := fmt.Sprintf("exploit-blocked:waf-%d", rule.Priority)
 	router.logRequestWithResponseInfoAs(r, false, statusCode, logClass, "exploit-blocked", originalHostname, "blocked", sep, 0, "")
-	return true
+	return true, clean
 }

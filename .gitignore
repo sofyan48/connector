@@ -61,3 +61,5 @@ src/zoraxy.exe~
 /src/conf.old_*
 /.claude
 graphify-out/
+
+benchmarks/

@@ -20,6 +20,10 @@ import (
 
 const defaultWebsocketTimeout = 300 * time.Second
 
+// maxBufferedMessage is the size from which on a message is forwarded in parts, so a client
+// cannot fill the memory with one. Shorter ones are sent as they were received, in one call
+const maxBufferedMessage = 256 * 1024
+
 // closeRelayTimeout bounds how long passing on a close frame may take
 const closeRelayTimeout = time.Second
 
@@ -188,6 +192,11 @@ func (w *WebsocketProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 		requestHeader.Set("User-Agent", "connector-wsproxy/1.1")
 	}
 
+	// Lets the proxy end a connection that is forwarded to itself in a loop
+	if loop := req.Header.Values("Cdn-Loop"); len(loop) > 0 {
+		requestHeader["Cdn-Loop"] = loop
+	}
+
 	// Pass X-Forwarded-For headers too, code below is a part of
 	// httputil.ReverseProxy. See http://en.wikipedia.org/wiki/X-Forwarded-For
 	// for more information
@@ -319,7 +328,11 @@ func (w *WebsocketProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 	errBackend := make(chan error, 1)
 	replicateWebsocketConn := func(dst, src *websocket.Conn, errc chan error) {
 		for {
-			msgType, msg, err := src.ReadMessage()
+			msgType, reader, err := src.NextReader()
+			var msg []byte
+			if err == nil {
+				msg, err = io.ReadAll(io.LimitReader(reader, maxBufferedMessage))
+			}
 			if err != nil {
 				m := websocket.FormatCloseMessage(websocket.CloseNormalClosure, fmt.Sprintf("%v", err))
 				if e, ok := err.(*websocket.CloseError); ok {
@@ -336,7 +349,10 @@ func (w *WebsocketProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 				break
 			}
 
-			if w.Options.EnableTimeoutRefreshOnActivity {
+			refreshTimeout := func() {
+				if !w.Options.EnableTimeoutRefreshOnActivity {
+					return
+				}
 				// A message in either direction keeps the whole connection alive,
 				// so the read deadline of the other side is pushed back too.
 				// NetConn is used as the other goroutine is the reader of dst
@@ -345,9 +361,17 @@ func (w *WebsocketProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 				_ = dst.NetConn().SetReadDeadline(newDeadline)
 				_ = dst.SetWriteDeadline(newDeadline)
 			}
+			refreshTimeout()
 
 			// Write the message to the destination connection
-			err = dst.WriteMessage(msgType, msg)
+			if len(msg) < maxBufferedMessage {
+				err = dst.WriteMessage(msgType, msg)
+			} else {
+				err = forwardLongMessage(dst, msgType, msg, reader, refreshTimeout)
+				if e, ok := err.(*websocket.CloseError); ok && e.Code != websocket.CloseNoStatusReceived && e.Code != websocket.CloseAbnormalClosure {
+					_ = dst.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(e.Code, e.Text), time.Now().Add(closeRelayTimeout))
+				}
+			}
 			if err != nil {
 				errc <- err
 				break
@@ -373,6 +397,31 @@ func (w *WebsocketProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 			log.Printf(message, err)
 		}
 
+	}
+}
+
+// forwardLongMessage sends a message that starts with head and goes on with rest, which does not
+// have to be complete yet. progress is called after each part
+func forwardLongMessage(dst *websocket.Conn, msgType int, head []byte, rest io.Reader, progress func()) error {
+	writer, err := dst.NextWriter(msgType)
+	if err != nil {
+		return err
+	}
+	for part, readErr := head, error(nil); ; {
+		if _, err := writer.Write(part); err != nil {
+			return err
+		}
+		progress()
+		if readErr == io.EOF {
+			return writer.Close()
+		}
+		if readErr != nil {
+			//Not closed, as the receiver would take the part for the whole message
+			return readErr
+		}
+		var n int
+		n, readErr = rest.Read(head)
+		part = head[:n]
 	}
 }
 

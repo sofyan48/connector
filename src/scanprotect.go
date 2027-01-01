@@ -94,15 +94,45 @@ func HandleGetScanProtection(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONResponse(w, string(js))
 }
 
-// HandleListScanBans lists the current bans, the latest first
-func HandleListScanBans(w http.ResponseWriter, r *http.Request) {
-	bans := dynamicProxyRouter.ScanProtector.Bans()
-	if sendPageOf(w, r, func() []scanprotect.Ban { return bans }, func(query utils.PageQuery, ban scanprotect.Ban) bool {
+// scanBansPage is one page of the bans. The counts are those of all bans, also during a search
+type scanBansPage struct {
+	utils.Page[scanprotect.Ban]
+	Automatic int
+	Manual    int
+	Permanent int //Part of the manual ones
+}
+
+func paginateBans(bans []scanprotect.Ban, query utils.PageQuery) scanBansPage {
+	result := scanBansPage{Page: utils.Paginate(bans, query, func(ban scanprotect.Ban) bool {
 		return query.Matches(ban.Source, ban.Reason)
-	}) {
+	})}
+	for _, ban := range bans {
+		if ban.Manual {
+			result.Manual++
+		} else {
+			result.Automatic++
+		}
+		if ban.Expires.IsZero() {
+			result.Permanent++
+		}
+	}
+	return result
+}
+
+// HandleListScanBans lists the current bans, the latest first. With a page parameter it
+// returns a scanBansPage. Optional parameters: page, pageSize, search
+func HandleListScanBans(w http.ResponseWriter, r *http.Request) {
+	query, paged, err := utils.ParsePageQuery(r)
+	if err != nil {
+		utils.SendErrorResponse(w, err.Error())
 		return
 	}
-	js, _ := json.Marshal(bans)
+	bans := dynamicProxyRouter.ScanProtector.Bans()
+	var result any = bans
+	if paged {
+		result = paginateBans(bans, query)
+	}
+	js, _ := json.Marshal(result)
 	utils.SendJSONResponse(w, string(js))
 }
 

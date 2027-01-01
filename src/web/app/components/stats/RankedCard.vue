@@ -11,6 +11,8 @@ import RankedDialog from './RankedDialog.vue'
 const props = withDefaults(defineProps<{
   title: string
   description?: string
+  /** Describes the entries in the dialog */
+  note?: string
   list: RankedList
   label?: (key: string) => string
   limit?: number
@@ -37,6 +39,6 @@ function viewAll() {
     <template v-if="custom || list.Distinct > limit" #action><Button variant="outline" size="sm" :aria-label="`View all: ${title}`" @click="viewAll">View all</Button></template>
     <RankingList v-if="rows.length" :rows="rows" />
     <p v-else class="text-muted-foreground text-sm">No data in this period</p>
-    <RankedDialog v-if="!custom" v-model:open="open" :title="title" :list="list" :label="label" />
+    <RankedDialog v-if="!custom" v-model:open="open" :title="title" :note="note" :list="list" :label="label" />
   </SectionCard>
 </template>

@@ -3,18 +3,20 @@ package dynamicproxy
 import (
 	"net/http"
 
+	"github.com/sofyan48/connector/mod/dynamicproxy/exploits"
 	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
 	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
 	"github.com/sofyan48/connector/mod/dynamicproxy/threatdetect"
 )
 
 // beginThreatInspection lets the threat detection follow the request, if it is enabled on the host.
+// clean is the result of handleExploitDetection for the same request.
 // The returned request replaces the given one, finish has to be called after it was handled
-func (router *Router) beginThreatInspection(r *http.Request, sep *ProxyEndpoint) (inspected *http.Request, finish func()) {
+func (router *Router) beginThreatInspection(r *http.Request, sep *ProxyEndpoint, clean exploits.CleanSets) (inspected *http.Request, finish func()) {
 	if router.threatDetector == nil || sep == nil || !sep.ThreatDetection.Enabled() {
 		return r, func() {}
 	}
-	inspected, inspection := router.threatDetector.Begin(r, router.GetClientIPForEndpoint(r, sep), sep.ThreatDetection)
+	inspected, inspection := router.threatDetector.Begin(r, router.GetClientIPForEndpoint(r, sep), sep.ThreatDetection, clean)
 	return inspected, inspection.Finish
 }
 

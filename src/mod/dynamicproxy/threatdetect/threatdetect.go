@@ -221,6 +221,7 @@ type Inspection struct {
 	request     *http.Request //Copy, forwarding a request changes its URL, Host and headers
 	clientIP    string
 	config      Config
+	clean       exploits.CleanSets
 	body        *capture //nil if the request body is not inspected
 	started     time.Time
 	requestOnce sync.Once
@@ -230,14 +231,14 @@ type Inspection struct {
 type contextKey struct{}
 
 // Begin starts the inspection of a request, unless the config excludes it. The returned request has to be used from there on,
-// and Finish has to be called when it is handled
-func (d *Detector) Begin(r *http.Request, clientIP string, config Config) (*http.Request, *Inspection) {
+// and Finish has to be called when it is handled. clean is what the WAF rules already found out about this request
+func (d *Detector) Begin(r *http.Request, clientIP string, config Config, clean exploits.CleanSets) (*http.Request, *Inspection) {
 	if d == nil || !config.Enabled() || config.excludesPath(r.URL.Path) {
 		return r, nil
 	}
 	snapshot := r.Clone(context.Background())
 	snapshot.Body = nil
-	inspection := &Inspection{detector: d, request: snapshot, clientIP: clientIP, config: config, started: time.Now()}
+	inspection := &Inspection{detector: d, request: snapshot, clientIP: clientIP, config: config, clean: clean, started: time.Now()}
 
 	if r.Header.Get("Upgrade") != "" {
 		//The connection can stay open for hours
@@ -269,7 +270,7 @@ func (i *Inspection) inspectRequest(response *secevents.Response) {
 		//Only needed if something is found, by the request or its response
 		i.describe = sync.OnceValue(func() *secevents.Request { return exploits.DescribeRequest(i.request, body) })
 		i.detector.submit(func() {
-			signatures, err := exploits.MatchRequestThreats(i.request, body)
+			signatures, err := exploits.MatchRequestThreats(i.request, body, i.clean)
 			i.report(false, response, signatures, err)
 			i.reportScript(response, body, len(signatures) == 0)
 		})

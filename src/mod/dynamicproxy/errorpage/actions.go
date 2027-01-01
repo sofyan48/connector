@@ -2,6 +2,8 @@ package errorpage
 
 import (
 	_ "embed"
+
+	"github.com/sofyan48/connector/mod/builtinpage"
 )
 
 /*
@@ -15,13 +17,18 @@ import (
 
 var (
 	//go:embed templates/forbidden.html
-	pageForbidden []byte
+	sourceForbidden []byte
 	//go:embed templates/hosterror.html
-	pageHostError []byte
+	sourceHostError []byte
 	//go:embed templates/rperror.html
-	pageProxyError []byte
+	sourceProxyError []byte
 	//go:embed templates/generic.html
-	pageGeneric []byte
+	sourceGeneric []byte
+
+	pageForbidden  = builtinpage.Build(sourceForbidden)
+	pageHostError  = builtinpage.Build(sourceHostError)
+	pageProxyError = builtinpage.Build(sourceProxyError)
+	pageGeneric    = builtinpage.Build(sourceGeneric)
 )
 
 type Action string

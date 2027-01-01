@@ -9,10 +9,13 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/sofyan48/connector/mod/builtinpage"
 )
 
 //go:embed invalid.html
-var invalidHTML []byte
+var invalidSource []byte
+var invalidHTML = builtinpage.Build(invalidSource)
 
 func (ar *AuthRouter) RequestIsAuthenticatedInHost(w http.ResponseWriter, r *http.Request) bool {
 	//Check if cookie exists

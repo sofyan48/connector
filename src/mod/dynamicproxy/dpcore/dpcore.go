@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sofyan48/connector/mod/dynamicproxy/bodyguard"
 	"github.com/sofyan48/connector/mod/dynamicproxy/domainsniff"
 	"github.com/sofyan48/connector/mod/dynamicproxy/permissionpolicy"
 )
@@ -457,7 +458,12 @@ func (p *ReverseProxy) ProxyHTTP(rw http.ResponseWriter, req *http.Request, rrr 
 	// Perform the request to the backend server
 	roundTripStart := time.Now()
 	res, err := transport.RoundTrip(outreq)
+	guard := bodyguard.From(req.Context())
+	guard.Answered()
 	if err != nil {
+		if guard.Stalled() {
+			return http.StatusRequestTimeout, bodyguard.ErrStalled
+		}
 		if p.Verbal {
 			p.logf("http: proxy error: %v", err)
 		}

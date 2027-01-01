@@ -137,7 +137,7 @@
 <p>The requests of the rules that need one request are rejected before they reach your server. A client that is banned again is banned twice as long each time, up to 7 days, as most scanners return within a day.</p>
 <ol>
 <li>If Connector is behind a CDN or another proxy, first set up <b>Security &gt; Trusted Proxy</b> and trust proxy headers in the access rules of your hosts. Otherwise the address of the CDN is banned instead of the scanner.</li>
-<li>Open <b>Security &gt; Scan Protection</b>, and turn on <b>Enable scan protection</b> and <b>Preview only</b>.</li>
+<li>Open the <b>Settings</b> tab of <b>Security &gt; Scan Protection</b>, and turn on <b>Enable scan protection</b> and <b>Preview only</b>.</li>
 <li>Save, and check after some days which clients would have been banned.</li>
 <li>Add addresses that must never be checked, then turn off the preview.</li>
 </ol>
@@ -159,7 +159,7 @@
 <li>Credentials are the <code>Authorization</code>, <code>X-Api-Key</code>, <code>X-Auth-Token</code> and <code>X-Vault-Token</code> headers. A client that repeats one expired token counts once. Many users behind one address each count once, so add the address of a large office to the addresses that are never checked.</li>
 <li>You can add up to 200 trap paths of your own. Only failed requests to them count, so a path that exists on a host is not a trap there.</li>
 <li>Private addresses are never banned. An IPv6 client is banned with its whole /64 network.</li>
-<li>Bans are listed on the same page and can be removed there. Automatic bans are cleared when you turn Scan Protection off or change its preview.</li>
+<li>Bans are listed in the <b>Banned clients</b> tab of the same page and can be removed there. Automatic bans are cleared when you turn Scan Protection off or change its preview.</li>
 <li>You can also ban an address yourself, for a time or permanently. These bans apply even if Scan Protection is off.</li>
 <li>All bans are kept when Connector restarts, until they expire. If it crashes, automatic bans of the last 5 seconds can be lost.</li>
 <li>Scans that use a new address for every request cannot be found this way.</li>

@@ -165,6 +165,7 @@ func (s *Store) Record(event Event) {
 	if s == nil {
 		return
 	}
+	event.IP = strings.Clone(event.IP)
 	event.Detail = clean(event.Detail)
 	event.Host = clean(event.Host)
 	event.Method = clean(event.Method)
@@ -378,5 +379,6 @@ func clean(text string) string {
 	if len(text) > maxTextLen {
 		text = text[:maxTextLen] + "..."
 	}
-	return strings.ToValidUTF8(text, "?")
+	//A copy, as a part of a string keeps all of it in memory, e.g. the path of a long URL
+	return strings.Clone(strings.ToValidUTF8(text, "?"))
 }

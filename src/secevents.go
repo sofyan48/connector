@@ -21,7 +21,6 @@ import (
 
 const (
 	securityEventsTable        = "securityevents"
-	securityEventsPageSize     = 20
 	securityEventsSaveInterval = 5 * time.Minute //Limits writes to the disk during an attack
 	clientNameTimeout          = 1500 * time.Millisecond
 )
@@ -53,20 +52,25 @@ func saveSecurityEvents() {
 	}
 }
 
-// HandleListSecurityEvents returns one page of the events, the last seen first.
-// Optional parameters: page, type, severity, action, search
+// HandleListSecurityEvents returns one page of the events, the last seen first, and a summary of
+// all events, which does not depend on the filters.
+// Optional parameters: page, pageSize, type, severity, action, search
 func HandleListSecurityEvents(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
-	page, err := strconv.Atoi(query.Get("page"))
+	paging, paged, err := utils.ParsePageQuery(r)
 	if err != nil {
-		page = 1
+		utils.SendErrorResponse(w, err.Error())
+		return
+	}
+	if !paged {
+		paging.Page, paging.PageSize = 1, utils.DefaultPageSize
 	}
 	result := dynamicProxyRouter.SecurityEvents.Query(secevents.Filter{
 		Type:     secevents.Type(query.Get("type")),
 		Severity: secevents.Severity(query.Get("severity")),
 		Action:   secevents.Action(query.Get("action")),
 		Search:   strings.TrimSpace(query.Get("search")),
-	}, page, securityEventsPageSize)
+	}, paging.Page, paging.PageSize)
 	banned := map[string]bool{}
 	banProblems := map[string]string{}
 	for _, event := range result.Events {
@@ -77,11 +81,21 @@ func HandleListSecurityEvents(w http.ResponseWriter, r *http.Request) {
 			banned[event.IP] = true
 		}
 	}
+	summary := dynamicProxyRouter.SecurityEvents.Summary()
+	bannedClients := 0
+	for _, ip := range summary.ClientIPs {
+		if isBanned, _ := dynamicProxyRouter.ScanProtector.BanState(ip); isBanned {
+			bannedClients++
+		}
+	}
 	js, _ := json.Marshal(struct {
 		secevents.Page
 		Banned      map[string]bool   //Clients of this page that are banned now
 		BanProblems map[string]string //Why clients of this page cannot be banned
-	}{result, banned, banProblems})
+
+		Summary       secevents.Summary
+		BannedClients int //Clients of the summary that are banned now
+	}{result, banned, banProblems, summary, bannedClients})
 	utils.SendJSONResponse(w, string(js))
 }
 

@@ -17,6 +17,7 @@ import (
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
 
+	"github.com/sofyan48/connector/mod/dynamicproxy/bodyguard"
 	"github.com/sofyan48/connector/mod/dynamicproxy/captcha"
 	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
 	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
@@ -414,6 +415,9 @@ func (router *Router) StartProxyService() error {
 // handleNonTLSRequest handles HTTP requests for endpoints that allow plain HTTP access
 // This is the common handler logic used by both port 80 listener and secondary listeners
 func (router *Router) handleNonTLSRequest(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint) {
+	r, finishBody := bodyguard.Watch(w, r)
+	defer finishBody()
+
 	if router.handleScanProtection(w, r, sep) {
 		return
 	}
@@ -445,12 +449,13 @@ func (router *Router) handleNonTLSRequest(w http.ResponseWriter, r *http.Request
 	}
 
 	// Exploit Detection and custom WAF rules, after the rate limit as they can be expensive
-	if router.handleExploitDetection(w, r, sep, strings.Split(r.Host, ":")[0]) {
+	blocked, clean := router.handleExploitDetection(w, r, sep, strings.Split(r.Host, ":")[0])
+	if blocked {
 		return
 	}
 
 	// Threat detection, only observes the request and its response
-	r, finishInspection := router.beginThreatInspection(r, sep)
+	r, finishInspection := router.beginThreatInspection(r, sep, clean)
 	defer finishInspection()
 
 	// CAPTCHA Gating

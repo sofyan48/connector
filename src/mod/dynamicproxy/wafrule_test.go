@@ -47,18 +47,18 @@ func TestWAFRulesOnBothRequestPaths(t *testing.T) {
 	}
 
 	w := httptest.NewRecorder()
-	if !router.handleExploitDetection(w, httptest.NewRequest("GET", "/admin", nil), ep, "test.local") || w.Code != http.StatusForbidden {
+	if blocked, _ := router.handleExploitDetection(w, httptest.NewRequest("GET", "/admin", nil), ep, "test.local"); !blocked || w.Code != http.StatusForbidden {
 		t.Errorf("main path: matching request not blocked, status %d", w.Code)
 	}
-	if router.handleExploitDetection(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil), ep, "test.local") {
+	if blocked, _ := router.handleExploitDetection(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil), ep, "test.local"); blocked {
 		t.Error("main path: clean request blocked")
 	}
-	if router.handleExploitDetection(httptest.NewRecorder(), httptest.NewRequest("GET", "/admin/login", nil), ep, "test.local") {
+	if blocked, _ := router.handleExploitDetection(httptest.NewRecorder(), httptest.NewRequest("GET", "/admin/login", nil), ep, "test.local"); blocked {
 		t.Error("main path: allow rule not applied")
 	}
 	// An allow rule must not turn off the built-in checks
 	w = httptest.NewRecorder()
-	if !router.handleExploitDetection(w, httptest.NewRequest("GET", "/admin/login?a=<script>", nil), ep, "test.local") || w.Code != http.StatusNotFound {
+	if blocked, _ := router.handleExploitDetection(w, httptest.NewRequest("GET", "/admin/login?a=<script>", nil), ep, "test.local"); !blocked || w.Code != http.StatusNotFound {
 		t.Errorf("main path: built-in checks skipped after an allow rule, status %d", w.Code)
 	}
 
@@ -112,7 +112,7 @@ func TestWAFBodyTimeout(t *testing.T) {
 	r := httptest.NewRequest("POST", "http://test.local/", iotest.ErrReader(os.ErrDeadlineExceeded))
 	r.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
-	if !router.handleExploitDetection(w, r, ep, "test.local") || w.Code != http.StatusRequestTimeout {
+	if blocked, _ := router.handleExploitDetection(w, r, ep, "test.local"); !blocked || w.Code != http.StatusRequestTimeout {
 		t.Errorf("got status %d, want 408", w.Code)
 	}
 }

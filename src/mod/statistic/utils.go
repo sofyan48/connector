@@ -3,30 +3,33 @@ package statistic
 import (
 	"fmt"
 	"net"
+	"strings"
 	"time"
 	"unicode/utf8"
 )
 
 /*
-	MaxStatKeyLength is the maximum length of a request supplied string (URL,
-	Referer or User-Agent) used as a key in the daily summary maps. Anything
-	longer is truncated so that a single client cannot inflate the size of the
-	summary, and so the serialized summary stays a predictable size on disk.
+MaxStatKeyLength is the maximum length of a request supplied string (e.g. URL,
+Host or User-Agent) used as a key in the daily summary maps. Anything
+longer is truncated so that a single client cannot inflate the size of the
+summary, and so the serialized summary stays a predictable size on disk.
 */
 const MaxStatKeyLength = 256
 
 // Truncate a request supplied string down to MaxStatKeyLength bytes, cutting
-// on a rune boundary so the result stays valid UTF-8 for the JSON encoder
+// on a rune boundary so the result stays valid UTF-8 for the JSON encoder. The
+// result is a copy, as a part of a string keeps all of it in memory. Even a short
+// key can be a part of a long URL
 func truncateStatKey(key string) string {
 	if len(key) <= MaxStatKeyLength {
-		return key
+		return strings.Clone(key)
 	}
 
 	truncated := key[:MaxStatKeyLength]
 	for len(truncated) > 0 && !utf8.ValidString(truncated) {
 		truncated = truncated[:len(truncated)-1]
 	}
-	return truncated
+	return strings.Clone(truncated)
 }
 
 func isWebPageExtension(ext string) bool {

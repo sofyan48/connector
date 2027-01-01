@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sofyan48/connector/mod/dynamicproxy/bodyguard"
 	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
 	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
 	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
@@ -119,6 +120,9 @@ func (h *ProxyHandler) upstreamHostSwap(w http.ResponseWriter, r *http.Request, 
 
 // Handle host request
 func (h *ProxyHandler) hostRequest(w http.ResponseWriter, r *http.Request, target *ProxyEndpoint) {
+	if h.endForwardingLoop(w, r, target) {
+		return
+	}
 	r.Header.Set("X-Forwarded-Host", r.Host)
 	r.Header.Set("X-Forwarded-Server", "connector-"+h.Parent.Option.HostUUID)
 	reqHostname := r.Host
@@ -194,7 +198,10 @@ func (h *ProxyHandler) hostRequest(w http.ResponseWriter, r *http.Request, targe
 	var dnsError *net.DNSError
 	upstreamHostname := selectedUpstream.OriginIpOrDomain
 	if err != nil {
-		if errors.As(err, &dnsError) {
+		if errors.Is(err, bodyguard.ErrStalled) {
+			serveStalledRequest(w)
+			h.Parent.logRequest(r, false, http.StatusRequestTimeout, "host-http", reqHostname, upstreamHostname, target)
+		} else if errors.As(err, &dnsError) {
 			serveProxyRequestError(w, 404, h.Parent, errorpage.ActionHostError)
 			h.Parent.logRequest(r, false, 404, "host-http", reqHostname, upstreamHostname, target)
 		} else if errors.Is(err, context.Canceled) {
@@ -259,6 +266,10 @@ func (h *ProxyHandler) vdirRequest(w http.ResponseWriter, r *http.Request, targe
 		statusCode := target.GetBlockStatusCode()
 		h.Parent.errorPages().ServeErrorPage(w, errorpage.ActionVdirBlock, statusCode)
 		h.Parent.logRequest(r, false, statusCode, "vdir-block", r.Host, "", target.parent)
+		return
+	}
+
+	if h.endForwardingLoop(w, r, target.parent) {
 		return
 	}
 
@@ -351,7 +362,10 @@ func (h *ProxyHandler) vdirRequest(w http.ResponseWriter, r *http.Request, targe
 
 	var dnsError *net.DNSError
 	if err != nil {
-		if errors.As(err, &dnsError) {
+		if errors.Is(err, bodyguard.ErrStalled) {
+			serveStalledRequest(w)
+			h.Parent.logRequest(r, false, http.StatusRequestTimeout, "vdir-http", reqHostname, target.Domain, target.parent)
+		} else if errors.As(err, &dnsError) {
 			serveProxyRequestError(w, 404, h.Parent, errorpage.ActionHostError)
 			//log.Println(err.Error())
 			h.Parent.logRequest(r, false, 404, "vdir-http", reqHostname, target.Domain, target.parent)
@@ -496,4 +510,11 @@ func (router *Router) errorPages() *errorpage.Manager {
 // Serve error page with status code, using the template assigned to the action in the error page manager
 func serveProxyRequestError(w http.ResponseWriter, statusCode int, router *Router, action errorpage.Action) {
 	router.errorPages().ServeErrorPage(w, action, statusCode)
+}
+
+// serveStalledRequest answers a client that stopped sending the request body
+func serveStalledRequest(w http.ResponseWriter) {
+	//The rest of the body cannot be read anymore
+	w.Header().Set("Connection", "close")
+	http.Error(w, http.StatusText(http.StatusRequestTimeout), http.StatusRequestTimeout)
 }

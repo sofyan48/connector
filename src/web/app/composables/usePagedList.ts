@@ -10,8 +10,9 @@ interface Page<T> { Items: T[], Total: number, Page: number, Pages: number }
 /**
  * A list that Connector searches and sends page by page.
  * A change of `params` goes back to the first page.
+ * `Extra` is what the API sends in addition to the page, see `data`.
  */
-export function usePagedList<T>(path: string, options: {
+export function usePagedList<T, Extra = unknown>(path: string, options: {
   method?: 'get' | 'post'
   params?: () => Params
   /** Keep the page under this key while the tab is open, to return to it from another view */
@@ -24,7 +25,7 @@ export function usePagedList<T>(path: string, options: {
   const params = computed(() => options.params?.() ?? {})
 
   const { data, error, reload } = useResource(async () => {
-    const result = await api[options.method ?? 'get']<Page<T>>(path, { ...params.value, search: query.value, page: page.value, pageSize: pageSize.value })
+    const result = await api[options.method ?? 'get']<Page<T> & Extra>(path, { ...params.value, search: query.value, page: page.value, pageSize: pageSize.value })
     // The page may no longer exist, for example after its last entry was deleted
     if (page.value > result.Pages) page.value = result.Pages
     return result
@@ -40,6 +41,7 @@ export function usePagedList<T>(path: string, options: {
     pageSize,
     error,
     reload,
+    data: computed(() => data.value),
     rows: computed(() => data.value?.Items),
     total: computed(() => data.value?.Total ?? 0),
     pages: computed(() => data.value?.Pages ?? 1),

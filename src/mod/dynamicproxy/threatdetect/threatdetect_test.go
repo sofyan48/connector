@@ -28,7 +28,7 @@ func inspect(t testing.TB, r *http.Request, res *http.Response, exclusions ...Co
 	detector := New(func(threat Threat) { threats = append(threats, threat) }, func(message string, err error) { t.Error(message, err) })
 	//Run the jobs here instead of in the workers
 	detector.start.Do(func() {})
-	r, inspection := detector.Begin(r, "198.51.100.1", config)
+	r, inspection := detector.Begin(r, "198.51.100.1", config, exploits.CleanSets{})
 	if r.Body != nil {
 		io.Copy(io.Discard, r.Body)
 	}
@@ -285,7 +285,7 @@ func BenchmarkInspectRequest(b *testing.B) {
 		body := []byte(`{"note":"` + strings.Repeat("kirim paket ", size/12) + `"}`)
 		b.Run(fmt.Sprintf("body=%d", size), func(b *testing.B) {
 			for b.Loop() {
-				exploits.MatchRequestThreats(r, body)
+				exploits.MatchRequestThreats(r, body, exploits.CleanSets{})
 			}
 		})
 	}
@@ -295,9 +295,11 @@ func BenchmarkInspectResponse(b *testing.B) {
 	for _, size := range []int{4 * 1024, 64 * 1024} {
 		text := []byte(strings.Repeat("<li class=\"row\">Paket 12345 dikirim ke Sleman</li>\n", size/52))
 		b.Run(fmt.Sprintf("body=%d", size), func(b *testing.B) {
-			for b.Loop() {
-				exploits.MatchResponseLeaks(200, text)
-				findSecrets(text)
+			for i := 0; b.Loop(); i++ {
+				//A response that was inspected before is not inspected again
+				page := fmt.Appendf(nil, "%s%d", text, i)
+				exploits.MatchResponseLeaks(200, page)
+				findSecrets(page)
 			}
 		})
 	}

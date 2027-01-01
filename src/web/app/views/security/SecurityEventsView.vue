@@ -6,18 +6,20 @@ const page = ref(1)
 </script>
 
 <script setup lang="ts">
-import type { SecurityEvent } from '@/lib/securityEvents'
+import type { EventSummary, SecurityEvent } from '@/lib/securityEvents'
 import { BanIcon } from '@lucide/vue'
-import { refDebounced } from '@vueuse/core'
-import { reactive, ref, watch } from 'vue'
+import { refDebounced, useStorage } from '@vueuse/core'
+import { computed, reactive, ref, watch } from 'vue'
 import type { BanRequest } from '@/components/security/BanDialog.vue'
 import DataTable from '@/components/common/DataTable.vue'
-import PageButtons from '@/components/common/PageButtons.vue'
+import InkPanel from '@/components/common/InkPanel.vue'
+import ListPager from '@/components/common/ListPager.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SearchInput from '@/components/common/SearchInput.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import BanDialog from '@/components/security/BanDialog.vue'
+import RankedCard from '@/components/stats/RankedCard.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
@@ -27,18 +29,37 @@ import { useRefresh } from '@/composables/useRefresh'
 import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
 import { api } from '@/lib/api'
-import { countryName } from '@/lib/format'
+import { countryName, formatCount } from '@/lib/format'
 import { actions, severities, severityVariant, types } from '@/lib/securityEvents'
 
 const searched = refDebounced(search, 300)
+// Shared with the other lists, see usePagedList
+const pageSize = useStorage('list_pageSize', 20)
 
-const { data, error, reload } = useResource(() => api.get<{ Events: SecurityEvent[] | null, Total: number, Page: number, Pages: number, Banned: Record<string, boolean>, BanProblems: Record<string, string> }>('/api/securityevents/list', { page: page.value, ...filters, search: searched.value }))
-watch([filters, searched], () => {
+const { data, error, reload } = useResource(async () => {
+  const result = await api.get<{ Events: SecurityEvent[] | null, Total: number, Page: number, Pages: number, Banned: Record<string, boolean>, BanProblems: Record<string, string>, Summary: EventSummary, BannedClients: number }>('/api/securityevents/list', { page: page.value, pageSize: pageSize.value, ...filters, search: searched.value })
+  // The page may no longer exist, for example after the events were removed
+  if (page.value > result.Pages) page.value = result.Pages
+  return result
+})
+watch([filters, searched, pageSize], () => {
   if (page.value === 1) reload()
   else page.value = 1
 })
 watch(page, reload)
 useRefresh(reload, 5000)
+
+const summary = computed(() => data.value?.Summary)
+const cards = computed(() => {
+  const all = summary.value
+  const count = (value?: number) => all ? formatCount(value ?? 0) : '-'
+  return [
+    { label: 'Last 24 hours', text: count(all?.Recent), note: all?.Events ? `of ${count(all.Events)} events since ${new Date(all.Since).toLocaleDateString()}` : 'No events yet' },
+    { label: 'High severity', text: count(all?.Severities.high), note: `${count(all?.Severities.medium)} medium, ${count(all?.Severities.low)} low` },
+    { label: 'Only reported', text: count(all?.Actions.preview), note: `Not stopped. ${count(all?.Actions.blocked)} blocked, ${count(all?.Actions.banned)} banned` },
+    { label: 'Clients', text: count(all?.Clients.Distinct), note: `${count(data.value?.BannedClients)} banned now` },
+  ]
+})
 
 const banning = ref<BanRequest>()
 async function clear() {
@@ -55,6 +76,20 @@ async function clear() {
     <Button variant="outline" @click="reload">Refresh</Button>
     <Button variant="destructive-soft" :disabled="!data?.Total" @click="clear">Clear</Button>
   </PageHeader>
+  <InkPanel aria-label="Summary of all events">
+    <dl class="grid grid-cols-2 gap-x-7 gap-y-6 @4xl:grid-cols-4">
+      <div v-for="card in cards" :key="card.label" class="flex min-w-0 flex-col gap-1 @4xl:not-first:border-l @4xl:not-first:pl-7">
+        <dt class="text-muted-foreground">{{ card.label }}</dt>
+        <dd class="text-[1.75rem] leading-tight font-semibold tracking-[-0.03em] tabular-nums @2xl:text-[2.5rem]">{{ card.text }}</dd>
+        <dd class="text-muted-foreground text-[0.8125rem]">{{ card.note }}</dd>
+      </div>
+    </dl>
+  </InkPanel>
+  <div v-if="summary?.Events" class="grid gap-5 *:min-w-0 md:grid-cols-2 xl:grid-cols-3">
+    <RankedCard title="Top detections" description="By number of requests" note="Requests of all kept events." :limit="5" :list="summary.Rules" />
+    <RankedCard title="Top clients" description="By number of requests" note="Requests of all kept events." :limit="5" :list="summary.Clients" />
+    <RankedCard title="Top hosts" description="By number of requests" note="Requests of all kept events." :limit="5" :list="summary.Hosts" :label="host => host || '(no host)'" />
+  </div>
   <SectionCard :title="data ? `${data.Total.toLocaleString()} events` : 'Events'" description="Up to 2,000 events are kept. The details show the latest requests of an event, with cookies, passwords and tokens hidden.">
     <div class="flex flex-wrap gap-2.5">
       <SearchInput v-model="search" placeholder="IP, host, path or rule" />
@@ -97,6 +132,6 @@ async function clear() {
         <TableCell class="align-top"><Button variant="info" size="sm" as-child><RouterLink :to="`/security-events/${row.ID}`">Details</RouterLink></Button></TableCell>
       </template>
     </DataTable>
-    <PageButtons v-model="page" :pages="data?.Pages ?? 1" />
+    <ListPager v-model:page="page" v-model:size="pageSize" :total="data?.Total ?? 0" :pages="data?.Pages ?? 1" />
   </SectionCard>
 </template>

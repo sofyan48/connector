@@ -1,3 +1,19 @@
+import type { RankedList } from './stats'
+
+/** Totals of all kept events. Severities and actions count events, the lists count requests */
+export interface EventSummary {
+  Events: number
+  Requests: number
+  /** Events of the last 24 hours */
+  Recent: number
+  Since: string
+  Severities: Record<string, number>
+  Actions: Record<string, number>
+  Rules: RankedList
+  Clients: RankedList
+  Hosts: RankedList
+}
+
 /** A detection, or several equal ones of a client. See src/mod/dynamicproxy/secevents */
 export interface SecurityEvent {
   ID: number

@@ -1,122 +1,128 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- Connector default page of the static web server -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hello Connector</title>
+    <meta name="robots" content="noindex">
+    <title>Connector static web server</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke-linecap='round'%3E%3Crect width='100' height='100' rx='22' fill='%230b1926'/%3E%3Cg transform='translate(14 14) scale(.72)'%3E%3Cpath stroke='%23e8f0f7' stroke-width='15' d='M70.7 74.7A35 35 0 1 1 70.7 25.3'/%3E%3Cpath stroke='%238cc6fb' stroke-width='11' d='M46 50h40'/%3E%3Ccircle fill='%238cc6fb' cx='85' cy='50' r='11'/%3E%3C/g%3E%3C/svg%3E">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        /* The colours of the admin panel */
+        :root{
+            color-scheme: light dark;
+            --ink: #0b1926;
+            --ink-raised: #15293b;
+            --ink-line: #24394d;
+            --ink-text: #e8f0f7;
+            --ink-muted: #a0b3c5;
+            --accent: #8cc6fb;
+            --page: #edf2f6;
+            --text: #0f1f2e;
+            --muted: #506378;
+            --card: #ffffff;
+            --line: #d9e2ea;
+            --code: #dfe8f0;
+            --primary: #1a5fb4;
         }
-        
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: #f7fafc;
+
+        @media (prefers-color-scheme: dark){
+            :root{
+                --ink: #060c12;
+                --page: #0f1922;
+                --text: #e8f0f7;
+                --muted: #a0b3c5;
+                --card: #172430;
+                --line: #283a4a;
+                --code: #22313e;
+                --primary: #8cc6fb;
+            }
+        }
+
+        *{ box-sizing: border-box; margin: 0; padding: 0; }
+
+        body{
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 24px 16px;
+            background: var(--page);
+            color: var(--text);
+            font: 15px/1.6 Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         }
-        
-        .container {
-            background: white;
-            border-radius: 12px;
-            max-width: 800px;
-            width: 100%;
-            padding: 40px;
-        }
-        
-        h1 {
-            color: #2d3748;
-            font-size: 28px;
-            margin-bottom: 12px;
-            text-align: center;
-        }
-        
-        .subtitle {
-            color: #718096;
-            font-size: 16px;
-            text-align: center;
-            margin-bottom: 32px;
-        }
-        
-        .info-message {
-            padding: 16px;
-            margin-bottom: 24px;
-            border-radius: 4px;
-        }
-        
-        .info-message p {
-            color: #22543d;
-            font-size: 15px;
-            line-height: 1.6;
-            margin-bottom: 12px;
-        }
-        
-        .info-message p:last-child {
-            margin-bottom: 0;
-        }
-        
-        .info-message code {
-            background: #edf2f7;
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-family: 'Courier New', monospace;
-            font-size: 14px;
-            color: #1f1bd8;
-        }
-        
-        .info-message strong {
-            font-weight: 600;
-        }
-        
-        .info-message a {
-            color: #3182ce;
-            text-decoration: none;
-            font-weight: 500;
-        }
-        
-        .info-message a:hover {
-            text-decoration: underline;
-        }
-        
-        .footer {
-            text-align: center;
-            color: #718096;
-            font-size: 14px;
-            margin-top: 24px;
-            padding-top: 24px;
-            border-top: 1px solid #e2e8f0;
-        }
-        
-        @media (max-width: 640px) {
-            .container {
-                padding: 24px;
-            }
-            
-            h1 {
-                font-size: 24px;
-            }
+
+        main{ width: 100%; max-width: 760px; display: grid; gap: 20px; }
+        svg{ flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+        a{ color: var(--primary); text-underline-offset: 4px; }
+        code{ padding: 2px 6px; border-radius: 6px; background: var(--code); font: 13px/1.5 "Geist Mono", ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+
+        .hero{ padding: 32px; border-radius: 24px; background: var(--ink); color: var(--ink-text); }
+        .brand{ display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+        .brand svg{ width: 32px; height: 32px; }
+        h1{ margin-top: 28px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; font-weight: 600; letter-spacing: -.03em; text-wrap: balance; }
+        .lead{ margin-top: 10px; color: var(--ink-muted); text-wrap: pretty; }
+
+        .flow{ display: flex; align-items: center; margin-top: 28px; list-style: none; }
+        .flow li{ display: flex; align-items: center; }
+        .flow li + li{ flex: 1; }
+        .flow li + li::before{ content: ""; flex: 1; min-width: 20px; margin: 0 10px; border-top: 2px solid var(--accent); }
+        .flow span{ display: flex; align-items: center; gap: 10px; padding: 11px 16px 11px 13px; border: 1px solid var(--ink-line); border-radius: 12px; background: var(--ink-raised); font-weight: 600; }
+        .flow svg{ width: 20px; height: 20px; stroke-width: 1.8; }
+        .flow .here{ border-color: var(--accent); background: var(--accent); color: #0b1926; }
+
+        .card{ padding: 26px 32px 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+        h2{ font-size: 17px; line-height: 1.4; font-weight: 600; letter-spacing: -.01em; }
+        .steps{ display: grid; gap: 18px; margin-top: 18px; list-style: none; counter-reset: step; }
+        .steps li{ display: grid; grid-template-columns: 32px 1fr; gap: 0 14px; counter-increment: step; }
+        .steps li::before{ content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--primary); border-radius: 50%; color: var(--primary); font-size: 14px; font-weight: 600; }
+        .steps h3{ font-size: 15px; line-height: 32px; font-weight: 600; }
+        .steps p, footer{ color: var(--muted); }
+        footer{ padding: 0 4px; font-size: 13px; text-align: center; }
+
+        @media (max-width: 600px){
+            .hero, .card{ padding: 24px 20px; }
+            .flow{ flex-direction: column; align-items: flex-start; }
+            .flow li + li{ flex-direction: column; align-items: flex-start; }
+            .flow li + li::before{ flex: none; min-width: 0; height: 20px; margin: 0 0 0 22px; border-top: 0; border-left: 2px solid var(--accent); }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>Welcome to Connector Static Web Server!</h1>
-        <p class="subtitle">Your static web server is up and running</p>
-        
-        <div class="info-message">
-            <p>If you see this page, that means your static web server is running. By default, all the html files are stored under <code>./web/html/</code> relative to the Connector runtime directory.</p>
-            <p>To manage your website files and customize error pages, use the <strong>WebDAV File Server</strong> feature in Connector. You can see more details in the <code>Static Web Server > WebDAV Server</code> section of the Connector admin panel.</p>
-            <p>For online documentation, please refer to the <a href="https://github.com/sofyan48/connector">project repository</a>, or the <a href="https://github.com/tobychui/zoraxy/wiki">wiki of Zoraxy</a>, which this project is based on.</p>
-        </div>
-        
-        <div class="footer">
-            Thank you for using Connector!
-        </div>
-    </div>
+    <main>
+        <section class="hero">
+            <div class="brand">
+                <svg viewBox="0 0 100 100" aria-hidden="true"><path stroke-width="15" d="M70.7 74.7A35 35 0 1 1 70.7 25.3"/><path stroke="#8cc6fb" stroke-width="11" d="M46 50h40"/><circle fill="#8cc6fb" stroke="none" cx="85" cy="50" r="11"/></svg>
+                Connector
+            </div>
+            <h1>Your web server is running</h1>
+            <p class="lead">This is the default page of the static web server in Connector. There is no website here yet.</p>
+            <ol class="flow" aria-label="How a request gets here">
+                <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg>Visitor</span></li>
+                <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Connector</span></li>
+                <li><span class="here"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01M6 17.5h.01"/></svg>This page</span></li>
+            </ol>
+        </section>
+
+        <section class="card">
+            <h2>Publish your own website</h2>
+            <ol class="steps">
+                <li>
+                    <h3>Replace this page</h3>
+                    <p>Put your files in the folder <code>www/html/</code>, next to the other data of Connector. This page is the file <code>index.html</code> in it.</p>
+                </li>
+                <li>
+                    <h3>Or upload the files with WebDAV</h3>
+                    <p>Turn it on in the admin panel, under <b>Tools &gt; Static Web Server</b>.</p>
+                </li>
+                <li>
+                    <h3>Change the error pages</h3>
+                    <p>Visitors see them if a host is missing or does not answer. They are under <b>Settings &gt; Error Pages</b>.</p>
+                </li>
+            </ol>
+        </section>
+
+        <footer>Served by <a href="https://github.com/sofyan48/connector">Connector</a></footer>
+    </main>
 </body>
 </html>

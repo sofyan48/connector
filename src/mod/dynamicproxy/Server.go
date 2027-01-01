@@ -5,7 +5,9 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/sofyan48/connector/mod/dynamicproxy/bodyguard"
 	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
+	"github.com/sofyan48/connector/mod/dynamicproxy/exploits"
 )
 
 /*
@@ -31,6 +33,9 @@ import (
 */
 
 func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	r, finishBody := bodyguard.Watch(w, r)
+	defer finishBody()
+
 	/*
 		Special Routing Rules, bypass most of the limitations
 	*/
@@ -113,12 +118,13 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Exploit Detection and custom WAF rules, after the rate limit as they can be expensive
-		if h.Parent.handleExploitDetection(w, r, sep, domainOnly) {
+		blocked, clean := h.Parent.handleExploitDetection(w, r, sep, domainOnly)
+		if blocked {
 			return
 		}
 
 		// Threat detection, only observes the request and its response
-		r, finishInspection := h.Parent.beginThreatInspection(r, sep)
+		r, finishInspection := h.Parent.beginThreatInspection(r, sep, clean)
 		defer finishInspection()
 
 		// CAPTCHA Gating
@@ -190,7 +196,7 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r, finishInspection := h.Parent.beginThreatInspection(r, h.Parent.Root)
+	r, finishInspection := h.Parent.beginThreatInspection(r, h.Parent.Root, exploits.CleanSets{})
 	defer finishInspection()
 
 	//Clean up the request URI

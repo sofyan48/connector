@@ -1,0 +1,124 @@
+/* The colours of the admin panel */
+:root{
+    color-scheme: light dark;
+    --ink: #0b1926;
+    --ink-raised: #15293b;
+    --ink-line: #24394d;
+    --ink-text: #e8f0f7;
+    --ink-muted: #a0b3c5;
+    --accent: #8cc6fb;
+    --ink-bad: #ff9a90;
+    --page: #edf2f6;
+    --text: #0f1f2e;
+    --muted: #506378;
+    --card: #ffffff;
+    --line: #d9e2ea;
+    --code: #dfe8f0;
+    --primary: #1a5fb4;
+    --on-primary: #ffffff;
+    --bad: #b3372f;
+    --bad-soft: #fbe6e4;
+    --good: #1f7a50;
+    --good-soft: #dff3e9;
+}
+
+@media (prefers-color-scheme: dark){
+    :root{
+        --ink: #060c12;
+        --page: #0f1922;
+        --text: #e8f0f7;
+        --muted: #a0b3c5;
+        --card: #172430;
+        --line: #283a4a;
+        --code: #22313e;
+        --primary: #8cc6fb;
+        --on-primary: #0b1926;
+        --bad: #ff9a90;
+        --bad-soft: #43211f;
+        --good: #7fd6ab;
+        --good-soft: #173a2b;
+    }
+}
+
+*{ box-sizing: border-box; margin: 0; padding: 0; }
+
+body{
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    background: var(--page);
+    color: var(--text);
+    font: 15px/1.6 Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+main{ width: 100%; max-width: 760px; display: grid; gap: 20px; }
+main.narrow{ max-width: 560px; }
+main > *{ min-width: 0; }
+svg{ flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+a{ color: var(--primary); text-underline-offset: 4px; }
+code{ padding: 2px 6px; border-radius: 6px; background: var(--code); font: 13px/1.5 "Geist Mono", ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+footer{ padding: 0 4px; color: var(--muted); font-size: 13px; text-align: center; }
+
+/* The dark panel at the top */
+.hero{ padding: 32px; border-radius: 24px; background: var(--ink); color: var(--ink-text); }
+.brand{ display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+.brand svg{ width: 32px; height: 32px; }
+.brand .wire{ stroke: var(--accent); }
+.brand .dot{ fill: var(--accent); stroke: none; }
+.status{ margin-top: 28px; color: var(--accent); font-weight: 600; }
+h1{ margin-top: 28px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; font-weight: 600; letter-spacing: -.03em; overflow-wrap: anywhere; text-wrap: balance; }
+.status + h1{ margin-top: 4px; }
+.lead{ margin-top: 10px; color: var(--ink-muted); overflow-wrap: anywhere; text-wrap: pretty; }
+
+/* The way of a request */
+.flow{ display: flex; align-items: center; margin-top: 28px; list-style: none; }
+.flow li{ display: flex; align-items: center; }
+.flow li + li{ flex: 1; }
+.flow li + li::before{ content: ""; flex: 1; min-width: 20px; margin: 0 10px; border-top: 2px solid var(--accent); }
+.flow li.bad::before{ border-top: 2px dashed var(--ink-bad); }
+.flow li > span{ display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 13px; border: 1px solid var(--ink-line); border-radius: 12px; background: var(--ink-raised); line-height: 1.35; }
+.flow li.bad > span{ border-color: var(--ink-bad); }
+.flow svg{ width: 20px; height: 20px; stroke-width: 1.8; }
+.flow b{ display: block; font-weight: 600; }
+.flow small{ color: var(--ink-muted); font-size: 13px; }
+.flow .bad svg, .flow .bad small{ color: var(--ink-bad); }
+
+.card{ padding: 26px 32px 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+.card > * + *{ margin-top: 18px; }
+.card p, .card li{ color: var(--muted); text-wrap: pretty; }
+.card b, .card strong{ color: var(--text); font-weight: 600; }
+.card ul, .card ol{ padding-left: 20px; }
+.card li + li{ margin-top: 6px; }
+h2{ font-size: 17px; line-height: 1.4; font-weight: 600; letter-spacing: -.01em; }
+h2 + p, h2 + ul, h2 + ol{ margin-top: 6px; }
+.columns{ display: grid; grid-template-columns: 1fr 1fr; gap: 24px 32px; }
+.details{ display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; }
+.details dt{ color: var(--muted); }
+.details dd{ overflow-wrap: anywhere; }
+
+.actions{ display: flex; flex-wrap: wrap; gap: 10px; }
+.btn{ flex: 1 1 180px; min-height: 44px; padding: 10px 18px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); font: 600 15px/1.4 inherit; font-family: inherit; cursor: pointer; }
+.btn:hover{ background: var(--code); }
+.btn:focus-visible{ outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn.primary{ border-color: transparent; background: var(--primary); color: var(--on-primary); }
+.btn.primary:hover{ opacity: .9; }
+.btn:disabled{ opacity: .6; cursor: not-allowed; }
+
+[role=status]:empty{ display: none; }
+.message{ padding: 12px 16px; border-radius: 12px; }
+.message.bad, .card .message.bad p{ background: var(--bad-soft); color: var(--bad); }
+.message.good{ background: var(--good-soft); color: var(--good); }
+.spinner{ display: inline-block; width: 1em; height: 1em; margin-left: 8px; border: 2px solid; border-top-color: transparent; border-radius: 50%; vertical-align: -.125em; animation: spin .8s linear infinite; }
+@keyframes spin{ to{ transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce){ .spinner{ animation-duration: 3s; } }
+
+@media (max-width: 600px){
+    .hero, .card{ padding: 24px 20px; }
+    .columns{ grid-template-columns: 1fr; }
+    .flow{ flex-direction: column; align-items: flex-start; }
+    .flow li + li{ flex-direction: column; align-items: flex-start; }
+    .flow li + li::before{ flex: none; min-width: 0; height: 20px; margin: 0 0 0 22px; border-top: 0; border-left: 2px solid var(--accent); }
+    .flow li.bad::before{ border-left: 2px dashed var(--ink-bad); }
+}
