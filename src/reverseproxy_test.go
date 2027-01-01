@@ -17,6 +17,7 @@ import (
 	"github.com/sofyan48/connector/mod/dynamicproxy"
 	"github.com/sofyan48/connector/mod/dynamicproxy/captcha"
 	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
+	"github.com/sofyan48/connector/mod/dynamicproxy/threatdetect"
 	"github.com/sofyan48/connector/mod/info/logger"
 )
 
@@ -68,6 +69,60 @@ func TestAddHostKeepsExisting(t *testing.T) {
 		})
 		if hosts != 1 {
 			t.Errorf("%s: %d hosts", names, hosts)
+		}
+	}
+}
+
+// The form of a new host can turn it on, so the host is never open without it
+func TestAddHostWithThreatDetection(t *testing.T) {
+	oldRouter, oldBalancer, oldAccess, oldFolder := dynamicProxyRouter, loadBalancer, accessController, CONF_HTTP_PROXY
+	defer func() {
+		dynamicProxyRouter, loadBalancer, accessController, CONF_HTTP_PROXY = oldRouter, oldBalancer, oldAccess, oldFolder
+	}()
+	CONF_HTTP_PROXY = t.TempDir()
+	accessController = &access.Controller{DefaultAccessRule: &access.AccessRule{ID: "default"}, ProxyAccessRule: &sync.Map{}}
+	log, err := logger.NewFmtLogger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	loadBalancer = loadbalance.NewLoadBalancer(&loadbalance.Options{SystemUUID: "test", Logger: log})
+	defer loadBalancer.Close()
+	if dynamicProxyRouter, err = dynamicproxy.NewDynamicProxy(dynamicproxy.RouterOption{LoadBalancer: loadBalancer}); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, c := range map[string]struct {
+		sent, mode, sentBan string
+		ban                 bool
+	}{
+		"on.example.com":      {"true", threatdetect.ModePreview, "false", false},
+		"ban.example.com":     {"true", threatdetect.ModePreview, "true", true},
+		"off.example.com":     {"false", threatdetect.ModeOff, "true", false},
+		"missing.example.com": {"", threatdetect.ModeOff, "", false},
+	} {
+		form := url.Values{"type": {"host"}, "rootname": {name}, "ep": {"10.0.0.1:80"}, "detectThreats": {c.sent}, "banAttackers": {c.sentBan}}
+		request := httptest.NewRequest(http.MethodPost, "/api/proxy/add", strings.NewReader(form.Encode()))
+		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		response := httptest.NewRecorder()
+		ReverseProxyHandleAddEndpoint(response, request)
+		running, err := dynamicProxyRouter.LoadProxy(name)
+		if err != nil {
+			t.Fatalf("%s: %v, %s", name, err, response.Body)
+		}
+		//The file is what is loaded after a restart
+		content, err := os.ReadFile(filepath.Join(CONF_HTTP_PROXY, name+".config"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved := &dynamicproxy.ProxyEndpoint{}
+		if err := json.Unmarshal(content, saved); err != nil {
+			t.Fatal(err)
+		}
+		if running.ThreatDetection.Mode != c.mode || saved.ThreatDetection.Mode != c.mode {
+			t.Errorf("%s: running %q, saved %q, want %q", name, running.ThreatDetection.Mode, saved.ThreatDetection.Mode, c.mode)
+		}
+		if running.ThreatDetection.BanAttackers != c.ban || saved.ThreatDetection.BanAttackers != c.ban {
+			t.Errorf("%s: ban running %v, saved %v, want %v", name, running.ThreatDetection.BanAttackers, saved.ThreatDetection.BanAttackers, c.ban)
 		}
 	}
 }

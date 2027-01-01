@@ -20,6 +20,7 @@ import (
 type fakeSSO struct {
 	users map[string]string
 	url   string
+	hosts map[string]string //Only host that a user may open
 }
 
 func (f *fakeSSO) AuthorizeURL() (string, error) {
@@ -32,6 +33,11 @@ func (f *fakeSSO) AuthorizeURL() (string, error) {
 func (f *fakeSSO) UsernameOf(id string) (string, bool) {
 	name, ok := f.users[id]
 	return name, ok
+}
+
+func (f *fakeSSO) MayOpenHost(id string, host string) bool {
+	only, limited := f.hosts[id]
+	return !limited || only == host
 }
 
 const (
@@ -49,13 +55,13 @@ type oauthTest struct {
 
 func newOAuthTest(t *testing.T) *oauthTest {
 	s, reopen := newTestServer(t)
-	test := &oauthTest{T: t, sso: &fakeSSO{map[string]string{"alice-id": "alice", "bob-id": "bob"}, "https://sso.example.com/oauth/authorize"}, now: time.Now()}
+	test := &oauthTest{T: t, sso: &fakeSSO{users: map[string]string{"alice-id": "alice", "bob-id": "bob"}, url: "https://sso.example.com/oauth/authorize"}, now: time.Now()}
 	test.use(s)
 	test.reopen = func() *Server {
 		test.use(reopen())
 		return test.server
 	}
-	if err := s.SetSettings(Settings{Port: DefaultPort, OAuth: OAuthSettings{Enabled: true, PublicURL: testOrigin + "/mcp", UserIDs: []string{"alice-id"}}}); err != nil {
+	if err := s.SetSettings(Settings{Port: DefaultPort, OAuth: OAuthSettings{Enabled: true, PublicURL: testOrigin + "/mcp"}}); err != nil {
 		t.Fatal(err)
 	}
 	return test
@@ -316,10 +322,9 @@ func TestOAuthRevocation(tt *testing.T) {
 	t.expect("restored user", tokens.Access, 200)
 
 	settings := t.server.Settings()
-	removed := settings
-	removed.OAuth.UserIDs = nil
-	t.server.SetSettings(removed)
-	t.expect("user no longer allowed", tokens.Access, 401)
+	t.sso.hosts = map[string]string{"alice-id": "app.example.com"}
+	t.expect("user limited to another host", tokens.Access, 401)
+	t.sso.hosts = nil
 	disabled := settings
 	disabled.OAuth.Enabled = false
 	t.server.SetSettings(disabled)
@@ -377,9 +382,11 @@ func TestOAuthCodes(tt *testing.T) {
 
 func TestOAuthConsent(tt *testing.T) {
 	t := newOAuthTest(tt)
+	t.sso.hosts = map[string]string{"bob-id": "app.example.com"}
 	if w := t.authorize(http.MethodGet, t.query(), "bob-id"); w.Code != 403 || strings.Contains(w.Body.String(), "consent\"") {
 		t.Errorf("user who is not allowed: got %d", w.Code)
 	}
+	t.sso.hosts = nil
 	for _, test := range []struct {
 		key, value string
 		redirect   string //Error sent to the client, or empty if it must not be redirected
@@ -411,9 +418,6 @@ func TestOAuthConsent(tt *testing.T) {
 	if w := allow("forged", "alice-id"); w.Code != 400 {
 		t.Errorf("forged consent: got %d", w.Code)
 	}
-	settings := t.server.Settings()
-	settings.OAuth.UserIDs = []string{"alice-id", "bob-id"}
-	t.server.SetSettings(settings)
 	token := t.consentToken()
 	if w := allow(token, "bob-id"); w.Code != 400 {
 		t.Errorf("consent of another user: got %d", w.Code)
@@ -508,6 +512,17 @@ func TestOAuthLifetime(tt *testing.T) {
 		w := t.authorize(http.MethodPost, url.Values{"consent": {t.consentToken()}, "decision": {"allow"}, "lifetime": {lifetime}}, "alice-id")
 		if w.Code != 400 || w.Header().Get("Location") != "" {
 			t.Errorf("lifetime %q: got %d", lifetime, w.Code)
+		}
+	}
+}
+
+func TestOAuthAllowedHosts(t *testing.T) {
+	test := newOAuthTest(t)
+	test.sso.hosts = map[string]string{"alice-id": "app.example.com"}
+	settings := OAuthSettings{Enabled: true, PublicURL: testOrigin}
+	for id, want := range map[string]bool{"alice-id": false, "bob-id": true, "deleted-id": false} {
+		if _, got := test.server.oauth.userAllowed(settings, id); got != want {
+			t.Errorf("%s: got %v", id, got)
 		}
 	}
 }

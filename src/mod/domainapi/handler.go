@@ -8,7 +8,7 @@ package domainapi
 
 	GET    /api/v1/domains
 	GET    /api/v1/domains/{domain}
-	PUT    /api/v1/domains/{domain}   optional body: {"upstream": "http://10.0.0.5:3000"}
+	PUT    /api/v1/domains/{domain}   body: {"upstream": "http://10.0.0.5:3000"}, optional for existing domains
 	DELETE /api/v1/domains/{domain}
 
 	GET    /api/v1/redirects
@@ -115,9 +115,9 @@ func (m *Manager) handlePut(w http.ResponseWriter, r *http.Request) {
 	}{}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxRequestBody))
 	decoder.DisallowUnknownFields()
-	//The body is optional
+	//The body is optional for existing domains
 	if err := decoder.Decode(&request); err != nil && !errors.Is(err, io.EOF) {
-		sendError(w, http.StatusBadRequest, "invalid_request", `the body must be empty or {"upstream": "..."}`)
+		sendError(w, http.StatusBadRequest, "invalid_request", `the body must be {"upstream": "..."}`)
 		return
 	}
 	domain, created, err := m.Set(r.PathValue("domain"), request.Upstream)

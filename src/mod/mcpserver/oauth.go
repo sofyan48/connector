@@ -65,7 +65,7 @@ const (
 	//A client that lost the answer, or refreshed twice at once, may use a refresh token again
 	refreshReuseGrace = time.Minute
 
-	maxGrants          = 100
+	maxGrants          = 1000
 	maxPending         = 1000 //Consent pages and codes in memory
 	maxTokensPerGrant  = 100  //Refresh and access tokens each
 	maxStateParamBytes = 4096
@@ -90,14 +90,14 @@ var lifetimeOptions = []lifetimeOption{
 // OAuthSettings of the endpoint
 type OAuthSettings struct {
 	Enabled   bool
-	PublicURL string   //Origin of the MCP endpoint, e.g. https://mcp.example.com
-	UserIDs   []string //ZorxAuth users that may connect a client
+	PublicURL string //Origin of the MCP endpoint, e.g. https://mcp.example.com
 }
 
 // SSO is what is needed of ZorxAuth
 type SSO interface {
 	AuthorizeURL() (string, error)
 	UsernameOf(userID string) (string, bool)
+	MayOpenHost(userID string, host string) bool
 }
 
 type issuedToken struct {
@@ -345,10 +345,10 @@ func (o *oauthServer) serveAuthorize(w http.ResponseWriter, r *http.Request, use
 		serveErrorPage(w, http.StatusNotFound, "Signing in to the MCP endpoint is turned off.")
 		return
 	}
-	if !slices.Contains(settings.UserIDs, userID) {
+	if _, allowed := o.userAllowed(settings, userID); !allowed {
 		o.log(fmt.Sprintf("User %q is not allowed to connect a client", username), nil)
 		serveErrorPage(w, http.StatusForbidden, "The user "+username+" is not allowed to connect an AI client. "+
-			"An administrator can change this on the MCP page of Connector.")
+			"An administrator can add the MCP domain to the allowed hosts of this user in Connector.")
 		return
 	}
 	switch r.Method {
@@ -557,7 +557,11 @@ var errInvalidGrant = errors.New("invalid grant")
 
 // userAllowed checks the user on every use, so removing a user has an effect at once
 func (o *oauthServer) userAllowed(settings OAuthSettings, userID string) (string, bool) {
-	if !settings.Enabled || !slices.Contains(settings.UserIDs, userID) {
+	if !settings.Enabled {
+		return "", false
+	}
+	publicURL, err := url.Parse(settings.PublicURL)
+	if err != nil || !o.sso.MayOpenHost(userID, publicURL.Hostname()) {
 		return "", false
 	}
 	return o.sso.UsernameOf(userID)

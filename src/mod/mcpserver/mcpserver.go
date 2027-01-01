@@ -85,7 +85,7 @@ type Server struct {
 
 // DefaultSettings returns the settings of a new installation, the endpoint is off
 func DefaultSettings() Settings {
-	return Settings{Port: DefaultPort, MaskClientIPs: true, OAuth: OAuthSettings{UserIDs: []string{}}}
+	return Settings{Port: DefaultPort, MaskClientIPs: true}
 }
 
 // New loads the settings and tokens. Call Start to listen if it is enabled
@@ -382,9 +382,6 @@ func (s *Server) Status() (running bool, lastError string) {
 func (s *Server) SetSettings(settings Settings) error {
 	if settings.Port < 1 || settings.Port > 65535 {
 		return errors.New("port must be between 1 and 65535")
-	}
-	if settings.OAuth.UserIDs == nil {
-		settings.OAuth.UserIDs = []string{}
 	}
 	if settings.OAuth.Enabled || settings.OAuth.PublicURL != "" {
 		publicURL, err := normalizePublicURL(settings.OAuth.PublicURL)

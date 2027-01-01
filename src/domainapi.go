@@ -114,7 +114,7 @@ func (b domainBackend) SetHost(domain string, upstream string) error {
 		endpoint = &created
 		endpoint.RootOrMatchingDomain = domain
 		endpoint.Tags = []string{domainAPITag}
-		//All domains share a few upstreams, checking them once per domain is useless
+		//Many domains share the same upstream, checking it once per domain is useless
 		endpoint.DisableUptimeMonitor = true
 	}
 	origin.OriginIpOrDomain = address
@@ -292,7 +292,7 @@ func (domainBackend) Problem() error {
 	return nil
 }
 
-// HandleGetDomainAPI returns the settings, tokens and domains
+// HandleGetDomainAPI returns the settings and tokens
 func HandleGetDomainAPI(w http.ResponseWriter, r *http.Request) {
 	problem := ""
 	if err := (domainBackend{}).Problem(); err != nil {
@@ -302,13 +302,11 @@ func HandleGetDomainAPI(w http.ResponseWriter, r *http.Request) {
 		Settings domainapi.Settings
 		Problem  string //Why certificates cannot be obtained
 		Tokens   []apitoken.Info
-		Domains  []domainapi.Domain
-	}{domainAPI.Settings(), problem, domainAPI.Tokens(), domainAPI.List()})
+	}{domainAPI.Settings(), problem, domainAPI.Tokens()})
 	utils.SendJSONResponse(w, string(js))
 }
 
-// HandleSetDomainAPI changes the settings. Parameters: enabled, redirects, upstreams
-// and targets with one entry per line
+// HandleSetDomainAPI changes the settings. Parameters: enabled, redirects
 func HandleSetDomainAPI(w http.ResponseWriter, r *http.Request) {
 	enabled, err := utils.PostBool(r, "enabled")
 	if err != nil {
@@ -322,8 +320,6 @@ func HandleSetDomainAPI(w http.ResponseWriter, r *http.Request) {
 	err = domainAPI.SetSettings(domainapi.Settings{
 		Enabled:   enabled,
 		Redirects: redirects,
-		Upstreams: strings.Fields(r.PostFormValue("upstreams")),
-		Targets:   strings.Fields(r.PostFormValue("targets")),
 	})
 	if err != nil {
 		sendWAFRuleError(w, err.Error())
@@ -352,15 +348,6 @@ func HandleCreateDomainAPIToken(w http.ResponseWriter, r *http.Request) {
 // HandleRevokeDomainAPIToken makes a token unusable. Parameter: id
 func HandleRevokeDomainAPIToken(w http.ResponseWriter, r *http.Request) {
 	if err := domainAPI.RevokeToken(r.PostFormValue("id")); err != nil {
-		sendWAFRuleError(w, err.Error())
-		return
-	}
-	utils.SendOK(w)
-}
-
-// HandleRemoveDomainAPIDomain removes a domain with its host and certificate. Parameter: domain
-func HandleRemoveDomainAPIDomain(w http.ResponseWriter, r *http.Request) {
-	if err := domainAPI.Remove(r.PostFormValue("domain")); err != nil {
 		sendWAFRuleError(w, err.Error())
 		return
 	}

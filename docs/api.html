@@ -62,8 +62,8 @@
 <h2 id="overview">Overview</h2>
 <p>The Domain API is for applications that serve the domains of their customers, for example a shop system where each customer uses an own domain. Your application sends a domain, and Connector</p>
 <ol>
-<li>creates a proxy host that forwards the domain to one of your upstreams,</li>
-<li>waits until the DNS records of the domain point to your server,</li>
+<li>creates a proxy host that forwards the domain to the upstream you send,</li>
+<li>waits until the domain has DNS records,</li>
 <li>obtains a certificate and renews it automatically.</li>
 </ol>
 <div class="note">You do not need the API for subdomains of your own domain, such as <code>tenant.app.example.com</code>. Create one proxy host <code>*.app.example.com</code> with a wildcard certificate instead.</div>
@@ -71,48 +71,42 @@
 <ol>
 <li>Under <b>Gateway &gt; Ingress</b>, listen on port 443 with TLS, and enable the HTTP server on port 80 and the redirect to HTTPS. Certificates cannot be obtained without them.</li>
 <li>Under <b>Certificates &gt; ACME</b>, set an email address.</li>
-<li>Open <b>Extensions &gt; Domain API</b> and enter
-<ul>
-<li><b>Allowed upstreams</b>: the addresses of your application, e.g. <code>http://10.0.0.5:3000</code>. The first one is the default.</li>
-<li><b>DNS targets</b>: the public IP addresses or hostnames of your server, e.g. <code>edge.example.com</code>. The domains of your customers must point to them.</li>
-</ul></li>
-<li>Enable the API and save.</li>
-<li>Create an access token for your application. It starts with <code>cdom_</code> and is only shown once.</li>
+<li>Open <b>Extensions &gt; Domain API</b>, enable the API and save.</li>
+<li>Create an access token for your application or CI/CD pipeline. It starts with <code>cdom_</code> and is only shown once.</li>
 </ol>
-<div class="note warning">The API uses the management port, 8000 by default. Let your application reach it through a private network, and do not open this port to the internet.</div>
+<div class="note warning">The API uses the management port, 8000 by default. Your application can reach it there through a private network. Do not open this port to the internet.</div>
+<p>To use the API from outside, for example from a CI/CD pipeline, add a proxy host such as <code>connector.example.com</code> with the upstream <code>127.0.0.1:8000</code>, and use <code>https://connector.example.com</code> as the address of the API. This host also serves the login page of the management interface. To publish only the API, give the host another upstream and add a virtual directory from <code>/api/v1</code> to <code>127.0.0.1:8000/api/v1</code>.</p>
 <h2 id="quickstart">2. Add the first domain</h2>
 <p>Every request needs the token in the <code>Authorization</code> header. Keep it on your server, never in a browser or an app.</p>
 <pre><code>export CONNECTOR_URL=http://10.0.0.2:8000
 export CONNECTOR_TOKEN=cdom_...
 
 curl -X PUT -H "Authorization: Bearer $CONNECTOR_TOKEN" \
-  $CONNECTOR_URL/api/v1/domains/customer.com</code></pre><p>The answer has the status code 201:</p><pre><code>{
+  -d '{"upstream": "http://10.0.0.5:3000"}' \
+  $CONNECTOR_URL/api/v1/domains/customer.com</code></pre><p>The <code>upstream</code> is the address of your application as seen from Connector. The answer has the status code 201:</p><pre><code>{
   "domain": "customer.com",
   "upstream": "http://10.0.0.5:3000",
   "status": "waiting_dns",
-  "dns_targets": [
-    "edge.example.com"
-  ],
   "next_check": "2026-12-26T09:00:00Z",
   "created": "2026-12-26T09:00:00Z"
 }</code></pre>
 <p>Requests reach your application with the original <code>Host</code> header, so it can tell the customers apart. The exception is an upstream with <code>https://</code> and a public hostname, which gets its own name in this header.</p>
-<p>Now ask your customer to create the DNS record. Show the values of <code>dns_targets</code>:</p>
+<p>Now ask your customer to create the DNS record:</p>
 <div class="table"><table><thead><tr><th>Domain of the customer</th><th>Record</th></tr></thead><tbody>
-<tr><td>Subdomain, e.g. <code>shop.customer.com</code></td><td><code>CNAME</code> to the hostname in <code>dns_targets</code></td></tr>
+<tr><td>Subdomain, e.g. <code>shop.customer.com</code></td><td><code>CNAME</code> to a hostname of your server, e.g. <code>edge.example.com</code></td></tr>
 <tr><td>Main domain, e.g. <code>customer.com</code></td><td><code>A</code> and <code>AAAA</code> to the IP addresses of your server, as most DNS providers do not allow a <code>CNAME</code> here</td></tr>
 </tbody></table></div>
-<p>All addresses of the domain must belong to your server. An old <code>AAAA</code> record that points elsewhere, or a CDN in front of the domain, keeps it in <code>waiting_dns</code>.</p>
+<p>Connector does not compare these records with the addresses of your server. If the domain points elsewhere, also with an old <code>AAAA</code> record, the certificate authority refuses the certificate and the reason is shown in <code>error</code>. Set the record before you add the domain to avoid these failed orders.</p>
 <h2 id="status">3. Wait for the certificate</h2>
 <p>Connector does not call your application when the status changes. Read it with <code>GET</code>, for example once per minute while the customer waits:</p>
 <pre><code>curl -H "Authorization: Bearer $CONNECTOR_TOKEN" \
   $CONNECTOR_URL/api/v1/domains/customer.com</code></pre><div class="table"><table><thead><tr><th>Status</th><th>Meaning</th><th>What to do</th></tr></thead><tbody>
-<tr><td><code>waiting_dns</code></td><td>The DNS records do not point to your server yet. Checked every minute in the first hour, then every 10 minutes, for 7 days</td><td>Show <code>error</code> and <code>dns_targets</code> to the customer</td></tr>
-<tr><td><code>issuing</code></td><td>The certificate is being obtained, or the domain waits for its turn. If <code>error</code> is set, it is tried again at <code>next_check</code></td><td>Wait. If <code>error</code> stays, check the setup of Connector</td></tr>
+<tr><td><code>waiting_dns</code></td><td>The domain has no DNS records yet. Checked every minute in the first hour, then every 10 minutes, for 7 days</td><td>Ask the customer to create the DNS record</td></tr>
+<tr><td><code>issuing</code></td><td>The certificate is being obtained, or the domain waits for its turn. If <code>error</code> is set, it is tried again at <code>next_check</code></td><td>Wait. If <code>error</code> stays, check that the domain points to your server, then the setup of Connector</td></tr>
 <tr><td><code>active</code></td><td>The domain has a valid certificate. If <code>error</code> is set, its renewal has a problem</td><td>Done</td></tr>
 <tr><td><code>failed</code></td><td>Given up after 7 days without the DNS records, or after 8 failed orders</td><td>Fix the cause in <code>error</code>, then send <code>PUT</code> again</td></tr>
 </tbody></table></div>
-<p>When the customer says that the record is set, send <code>PUT</code> again to check the domain at once. This is not needed for the regular checks.</p>
+<p>When the customer says that the record is set, send <code>PUT</code> again to check the domain at once, or 15 minutes after the last failed order. This is not needed for the regular checks.</p>
 <h2 id="examples">Example client</h2>
 <p>Both clients add a domain and wait until it is active.</p>
 <div class="tabs">
@@ -138,8 +132,8 @@ async function connector(method, path, body) {
 const domainPath = name =&gt; '/domains/' + encodeURIComponent(name)
 const sleep = ms =&gt; new Promise(resolve =&gt; setTimeout(resolve, ms))
 
-async function addDomain(name) {
-  let domain = await connector('PUT', domainPath(name))
+async function addDomain(name, upstream) {
+  let domain = await connector('PUT', domainPath(name), { upstream })
   while (domain.status !== 'active') {
     if (domain.status === 'failed') throw new Error(domain.error)
     console.log(domain.status, domain.error ?? '')
@@ -149,7 +143,7 @@ async function addDomain(name) {
   return domain
 }
 
-addDomain('customer.com').then(console.log, console.error)</code></pre></div>
+addDomain('customer.com', 'http://10.0.0.5:3000').then(console.log, console.error)</code></pre></div>
 <div role="tabpanel" id="python" aria-labelledby="tab-python" hidden><pre><code># Only needs the standard library
 import json, os, time
 import urllib.error, urllib.request
@@ -181,9 +175,9 @@ def connector(method, path, body=None):
         raise ConnectorError(details["code"], details["message"]) from None
 
 
-def add_domain(name):
+def add_domain(name, upstream):
     path = "/domains/" + quote(name, safe="")
-    domain = connector("PUT", path)
+    domain = connector("PUT", path, {"upstream": upstream})
     while domain["status"] != "active":
         if domain["status"] == "failed":
             raise RuntimeError(domain["error"])
@@ -193,7 +187,7 @@ def add_domain(name):
     return domain
 
 
-print(add_domain("customer.com"))</code></pre></div>
+print(add_domain("customer.com", "http://10.0.0.5:3000"))</code></pre></div>
 </div>
 <p>In a web application, do not wait inside a request. Store the domain, and let a background job read its status.</p>
 <h2 id="domains">Domains</h2>
@@ -203,13 +197,12 @@ print(add_domain("customer.com"))</code></pre></div>
 <tr><td><code>GET /api/v1/domains</code></td><td>All domains added with the API, as <code>{"domains": [...]}</code> (200)</td></tr>
 <tr><td><code>DELETE /api/v1/domains/{domain}</code></td><td>Removes the domain with its host, and its certificate if it was obtained for this domain (204, no body)</td></tr>
 </tbody></table></div>
-<p><code>PUT</code> has an optional body to select another one of the allowed upstreams. Without it, a new domain uses the first upstream, and an existing domain keeps its own.</p>
+<p>The body of <code>PUT</code> contains the upstream. It is required for a new domain. Without a body, an existing domain keeps its upstream.</p>
 <pre><code>{"upstream": "http://10.0.0.6:3000"}</code></pre><h3>Fields of a domain</h3><div class="table"><table><thead><tr><th>Field</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>domain</code></td><td>Name in lowercase. International names are returned in their ASCII form, e.g. <code>xn--mnchen-3ya.de</code></td></tr>
 <tr><td><code>upstream</code></td><td>Address the requests are forwarded to</td></tr>
 <tr><td><code>status</code></td><td><code>waiting_dns</code>, <code>issuing</code>, <code>active</code> or <code>failed</code></td></tr>
 <tr><td><code>error</code></td><td>Reason why the domain is not ready, or why its renewal failed. Missing if there is none</td></tr>
-<tr><td><code>dns_targets</code></td><td>Addresses or hostnames that the domain must point to</td></tr>
 <tr><td><code>certificate_expires</code></td><td>End of the validity of the certificate. Missing until there is one</td></tr>
 <tr><td><code>next_check</code></td><td>Time of the next automatic check. Missing if none is planned</td></tr>
 <tr><td><code>created</code></td><td>Time when the domain was added</td></tr>
@@ -253,7 +246,7 @@ print(add_domain("customer.com"))</code></pre></div>
 <tr><td>404</td><td><code>not_found</code></td><td>The domain, redirect or path does not exist</td></tr>
 <tr><td>404</td><td><code>disabled</code></td><td>The API is turned off</td></tr>
 <tr><td>405</td><td><code>method_not_allowed</code></td><td>The path does not support this method</td></tr>
-<tr><td>409</td><td><code>conflict</code></td><td>Another proxy host, also a wildcard, or a redirect of the administrator already uses the domain. DNS targets cannot be added either</td></tr>
+<tr><td>409</td><td><code>conflict</code></td><td>Another proxy host, also a wildcard, or a redirect of the administrator already uses the domain</td></tr>
 <tr><td>429</td><td><code>rate_limited</code></td><td>Too many requests. Wait for the seconds in the <code>Retry-After</code> header</td></tr>
 <tr><td>500</td><td><code>internal_error</code></td><td>See the system log of Connector</td></tr>
 </tbody></table></div>
@@ -263,7 +256,6 @@ print(add_domain("customer.com"))</code></pre></div>
 <tr><td>Domains</td><td>5000</td></tr>
 <tr><td>Redirects</td><td>1000</td></tr>
 <tr><td>Access tokens</td><td>20</td></tr>
-<tr><td>Upstreams and DNS targets</td><td>20 each</td></tr>
 <tr><td>Request body</td><td>4 KB</td></tr>
 <tr><td>New certificates</td><td>About 90 per hour, after a burst of 20. Further domains wait in the status <code>issuing</code></td></tr>
 </tbody></table></div>
@@ -271,7 +263,7 @@ print(add_domain("customer.com"))</code></pre></div>
 <div class="note warning"><b>Check who owns a domain before you add it.</b> Connector does not do this. Ask the customer to create a TXT record with a random value, for example, and add the domain when your application finds it.</div>
 <ul>
 <li>Use one token for each application, with an expiry date. Revoke it under <b>Extensions &gt; Domain API</b> if it leaks.</li>
-<li>A token can only change domains and redirects that were created with the API, and only use the allowed upstreams. It gives no access to other hosts or to the management interface.</li>
+<li>A token can only change domains and redirects that were created with the API, not your other hosts. But it can use any upstream, so whoever has it can publish every address that Connector reaches, including internal services. Store it as a secret in your CI/CD system.</li>
 <li>Remove a domain when the customer leaves, so its certificate is not renewed any more.</li>
 </ul>
 <h2 id="more">Other interfaces</h2>

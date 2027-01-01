@@ -111,7 +111,8 @@ function access(target: User) {
 
 <template>
   <Columns>
-    <SectionCard title="Users">
+    <SectionCard title="Host users">
+      <template #description>They log in to your hosts and MCP, not to this panel. Your own login is under <RouterLink class="underline" to="/utilities/account">Account</RouterLink>.</template>
       <template #action><Button size="sm" @click="editUser()"><PlusIcon data-icon="inline-start" /> Add user</Button></template>
       <DataTable :columns="['Username', 'Email', 'Access', '']" :rows="users" :error="usersError" :row-key="row => row.id" empty="No user">
         <template #default="{ row }">
@@ -147,7 +148,7 @@ function access(target: User) {
     </SectionCard>
   </Columns>
 
-  <FormDialog v-model:open="userOpen" :title="user ? `Edit ${user.username}` : 'Add user'" :submit="saveUser">
+  <FormDialog v-model:open="userOpen" :title="user ? `Edit ${user.username}` : 'Add host user'" :submit="saveUser">
     <TextField v-if="user" :model-value="user.id" readonly label="User ID" description="Sent to upstreams as the user ID header. It never changes." />
     <TextField v-model="userForm.username" label="Username" required autocomplete="off" />
     <TextField v-model="userForm.email" type="email" label="Email (optional)" autocomplete="off" />

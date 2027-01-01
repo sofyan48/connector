@@ -63,3 +63,13 @@ func TestGatewayTarget(t *testing.T) {
 		}
 	}
 }
+
+func TestMayOpenHost(t *testing.T) {
+	ar, _ := newTestGateway(t)
+	alice, _ := ar.getUserByUsername("alice")
+	alice.AllowedHosts = []string{"app.example.com"}
+	ar.saveUser(alice, "alice")
+	if !ar.MayOpenHost(alice.ID, "app.example.com") || ar.MayOpenHost(alice.ID, "mcp.example.com") || ar.MayOpenHost("unknown", "app.example.com") {
+		t.Error("only alice may open app.example.com")
+	}
+}

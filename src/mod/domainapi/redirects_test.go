@@ -15,7 +15,6 @@ func TestRedirects(tt *testing.T) {
 		reason             string
 	}{
 		{"PUT", "redirects/admin.example.com", `{"target":"https://new.com"}`, 409, "conflict"},
-		{"PUT", "redirects/edge.example.net", `{"target":"https://new.com"}`, 409, "conflict"},
 		{"PUT", "redirects/*.old.com", `{"target":"https://new.com"}`, 400, "invalid_request"},
 		{"PUT", "redirects/old.com", ``, 400, "invalid_request"},
 		{"PUT", "redirects/old.com", `{}`, 400, "invalid_request"},

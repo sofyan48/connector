@@ -17,6 +17,7 @@ import (
 	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
 	"github.com/sofyan48/connector/mod/dynamicproxy/permissionpolicy"
 	"github.com/sofyan48/connector/mod/dynamicproxy/rewrite"
+	"github.com/sofyan48/connector/mod/dynamicproxy/threatdetect"
 	"github.com/sofyan48/connector/mod/netutils"
 	"github.com/sofyan48/connector/mod/tlscert"
 	"github.com/sofyan48/connector/mod/uptime"
@@ -582,6 +583,13 @@ func ReverseProxyHandleAddEndpoint(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Threat detection, what it excludes is set with HandleSetThreatDetection
+	threatDetection := threatdetect.Config{}
+	if detectThreats, _ := utils.PostBool(r, "detectThreats"); detectThreats {
+		threatDetection.Mode = threatdetect.ModePreview
+		threatDetection.BanAttackers, _ = utils.PostBool(r, "banAttackers")
+	}
+
 	// Allowed HTTP methods, empty to allow all methods
 	allowedMethodsStr, _ := utils.PostPara(r, "allowedMethods")
 	allowedMethods, err := dynamicproxy.ParseAllowedMethods(allowedMethodsStr)
@@ -711,6 +719,7 @@ func ReverseProxyHandleAddEndpoint(w http.ResponseWriter, r *http.Request) {
 			MitigationAction:    mitigationAction,
 			AllowedMethods:      allowedMethods,
 			WAFRules:            wafRules,
+			ThreatDetection:     threatDetection.Normalized(),
 
 			// WebSocket Options
 			DisableWebSocket:               disableWebSocket,

@@ -78,9 +78,6 @@ func (m *Manager) SetRedirect(redirect Redirect) (view Redirect, created bool, e
 	if redirect.StatusCode != http.StatusMovedPermanently && redirect.StatusCode != http.StatusTemporaryRedirect {
 		return Redirect{}, false, inputErrorf("status_code must be 301 or 307")
 	}
-	if slices.Contains(m.Settings().Targets, redirect.Domain) {
-		return Redirect{}, false, ErrConflict
-	}
 
 	m.hostMutex.Lock()
 	defer m.hostMutex.Unlock()

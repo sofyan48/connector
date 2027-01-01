@@ -53,6 +53,12 @@ func (ar *AuthRouter) UsernameOf(userID string) (string, bool) {
 	return user.Username, true
 }
 
+// MayOpenHost returns whether the allowed hosts of a user, or of the group policy, include a host
+func (ar *AuthRouter) MayOpenHost(userID string, host string) bool {
+	user, err := ar.getUserByID(userID)
+	return err == nil && ar.ValidateUserAccessToHost(user.Username, host)
+}
+
 // gatewayTarget returns where on the gateway itself to go after a login with this
 // redirect parameter, or an empty string if it is the URL of a protected host
 func gatewayTarget(redirect string) string {

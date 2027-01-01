@@ -71,7 +71,7 @@
 <li>Open <b>Security &gt; SSO / OAuth2</b> and select <b>Connector Auth</b>. Enable the login gateway and save. It listens on the port shown there, 5489 by default.</li>
 <li>Add a host for the login page, e.g. <code>auth.example.com</code>, with this port as target, e.g. <code>localhost:5489</code>. The domain needs a certificate.</li>
 <li>Under <b>Login behavior</b>, enter the login address, e.g. <code>https://auth.example.com</code>.</li>
-<li>In the <b>Users</b> tab, add users and select the hosts they can open. A user without a list can open all hosts. Use a group policy if several users share the same list.</li>
+<li>In the <b>Host users</b> tab, add users and select the hosts they can open. They cannot log in to the management interface, the admin account is separate. A user without a list can open all hosts. Use a group policy if several users share the same list.</li>
 <li>Open the <b>Security</b> tab of each host that needs a login, and select <b>Connector Auth</b>.</li>
 </ol>
 <p>Users change their password, set up 2FA and add passkeys on their own page. It is at <code>/user</code> on the login domain, e.g. <code>https://auth.example.com/user</code>.</p>

@@ -265,10 +265,12 @@ There are two kinds of tenant domains:
 ### Setup
 
 1. Under **Gateway > Ingress**, listen on port 443 with TLS, enable the HTTP server on port 80 and the redirect to HTTPS. Set an email address under **Certificates > ACME**.
-2. Open **Extensions > Domain API**, enter the allowed upstreams and the DNS targets (public IP addresses or hostnames of your node), then enable the API.
-3. Create a token for your application.
+2. Open **Extensions > Domain API** and enable the API.
+3. Create a token for your application or CI/CD pipeline. It can publish every address that this node reaches, so keep it secret.
 
-The API is served on the management port (8000 by default). Let your application reach it through a private network, do not open this port to the internet.
+The API is served on the management port (8000 by default). Your application can reach it there through a private network. Do not open this port to the internet.
+
+To use the API from outside, for example from a CI/CD pipeline, add a proxy host such as `connector.example.com` with the upstream `127.0.0.1:8000`, and send the requests to `https://connector.example.com/api/v1/...`. This host also serves the login page of the management interface. To publish only the API, give the host another upstream and add a virtual directory from `/api/v1` to `127.0.0.1:8000/api/v1`.
 
 ### Usage
 
@@ -276,7 +278,7 @@ Send the header `Authorization: Bearer <token>` with every request.
 
 | Request | Result |
 | --- | --- |
-| `PUT /api/v1/domains/{domain}` | Adds the domain (201), or checks it again (200). Optional body: `{"upstream": "http://10.0.0.5:3000"}` |
+| `PUT /api/v1/domains/{domain}` | Adds the domain (201), or changes its upstream or checks it again (200). Body: `{"upstream": "http://10.0.0.5:3000"}`, optional for existing domains |
 | `GET /api/v1/domains/{domain}` | State of the domain |
 | `GET /api/v1/domains` | State of all domains |
 | `DELETE /api/v1/domains/{domain}` | Removes the domain with its host and certificate (204) |
@@ -287,7 +289,6 @@ Send the header `Authorization: Bearer <token>` with every request.
   "upstream": "http://10.0.0.5:3000",
   "status": "waiting_dns",
   "error": "the domain has no DNS records yet",
-  "dns_targets": ["edge.example.com"],
   "next_check": "2026-12-25T09:03:05Z",
   "created": "2026-12-25T09:02:05Z"
 }
@@ -295,8 +296,8 @@ Send the header `Authorization: Bearer <token>` with every request.
 
 | Status | Meaning |
 | --- | --- |
-| `waiting_dns` | The DNS records do not point to one of `dns_targets` yet. Checked automatically for 7 days |
-| `issuing` | The certificate is being obtained, or the domain waits for its turn: about 90 certificates per hour are requested. If `error` is set, it is tried again at `next_check` |
+| `waiting_dns` | The domain has no DNS records yet. Checked automatically for 7 days |
+| `issuing` | The certificate is being obtained, or the domain waits for its turn: about 90 certificates per hour are requested. If `error` is set, for example because the domain points to another server, it is tried again at `next_check` |
 | `active` | The domain has a valid certificate. If `error` is set, its renewal has a problem |
 | `failed` | Given up. Send `PUT` again to retry |
 
@@ -344,12 +345,13 @@ Connector can act as an MCP server, so an AI client such as a custom connector o
 
 To set it up, open **Extensions > MCP** in the management interface:
 
-1. Enable the endpoint. It only listens on `127.0.0.1` (port 5490 by default).
-2. Enter a domain, e.g. `mcp.example.com`, when Connector offers to create a proxy host for it. It needs a valid certificate. Claude connects from the internet and only supports port 443.
-3. Choose how clients sign in:
-   - **Access token**: create a token and send it in the header `Authorization: Bearer <token>`.
-   - **OAuth**: users sign in with Connector Auth and approve the connection. This needs a second public proxy host for the Connector Auth gateway. This works with Claude and Claude Code. No client ID, secret or access token has to be entered. Each user chooses how long the connection lasts: 1 to 90 days, or until disconnected.
-4. Add `https://mcp.example.com/mcp` as a custom connector in Claude.
+1. Turn on **Enable MCP** and save.
+2. To use it from other machines, add a proxy host such as `mcp.example.com` with the target `localhost:5490`. Claude only connects over HTTPS on port 443. Claude Code on the same machine needs no host.
+3. Create an access token, and follow the steps for Claude on the page.
+
+Optional: to let users sign in with a username and password instead of a token, turn on **Sign in with username and password**. It uses Connector Auth, which needs a second domain for the login page and at least one user. Connector sets up both when you save.
+
+If you change the port of MCP or Connector Auth, their hosts follow automatically. A port that is already in use is refused.
 
 Tokens and connections can be revoked on the same page at any time.
 

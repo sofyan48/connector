@@ -8,13 +8,12 @@ package main
 
 import (
 	"encoding/json"
-	"net"
 	"net/http"
 	"slices"
-	"strconv"
 
 	"github.com/sofyan48/connector/mod/apitoken"
 	"github.com/sofyan48/connector/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
 	"github.com/sofyan48/connector/mod/mcpserver"
 	"github.com/sofyan48/connector/mod/utils"
 )
@@ -29,6 +28,7 @@ func startMCPServer() {
 		SSO:      zorxAuthRouter,
 	})
 	zorxAuthRouter.SetAuthorizeHandler(mcpServer.ServeAuthorize)
+	connectLocalPorts()
 	mcpServer.Start()
 }
 
@@ -45,16 +45,9 @@ func postOnly(handler http.HandlerFunc) http.HandlerFunc {
 
 // proxiesToLocalPort returns whether an enabled host sends its visitors to a port of this machine
 func proxiesToLocalPort(endpoint *dynamicproxy.ProxyEndpoint, port int) bool {
-	if endpoint.Disabled {
-		return false
-	}
-	for _, origin := range endpoint.ActiveOrigins {
-		host, originPort, err := net.SplitHostPort(origin.OriginIpOrDomain)
-		if err == nil && originPort == strconv.Itoa(port) && (host == "127.0.0.1" || host == "localhost") {
-			return true
-		}
-	}
-	return false
+	return !endpoint.Disabled && slices.ContainsFunc(endpoint.ActiveOrigins, func(origin *loadbalance.Upstream) bool {
+		return isLocalOrigin(origin, port)
+	})
 }
 
 // mcpHosts returns the domains of the hosts that make the MCP endpoint public
@@ -92,7 +85,7 @@ func HandleGetMCP(w http.ResponseWriter, r *http.Request) {
 }
 
 // HandleSetMCP changes the settings. Parameters: enabled, port, mask,
-// oauth, publicURL (needed with oauth) and users, a JSON array of ZorxAuth user IDs
+// oauth and publicURL (needed with oauth). The hosts of the endpoint follow if the port changes
 func HandleSetMCP(w http.ResponseWriter, r *http.Request) {
 	enabled, err := utils.PostBool(r, "enabled")
 	if err != nil {
@@ -114,10 +107,12 @@ func HandleSetMCP(w http.ResponseWriter, r *http.Request) {
 		utils.SendErrorResponse(w, "oauth not given or invalid")
 		return
 	}
-	userIDs := []string{}
-	if err := json.Unmarshal([]byte(r.PostFormValue("users")), &userIDs); err != nil {
-		utils.SendErrorResponse(w, "users not given or invalid")
-		return
+	oldPort := mcpServer.Settings().Port
+	if running, _ := mcpServer.Status(); enabled && (!running || port != oldPort) {
+		if err := checkMCPPort(port); err != nil {
+			sendWAFRuleError(w, err.Error())
+			return
+		}
 	}
 	err = mcpServer.SetSettings(mcpserver.Settings{
 		Enabled:       enabled,
@@ -126,9 +121,11 @@ func HandleSetMCP(w http.ResponseWriter, r *http.Request) {
 		OAuth: mcpserver.OAuthSettings{
 			Enabled:   oauth,
 			PublicURL: r.PostFormValue("publicURL"),
-			UserIDs:   userIDs,
 		},
 	})
+	if err == nil {
+		err = moveLocalHosts(oldPort, port)
+	}
 	if err != nil {
 		sendWAFRuleError(w, err.Error())
 		return

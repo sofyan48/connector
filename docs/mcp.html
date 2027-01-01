@@ -68,27 +68,21 @@
 </ul>
 <div class="note warning">Everything the tools return is sent to the AI client, including host names and the addresses of your upstreams.</div>
 <h2 id="choose">Which setup do you need?</h2>
-<div class="table"><table><thead><tr><th>Client</th><th>Sign in with</th><th>Public domains</th><th>Steps</th></tr></thead><tbody>
-<tr><td>Claude Code or another client on the same machine</td><td>Access token</td><td>None</td><td><a href="#setup">1</a> and <a href="#connect">3</a></td></tr>
-<tr><td>Claude Code or another client on a different machine</td><td>Access token</td><td>One, for MCP</td><td><a href="#setup">1</a>, <a href="#host">2</a> and <a href="#connect">3</a></td></tr>
-<tr><td>Claude on claude.ai</td><td>Access token</td><td>One, for MCP</td><td><a href="#setup">1</a>, <a href="#host">2</a> and <a href="#connect">3</a></td></tr>
-<tr><td>Claude on claude.ai</td><td>User and password (OAuth)</td><td>Two, for MCP and the login page</td><td><a href="#setup">1</a>, <a href="#host">2</a> and <a href="#oauth">Sign in with OAuth</a></td></tr>
+<div class="table"><table><thead><tr><th>Client</th><th>Sign in with</th><th>Public domains</th></tr></thead><tbody>
+<tr><td>Claude Code on the same machine</td><td>Access token</td><td>None</td></tr>
+<tr><td>Claude on claude.ai, or Claude Code on another machine</td><td>Password (OAuth)</td><td>Two, for MCP and the login page</td></tr>
+<tr><td>The same, or another client</td><td>Access token</td><td>One, for MCP</td></tr>
 </tbody></table></div>
 <p>No domain yet? You can <a href="#tunnel">try it with a temporary tunnel</a>.</p>
-<h2 id="setup">1. Enable the endpoint</h2>
+<h2 id="setup">1. Set it up</h2>
 <ol>
-<li>Open <b>Extensions &gt; MCP</b>, turn on <b>Enable the MCP endpoint</b> and save. The badge next to the title changes to "Running".</li>
-<li>Connector offers to create a host. Select <b>Cancel</b> if the client runs on the same machine, else continue with the next step.</li>
-<li>Keep <b>Mask client addresses</b> on, unless the AI client needs the full addresses of your visitors.</li>
-<li>Select <b>Create token</b> if you do not use OAuth. The token starts with <code>cmcp_</code> and is only shown once.</li>
+<li>Open <b>Extensions &gt; MCP</b>, turn on <b>Enable MCP</b> and save.</li>
+<li>To use it from other machines, add a host such as <code>mcp.example.com</code> with the target <code>localhost:5490</code>. It needs a certificate and HTTPS on port 443. Claude Code on the same machine needs no host.</li>
+<li>Create an access token. It starts with <code>cmcp_</code> and is only shown once.</li>
 </ol>
-<p>A client on the same machine can now use <code>http://127.0.0.1:5490/mcp</code>. Skip the next step if you only need that.</p>
-<h2 id="host">2. Add a proxy host</h2>
-<ol>
-<li>When you enable the endpoint, Connector offers to create a host for it. You can also use <b>Save</b> on the MCP page later. Enter a new domain, e.g. <code>mcp.example.com</code>. The domain needs a valid certificate, and Claude only connects to port 443.</li>
-<li>Leave SSO, basic auth and CAPTCHA off for this host. The token protects it.</li>
-<li>Recommended: give the host an access rule that only allows your clients. For Claude on the web, these are the <a href="https://platform.claude.com/docs/en/api/ip-addresses" target="_blank" rel="noopener noreferrer">outbound addresses of Anthropic</a>. All users of Claude share them, so the token is still needed.</li>
-</ol>
+<p>The page then shows the address and the steps for Claude. If you change the port under <b>Advanced</b>, the host follows automatically.</p>
+<h2 id="host">2. Limit who can reach it</h2>
+<p>Optional: select an access rule for the MCP host that only allows your clients. For Claude on the web, these are the <a href="https://platform.claude.com/docs/en/api/ip-addresses" target="_blank" rel="noopener noreferrer">outbound addresses of Anthropic</a>. All users of Claude share them, so a token or signing in is still needed. Leave SSO, basic auth and CAPTCHA off for this host.</p>
 <h2 id="connect">3. Connect a client with a token</h2>
 <h3>Claude</h3>
 <ol>
@@ -112,25 +106,14 @@ curl https://mcp.example.com/mcp \
 <h2 id="oauth">Sign in with OAuth</h2>
 <p>Users can also connect Claude by signing in with <a href="zorxauth.html">Connector Auth</a>, so that nobody has to copy a token.</p>
 <div class="note warning">This works with Claude and Claude Code. Other clients need an access token.</div>
-<p>It needs two different domains, as each one leads to another port:</p>
-<div class="table"><table><thead><tr><th>Domain</th><th>Target</th><th>Where to enter it</th></tr></thead><tbody>
-<tr><td><code>auth.example.com</code></td><td><code>localhost:5489</code></td><td><b>Login address</b> of Connector Auth</td></tr>
-<tr><td><code>mcp.example.com</code></td><td><code>127.0.0.1:5490</code></td><td><b>Public URL of the MCP endpoint</b></td></tr>
+<p>This is optional. On the MCP page, turn on <b>Sign in with username and password</b> and enter the domain of MCP, a second domain for the login page and a first user. When you save, Connector adds the hosts that are missing, gets the certificates and starts the login page. Both domains need a DNS record that points to your server, and port 80 must be reachable. If a step fails, the page shows the reason. Correct it and save again. If you already have a login page for other hosts, it is used and no second domain is needed.</p>
+<p>The admin account of the management interface cannot be used here. Leave SSO, basic auth and CAPTCHA off for both hosts, and do not limit the login page to the addresses of Anthropic, as the browser of the user opens it.</p>
+<p>All users of Connector Auth can connect, except for those whose allowed hosts do not include the MCP domain. Add users in the <b>Host users</b> tab of <b>Security &gt; SSO / OAuth2</b>. To take away the access of a user, limit the allowed hosts to others there. This applies at once, also to existing connections.</p>
+<p>These are the two hosts:</p>
+<div class="table"><table><thead><tr><th>Domain</th><th>Target</th><th>Used for</th></tr></thead><tbody>
+<tr><td><code>auth.example.com</code></td><td><code>127.0.0.1:5489</code></td><td><b>Login address</b> of Connector Auth</td></tr>
+<tr><td><code>mcp.example.com</code></td><td><code>127.0.0.1:5490</code></td><td>Address that Claude connects to</td></tr>
 </tbody></table></div>
-<p>Keep this order. The MCP page does not save while OAuth is on and the login address is missing or does not use https.</p>
-<h3>Set up the login page</h3>
-<ol>
-<li>Open <b>Security &gt; SSO / OAuth2 &gt; Connector Auth</b>. Turn on <b>Enable the gateway</b> and save.</li>
-<li>Add a host for <code>auth.example.com</code> with the target <code>localhost:5489</code> and a valid certificate. Do not limit it to the addresses of Anthropic, as the browser of the user opens it.</li>
-<li>Under <b>Login behavior</b>, enter <code>https://auth.example.com</code> as <b>Login address</b>. This card has its own <b>Save</b> button.</li>
-<li>Open the <b>Users</b> tab and add a user with a strong password. The admin account of the management interface cannot be used here.</li>
-</ol>
-<h3>Turn on OAuth</h3>
-<ol>
-<li>Open <b>Extensions &gt; MCP</b> and turn on <b>Sign in with Connector Auth (OAuth)</b>.</li>
-<li>Enter <code>https://mcp.example.com</code> as public URL.</li>
-<li>Turn on each user under <b>Users who may connect</b>, and save. All other users are rejected after the login.</li>
-</ol>
 <h3>Connect Claude</h3>
 <ol>
 <li>Open <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener noreferrer">claude.ai/customize/connectors</a> and select <b>Add &gt; Add custom connector</b>. For Team and Enterprise, an owner adds it in the <a href="https://claude.ai/admin-settings/connectors" target="_blank" rel="noopener noreferrer">organization settings</a> first.</li>
@@ -151,10 +134,10 @@ curl https://mcp.example.com/mcp \
 <h3>How long a connection lasts</h3>
 <p>Claude renews its access on its own until the chosen time is over, then the user has to sign in again. With "Until disconnected" there is no such end. Any connection ends after 30 days without use, and at once when you remove the user or disconnect it on the page. Connections made before this choice existed renew automatically. Disconnect them to choose a duration.</p>
 <h2 id="tunnel">Try it without a domain</h2>
-<p>A <a href="https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/" target="_blank" rel="noopener noreferrer">quick tunnel</a> of Cloudflare gives a port a temporary https address. It needs no account, certificate or open port in your router. Install <code>cloudflared</code>, enable the MCP endpoint and the login gateway, and run each command in its own terminal:</p>
+<p>A <a href="https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/" target="_blank" rel="noopener noreferrer">quick tunnel</a> of Cloudflare gives a port a temporary https address. It needs no account, certificate or open port in your router. Install <code>cloudflared</code>, enable MCP, enable the gateway in the <b>Connector Auth</b> tab of <b>SSO / OAuth2</b> and add a user there. Then run each command in its own terminal:</p>
 <pre><code>cloudflared tunnel --url http://127.0.0.1:5489</code></pre>
 <pre><code>cloudflared tunnel --url http://127.0.0.1:5490</code></pre>
-<p>Each one prints an address that ends with <code>.trycloudflare.com</code>. Use the first as login address and the second as public URL in the steps above, and skip the hosts. With an access token, only the second is needed.</p>
+<p>Each one prints an address that ends with <code>.trycloudflare.com</code>. Enter the first as <b>Login address</b> of Connector Auth. On the MCP page, turn on <b>Sign in with username and password</b>, enter the second without <code>https://</code> as domain, turn off <b>Get certificates</b> and save. The warning about port 443 does not matter here. With an access token, only the second is needed, and nothing has to be entered.</p>
 <div class="note warning">Anyone who knows the addresses can reach the login page and the endpoint while the tunnels run. Access rules of proxy hosts do not apply, as the tunnels go around them. The addresses change with every start, so enter them again in Connector and Claude. Only use this for tests.</div>
 <h2 id="tools">Tools</h2>
 <div class="table"><table><thead><tr><th>Tool</th><th>Returns</th></tr></thead><tbody>
@@ -209,13 +192,11 @@ curl https://mcp.example.com/mcp \
 <tr><td>404</td><td>The path is not <code>/mcp</code></td></tr>
 <tr><td>405</td><td>The method is not <code>POST</code></td></tr>
 <tr><td>429</td><td>Too many requests. Wait for the seconds in the <code>Retry-After</code> header</td></tr>
-</tbody></table></div><p>If the MCP page shows "Not running", another program probably uses the port. Choose another one, and change the target of the proxy host too.</p>
+</tbody></table></div><p>If the MCP page shows "Not running", another program probably uses the port. Choose another one, the proxy host follows automatically.</p>
 <h2 id="problems">Problems with signing in</h2>
 <div class="table"><table><thead><tr><th>What you see</th><th>What to do</th></tr></thead><tbody>
-<tr><td>Sign in page: "Not available"</td><td>Enable the gateway of Connector Auth and save its login address</td></tr>
 <tr><td>"OAuth cannot be enabled"</td><td>The login address is missing or does not start with <code>https://</code></td></tr>
-<tr><td>"No users yet"</td><td>Add a user in the <b>Users</b> tab of <b>SSO / OAuth2</b></td></tr>
-<tr><td>"The user is not allowed to connect an AI client"</td><td>Turn on the user under <b>Users who may connect</b> and save</td></tr>
+<tr><td>"The user is not allowed to connect an AI client"</td><td>Add the MCP domain to the allowed hosts of the user, or allow all hosts</td></tr>
 <tr><td>"The client ID is unknown"</td><td>Leave the client ID empty in Claude, or copy it from the MCP page again</td></tr>
 <tr><td>"The redirect address is not allowed"</td><td>The client is not Claude or Claude Code. Use an access token</td></tr>
 <tr><td>"This page has expired"</td><td>The page was open for more than 10 minutes. Connect again from Claude</td></tr>
@@ -225,7 +206,7 @@ curl https://mcp.example.com/mcp \
 <div class="table"><table><thead><tr><th>Limit</th><th>Value</th></tr></thead><tbody>
 <tr><td>Requests</td><td>2 per second for each token or signed in user, with bursts of up to 30</td></tr>
 <tr><td>Access tokens</td><td>20, with an optional expiry date</td></tr>
-<tr><td>Connections of signed in users</td><td>100</td></tr>
+<tr><td>Connections of signed in users</td><td>1000</td></tr>
 <tr><td>Request body</td><td>1 MB</td></tr>
 </tbody></table></div>
 <h2 id="security">Security</h2>
@@ -247,8 +228,8 @@ curl https://mcp.example.com/mcp \
 <ul>
 <li><a href="#overview">Overview</a></li>
 <li><a href="#choose">Which setup do you need?</a></li>
-<li><a href="#setup">Enable the endpoint</a></li>
-<li><a href="#host">Add a proxy host</a></li>
+<li><a href="#setup">Set it up</a></li>
+<li><a href="#host">Limit who can reach it</a></li>
 <li><a href="#connect">Connect a client with a token</a></li>
 <li><a href="#oauth">Sign in with OAuth</a></li>
 <li><a href="#tunnel">Try it without a domain</a></li>

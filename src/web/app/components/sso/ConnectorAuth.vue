@@ -96,7 +96,7 @@ const headers = [
       </template>
       <Notice v-if="gatewayError" kind="error">{{ gatewayError }}</Notice>
       <SwitchField v-model="gateway.gatewayEnabled" label="Enable the gateway" description="Sessions stay active until they expire, even when it is disabled" />
-      <TextField v-model="gateway.gatewayPort" type="number" min="1" max="65535" label="Port" />
+      <TextField v-model="gateway.gatewayPort" type="number" min="1" max="65535" label="Port" description="The login host follows if you change it" />
       <details class="text-sm">
         <summary class="cursor-pointer font-medium">How to set it up</summary>
         <ol class="mt-2 flex list-decimal flex-col gap-2 pl-5">

@@ -183,6 +183,19 @@ func (ar *AuthRouter) handleGatewaySettingsGET(w http.ResponseWriter, r *http.Re
 	utils.SendJSONResponse(w, string(js))
 }
 
+// SetGatewayPortHooks must be called before the APIs are served
+func (ar *AuthRouter) SetGatewayPortHooks(hooks GatewayPortHooks) {
+	ar.gatewayPortHooks = hooks
+}
+
+// GatewayPort returns the port of the gateway, also if it is disabled
+func (ar *AuthRouter) GatewayPort() int {
+	if ar.Options.GatewayPort == 0 {
+		return 5489
+	}
+	return ar.Options.GatewayPort
+}
+
 // handleGatewaySettingsPOST updates the gateway configuration
 func (ar *AuthRouter) handleGatewaySettingsPOST(w http.ResponseWriter, r *http.Request) {
 	// Parse parameters
@@ -200,8 +213,18 @@ func (ar *AuthRouter) handleGatewaySettingsPOST(w http.ResponseWriter, r *http.R
 	}
 
 	// Check if port or enabled state changed
-	portChanged := ar.Options.GatewayPort != gatewayPort
+	oldPort := ar.GatewayPort()
+	portChanged := oldPort != gatewayPort
 	enabledChanged := ar.Options.EnableAuthGateway != gatewayEnabled
+
+	// The gateway reports errors of its listener only in the log, so check the port first
+	isRunning := ar.gatewayServer != nil && ar.gatewayServer.IsRunning()
+	if check := ar.gatewayPortHooks.Check; check != nil && gatewayEnabled && (portChanged || !isRunning) {
+		if err := check(gatewayPort); err != nil {
+			utils.SendErrorResponse(w, err.Error())
+			return
+		}
+	}
 
 	// Update runtime configuration
 	ar.Options.EnableAuthGateway = gatewayEnabled
@@ -253,6 +276,12 @@ func (ar *AuthRouter) handleGatewaySettingsPOST(w http.ResponseWriter, r *http.R
 		}
 	}
 
+	if changed := ar.gatewayPortHooks.Changed; changed != nil && portChanged {
+		if err := changed(oldPort, gatewayPort); err != nil {
+			utils.SendErrorResponse(w, err.Error())
+			return
+		}
+	}
 	utils.SendOK(w)
 }
 

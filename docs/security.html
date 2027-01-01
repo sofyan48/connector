@@ -171,7 +171,7 @@
 <li><b>Responses</b>: error messages of databases and programming languages, directory listings, web shells, private keys, AWS access keys and payment card numbers. Also downloads of database dumps such as <code>.sql.gz</code>, with the rule ID <code>database-dump</code>.</li>
 </ul>
 <ol>
-<li>Open the <b>Security</b> tab of a host, turn on <b>Detect threats</b> and select <b>Save threat detection</b>. Start with one host, as the inspection needs CPU time.</li>
+<li>Open the <b>Security</b> tab of a host, turn on <b>Detect threats</b> and select <b>Save threat detection</b>. For a new host, turn it on in <b>Proxy &gt; New Proxy Rule</b>, under <b>Security</b> in the <b>Advanced settings</b>. Start with one host, as the inspection needs CPU time.</li>
 <li>Check <b>Security &gt; Security Events</b> after some days, with the types <b>Threat</b> and <b>Data leak</b>.</li>
 <li>For false positives, copy the rule ID from the event to <b>Excluded rules</b>, or exclude the path.</li>
 <li>To ban attackers automatically, turn on <b>Ban attackers</b>. Scan Protection has to be on, without its preview.</li>

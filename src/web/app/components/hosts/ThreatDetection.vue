@@ -10,6 +10,7 @@ import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
 import { api } from '@/lib/api'
 import { splitList } from '@/lib/proxy'
+import BanAttackers from './BanAttackers.vue'
 
 /** Threat detection of a host, / is the default site. It has its own Save button. */
 const props = defineProps<{ host: string }>()
@@ -21,9 +22,6 @@ const { data, error, reload } = useResource(async () => {
   Object.assign(form, { enabled: config.Mode === 'preview', ban: config.BanAttackers, paths: config.ExcludedPaths.join('\n'), rules: config.ExcludedRules.join(', ') })
   return config
 })
-
-const { data: scan } = useResource(() => api.get<{ Settings: { Enabled: boolean, Preview: boolean } }>('/api/scanprotect/get'))
-const scanIsOn = computed(() => scan.value?.Settings.Enabled && !scan.value.Settings.Preview)
 
 // What is in effect now, the switch only changes it once it is saved
 const active = computed(() => data.value?.Mode === 'preview')
@@ -47,12 +45,7 @@ async function save() {
       <SwitchField v-model="form.enabled" :disabled="!data" label="Detect threats">
         Does not block the requests. Findings are listed in <RouterLink to="/security-events">Security Events</RouterLink>.
       </SwitchField>
-      <template v-if="form.enabled">
-        <SwitchField v-model="form.ban" label="Ban attackers" description="Bans a client on all hosts after a clear attack: remote command execution, PHP or SQL injection, file inclusion or a Java attack that at least two rules match, Log4Shell, or a script for the Jenkins console that reads secrets. The first request still reaches the upstream. Leave it off if users post commands or code here, or exclude those paths." />
-        <Notice v-if="form.ban && scan && !scanIsOn" kind="warning">
-          Nobody is banned yet, as Scan Protection is {{ scan.Settings.Enabled ? 'in preview' : 'off' }}. Change it under <RouterLink to="/scan-protection">Scan Protection</RouterLink>.
-        </Notice>
-      </template>
+      <BanAttackers v-if="form.enabled" v-model="form.ban" />
       <div v-if="form.enabled" class="grid items-start gap-5 @2xl:grid-cols-2">
         <TextField v-model="form.paths" multiline rows="3" spellcheck="false" class="font-mono" label="Excluded paths (optional)" :placeholder="'/uploads/\n/api/stream'" description="One path prefix per line. These requests and their responses are not inspected." />
         <TextField v-model="form.rules" multiline rows="3" spellcheck="false" class="font-mono" label="Excluded rules (optional)" placeholder="942100, payment-card" description="IDs from the security events, separated by commas. Use this for false positives." />

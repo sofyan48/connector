@@ -9,6 +9,7 @@ import SectionCard from '@/components/common/SectionCard.vue'
 import SelectField from '@/components/common/SelectField.vue'
 import SwitchField from '@/components/common/SwitchField.vue'
 import TextField from '@/components/common/TextField.vue'
+import BanAttackers from '@/components/hosts/BanAttackers.vue'
 import CredentialList from '@/components/hosts/CredentialList.vue'
 import DockerPicker from '@/components/hosts/DockerPicker.vue'
 import NewHostHelp from '@/components/hosts/NewHostHelp.vue'
@@ -40,6 +41,8 @@ const emptyForm = () => ({
   tls: false,
   skipVerify: false,
   tags: '',
+  detectThreats: false,
+  banAttackers: false,
   access: 'default',
   bauth: false,
   rate: false,
@@ -78,7 +81,7 @@ const preview = computed(() => [
   {
     icon: ShieldCheckIcon,
     title: 'Connector',
-    note: [ingress.tls ? 'HTTPS' : 'HTTP', form.bauth && 'login', form.blockCommonExploits && 'exploits blocked', form.rate && 'rate limit'].filter(Boolean).join(', '),
+    note: [ingress.tls ? 'HTTPS' : 'HTTP', form.bauth && 'login', form.blockCommonExploits && 'exploits blocked', form.detectThreats && 'threats detected', form.rate && 'rate limit'].filter(Boolean).join(', '),
     active: true,
   },
   { icon: ServerIcon, title: 'Upstream', note: form.address ? `${form.address}${form.tls ? ', TLS' : ''}` : '192.168.0.101:8000' },
@@ -120,6 +123,8 @@ async function create() {
     blockAICrawlers: form.blockAICrawlers,
     mitigationAction: form.mitigationAction,
     wafRules: JSON.stringify(wafRules.value),
+    detectThreats: form.detectThreats,
+    banAttackers: form.detectThreats && form.banAttackers,
     disableWebSocket: !form.enableWebSocket,
     websocketTimeout: Math.max(Math.trunc(Number(form.websocketTimeout)) || 0, 0),
     enableTimeoutRefreshOnActivity: form.enableTimeoutRefreshOnActivity,
@@ -181,21 +186,34 @@ function pick(container: string, target: string) {
         </SectionCard>
         <template v-if="advancedOpen">
           <SectionCard title="Security">
-            <SwitchField v-model="form.skipOriginCheck" label="Skip WebSocket origin check" description="Allow cross-origin WebSocket requests. Usually not a security concern." />
-            <SwitchField v-model="form.enableWebSocket" label="Allow WebSocket" description="If off, WebSocket requests get error 403" />
-            <template v-if="form.enableWebSocket">
-              <TextField v-model="form.websocketTimeout" type="number" min="0" label="WebSocket timeout (seconds)" :description="form.enableTimeoutRefreshOnActivity ? 'Longest time without a message. 0 means 300 seconds.' : 'Longest lifetime of a connection. 0 means no limit.'" />
-              <SwitchField v-model="form.enableTimeoutRefreshOnActivity" label="Refresh timeout on activity" description="Restart the WebSocket timeout with each message" />
-            </template>
-            <SwitchField v-model="form.bypassGlobalTLS" label="Allow plain HTTP access" description="Accept connections without TLS. Needs the HTTP server on port 80." />
-            <SwitchField v-model="form.enableConnectSupport" label="HTTP CONNECT tunneling" description="Leave off unless you need forward-proxy tunneling" />
-            <SwitchField v-model="form.blockCommonExploits" label="Block common exploits" description="Detect SQL injection, XSS, path traversal and similar requests" />
-            <SwitchField v-model="form.blockAICrawlers" label="Block AI and crawlers" description="Block known crawlers and automated agents" />
-            <SelectField v-model="form.mitigationAction" label="Mitigation action" :options="mitigationActions" description="The response to a blocked request" />
-            <div class="flex flex-col gap-2">
-              <h4 class="text-sm font-medium">Custom WAF rules</h4>
-              <WafRules :rules="wafRules" :save="validateWaf" />
-            </div>
+            <section class="flex flex-col gap-5">
+              <h3 class="text-base font-semibold">WAF</h3>
+              <SwitchField v-model="form.blockCommonExploits" label="Block common exploits" description="Detect SQL injection, XSS, path traversal and similar requests" />
+              <SwitchField v-model="form.blockAICrawlers" label="Block AI and crawlers" description="Block known crawlers and automated agents" />
+              <SelectField v-model="form.mitigationAction" label="Mitigation action" :options="mitigationActions" description="The response to a blocked request" />
+              <div class="flex flex-col gap-2">
+                <h4 class="text-sm font-medium">Custom rules</h4>
+                <WafRules :rules="wafRules" :save="validateWaf" />
+              </div>
+            </section>
+            <section class="flex flex-col gap-5 border-t pt-5">
+              <h3 class="text-base font-semibold">Threat detection</h3>
+              <SwitchField v-model="form.detectThreats" label="Detect threats">
+                Looks for attacks that passed the other checks, and for leaked data in responses. Does not block the requests. Findings are listed in <RouterLink to="/security-events">Security Events</RouterLink>. Exceptions are in the Security tab of the host.
+              </SwitchField>
+              <BanAttackers :model-value="form.detectThreats && form.banAttackers" :disabled="!form.detectThreats" @update:model-value="form.banAttackers = $event" />
+            </section>
+            <section class="flex flex-col gap-5 border-t pt-5">
+              <h3 class="text-base font-semibold">Connections</h3>
+              <SwitchField v-model="form.skipOriginCheck" label="Skip WebSocket origin check" description="Allow cross-origin WebSocket requests. Usually not a security concern." />
+              <SwitchField v-model="form.enableWebSocket" label="Allow WebSocket" description="If off, WebSocket requests get error 403" />
+              <template v-if="form.enableWebSocket">
+                <TextField v-model="form.websocketTimeout" type="number" min="0" label="WebSocket timeout (seconds)" :description="form.enableTimeoutRefreshOnActivity ? 'Longest time without a message. 0 means 300 seconds.' : 'Longest lifetime of a connection. 0 means no limit.'" />
+                <SwitchField v-model="form.enableTimeoutRefreshOnActivity" label="Refresh timeout on activity" description="Restart the WebSocket timeout with each message" />
+              </template>
+              <SwitchField v-model="form.bypassGlobalTLS" label="Allow plain HTTP access" description="Accept connections without TLS. Needs the HTTP server on port 80." />
+              <SwitchField v-model="form.enableConnectSupport" label="HTTP CONNECT tunneling" description="Leave off unless you need forward-proxy tunneling" />
+            </section>
           </SectionCard>
           <SectionCard title="Access control">
             <SelectField v-model="form.access" label="Access rule" :options="access.options" description="Filters visitors with the blacklist and whitelist of the rule" />

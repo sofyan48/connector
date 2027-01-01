@@ -360,7 +360,6 @@ func RegisterDomainAPIAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/domainapi/set", postOnly(HandleSetDomainAPI))
 	authRouter.HandleFunc("/api/domainapi/token/create", postOnly(HandleCreateDomainAPIToken))
 	authRouter.HandleFunc("/api/domainapi/token/revoke", postOnly(HandleRevokeDomainAPIToken))
-	authRouter.HandleFunc("/api/domainapi/domain/remove", postOnly(HandleRemoveDomainAPIDomain))
 }
 
 // Register the APIs for the settings of the alerts

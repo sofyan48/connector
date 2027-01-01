@@ -123,6 +123,8 @@ func (b *fakeBackend) RemoveRedirect(domain string) error {
 
 func (b *fakeBackend) Problem() error { return b.problem }
 
+const setUpstream = `{"upstream":"http://10.0.0.5:3000"}`
+
 type apiTest struct {
 	*testing.T
 	m       *Manager
@@ -143,7 +145,7 @@ func newAPITest(t *testing.T) *apiTest {
 	if err != nil {
 		t.Fatal(err)
 	}
-	test := &apiTest{T: t, now: time.Now(), dns: map[string]string{"edge.example.net": "192.0.2.1 2001:db8::1"}}
+	test := &apiTest{T: t, now: time.Now(), dns: map[string]string{}}
 	test.backend = &fakeBackend{hosts: map[string]string{}, redirects: map[string]Redirect{}, conflicts: map[string]bool{}, certs: map[string]Certificate{}, files: map[string]bool{}, now: &test.now}
 	test.reopen = func() {
 		test.m = New(Options{Database: db, Logger: log, Backend: test.backend})
@@ -160,7 +162,7 @@ func newAPITest(t *testing.T) *apiTest {
 		}
 	}
 	test.reopen()
-	if err := test.m.SetSettings(Settings{true, []string{"10.0.0.5:3000", "https://10.0.0.6"}, []string{"edge.example.net"}, true}); err != nil {
+	if err := test.m.SetSettings(Settings{Enabled: true, Redirects: true}); err != nil {
 		t.Fatal(err)
 	}
 	if test.token, err = test.m.CreateToken("app", 0); err != nil {
@@ -218,15 +220,13 @@ func (t *apiTest) expect(after time.Duration, status string, reason string) Doma
 
 func TestLifecycle(tt *testing.T) {
 	t := newAPITest(tt)
-	code, domain, _ := t.call("PUT", "domains/Customer.com.", "")
-	if code != 201 || domain.Domain != "customer.com" || domain.Upstream != "http://10.0.0.5:3000" || domain.DNSTargets[0] != "edge.example.net" {
+	code, domain, _ := t.call("PUT", "domains/Customer.com.", setUpstream)
+	if code != 201 || domain.Domain != "customer.com" || domain.Upstream != "http://10.0.0.5:3000" {
 		t.Fatalf("created: %d %+v", code, domain)
 	}
 	t.expect(0, StatusWaitingDNS, "no DNS records")
-	t.dns["customer.com"] = "192.0.2.1 198.51.100.9"
-	t.expect(dnsFastInterval, StatusWaitingDNS, "198.51.100.9")
 	if t.backend.orders != 0 {
-		t.Fatal("certificate requested before the DNS records were right")
+		t.Fatal("certificate requested without DNS records")
 	}
 	t.dns["customer.com"] = "192.0.2.1"
 	if domain := t.expect(dnsFastInterval, StatusActive, ""); domain.CertificateExpires == nil {
@@ -244,13 +244,13 @@ func TestLifecycle(tt *testing.T) {
 		t.Errorf("not renewed")
 	}
 
-	//Stays active while the customer moves away, until the certificate expires
-	t.dns["customer.com"] = "198.51.100.9"
-	t.expect(61*24*time.Hour, StatusActive, "198.51.100.9")
-	t.expect(31*24*time.Hour, StatusWaitingDNS, "198.51.100.9")
-	t.expect(dnsMaxWait+time.Hour, StatusFailed, "198.51.100.9")
+	//Stays active without DNS records, until the certificate expires
+	delete(t.dns, "customer.com")
+	t.expect(61*24*time.Hour, StatusActive, "no DNS records")
+	t.expect(31*24*time.Hour, StatusWaitingDNS, "no DNS records")
+	t.expect(dnsMaxWait+time.Hour, StatusFailed, "no DNS records")
 	t.dns["customer.com"] = "192.0.2.1"
-	t.expect(24*time.Hour, StatusFailed, "198.51.100.9") //Until the client asks again
+	t.expect(24*time.Hour, StatusFailed, "no DNS records") //Until the client asks again
 	if code, _, _ := t.call("PUT", "domains/customer.com", ""); code != 200 {
 		t.Errorf("PUT again: %d", code)
 	}
@@ -269,10 +269,10 @@ func TestOrderFailures(tt *testing.T) {
 	t := newAPITest(tt)
 	t.dns["customer.com"] = "2001:db8::1"
 	t.backend.obtainErr = errors.New("rejected")
-	t.call("PUT", "domains/customer.com", "")
+	t.call("PUT", "domains/customer.com", setUpstream)
 	t.expect(0, StatusIssuing, "rejected")
 	for range 5 { //Asking again must not cause more orders
-		t.call("PUT", "domains/customer.com", "")
+		t.call("PUT", "domains/customer.com", setUpstream)
 		t.expect(time.Minute, StatusIssuing, "rejected")
 	}
 	if t.backend.orders != 1 {
@@ -287,7 +287,7 @@ func TestOrderFailures(tt *testing.T) {
 		t.Errorf("%d orders", t.backend.orders)
 	}
 	t.backend.obtainErr = nil
-	t.call("PUT", "domains/customer.com", "")
+	t.call("PUT", "domains/customer.com", setUpstream)
 	t.expect(0, StatusActive, "")
 
 	t.backend.problem = errors.New("port 80 is off")
@@ -295,14 +295,31 @@ func TestOrderFailures(tt *testing.T) {
 	t.expect(0, StatusActive, "port 80 is off")
 }
 
+// The client corrected the cause and asks again, this does not wait for the whole pause
+func TestRetryAfterFailures(tt *testing.T) {
+	t := newAPITest(tt)
+	t.dns["customer.com"] = "198.51.100.9"
+	t.backend.obtainErr = errors.New("rejected")
+	t.call("PUT", "domains/customer.com", setUpstream)
+	t.expect(0, StatusIssuing, "rejected")
+	t.expect(minOrderPause, StatusIssuing, "rejected") //The next pause is twice as long
+	t.backend.obtainErr = nil
+	t.expect(minOrderPause, StatusIssuing, "rejected")
+	if t.backend.orders != 2 {
+		t.Errorf("%d orders", t.backend.orders)
+	}
+	t.call("PUT", "domains/customer.com", "")
+	t.expect(0, StatusActive, "")
+}
+
 func TestProblemFixed(tt *testing.T) {
 	t := newAPITest(tt)
 	t.dns["customer.com"] = "192.0.2.1"
 	t.backend.problem = errors.New("port 80 is off")
-	t.call("PUT", "domains/customer.com", "")
+	t.call("PUT", "domains/customer.com", setUpstream)
 	t.expect(0, StatusIssuing, "port 80 is off")
 	t.backend.problem = nil
-	t.call("PUT", "domains/customer.com", "") //Does not wait for the next regular check
+	t.call("PUT", "domains/customer.com", setUpstream) //Does not wait for the next regular check
 	t.expect(minCheckPause, StatusActive, "")
 }
 
@@ -310,7 +327,7 @@ func TestOtherCertificates(tt *testing.T) {
 	t := newAPITest(tt)
 	//A wildcard certificate of the administrator is used as it is
 	t.backend.certs["customer.com"] = Certificate{t.now, t.now.Add(24 * time.Hour)}
-	t.call("PUT", "domains/customer.com", "")
+	t.call("PUT", "domains/customer.com", setUpstream)
 	t.expect(0, StatusActive, "")
 	t.expect(23*time.Hour, StatusActive, "")
 	if t.backend.orders != 0 {
@@ -329,7 +346,7 @@ func TestOtherCertificates(tt *testing.T) {
 func TestRemovedDuringOrder(tt *testing.T) {
 	t := newAPITest(tt)
 	t.dns["customer.com"] = "192.0.2.1"
-	t.call("PUT", "domains/customer.com", "")
+	t.call("PUT", "domains/customer.com", setUpstream)
 	t.backend.duringOrder = func() { t.call("DELETE", "domains/customer.com", "") }
 	t.run()
 	if len(t.backend.files) != 0 || len(t.m.List()) != 0 {
@@ -337,10 +354,10 @@ func TestRemovedDuringOrder(tt *testing.T) {
 	}
 
 	t.now = t.now.Add(time.Hour)
-	t.call("PUT", "domains/customer.com", "")
+	t.call("PUT", "domains/customer.com", setUpstream)
 	t.backend.duringOrder = func() {
 		t.call("DELETE", "domains/customer.com", "")
-		t.call("PUT", "domains/customer.com", "")
+		t.call("PUT", "domains/customer.com", setUpstream)
 	}
 	t.run()
 	t.expect(0, StatusActive, "")
@@ -355,7 +372,7 @@ func TestOrderLimit(tt *testing.T) {
 	for i := range orderBurst + 5 {
 		domain := string(rune('a'+i)) + ".customer.com"
 		t.dns[domain] = "192.0.2.1"
-		if code, _, _ := t.call("PUT", "domains/"+domain, ""); code != 201 {
+		if code, _, _ := t.call("PUT", "domains/"+domain, setUpstream); code != 201 {
 			t.Fatalf("%s: %d", domain, code)
 		}
 	}
@@ -377,11 +394,11 @@ func TestQueuedDomainChanges(tt *testing.T) {
 	t := newAPITest(tt)
 	t.m.orders.AllowN(t.now, orderBurst)
 	t.dns["customer.com"] = "192.0.2.1"
-	t.call("PUT", "domains/customer.com", "")
+	t.call("PUT", "domains/customer.com", setUpstream)
 	if domain := t.expect(0, StatusIssuing, ""); domain.NextCheck != nil {
 		t.Error("a queued domain has no known time")
 	}
-	t.call("PUT", "domains/customer.com", "") //Keeps its place
+	t.call("PUT", "domains/customer.com", setUpstream) //Keeps its place
 	if started, _ := t.m.startChecks(); started != 0 {
 		t.Error("a queued domain was checked again")
 	}
@@ -389,10 +406,10 @@ func TestQueuedDomainChanges(tt *testing.T) {
 	t.m.orders.AllowN(t.now, orderBurst)
 	t.expect(0, StatusIssuing, "")
 
-	t.dns["customer.com"] = "198.51.100.9"
-	t.expect(orderInterval, StatusWaitingDNS, "198.51.100.9")
+	delete(t.dns, "customer.com")
+	t.expect(orderInterval, StatusWaitingDNS, "no DNS records")
 	if t.backend.orders != 0 {
-		t.Error("ordered with wrong DNS records")
+		t.Error("ordered without DNS records")
 	}
 	t.dns["customer.com"] = "192.0.2.1"
 	t.expect(dnsFastInterval, StatusActive, "")
@@ -464,7 +481,7 @@ func TestStart(tt *testing.T) {
 	t := newAPITest(tt)
 	t.dns["a.customer.com"], t.dns["b.customer.com"] = "192.0.2.1", "192.0.2.1"
 	for _, domain := range []string{"a.customer.com", "b.customer.com", "c.customer.com"} {
-		t.call("PUT", "domains/"+domain, "")
+		t.call("PUT", "domains/"+domain, setUpstream)
 	}
 	t.m.Start()
 	defer t.m.Close()
@@ -487,15 +504,14 @@ func TestRequests(tt *testing.T) {
 		code               int
 		reason             string
 	}{
-		{"PUT", "domains/admin.example.com", "", 409, "conflict"},
-		{"PUT", "domains/edge.example.net", "", 409, "conflict"},
+		{"PUT", "domains/admin.example.com", setUpstream, 409, "conflict"},
 		{"PUT", "domains/*.customer.com", "", 400, "invalid_request"},
 		{"PUT", "domains/localhost", "", 400, "invalid_request"},
 		{"PUT", "domains/192.0.2.1", "", 400, "invalid_request"},
 		{"PUT", "domains/a..com", "", 400, "invalid_request"},
 		{"PUT", "domains/..%2F..%2Froot.com", "", 400, "invalid_request"},
 		{"PUT", "domains/a_b.com", "", 400, "invalid_request"},
-		{"PUT", "domains/a.com", `{"upstream":"http://169.254.169.254"}`, 400, "invalid_request"},
+		{"PUT", "domains/a.com", "", 400, "invalid_request"}, //A new domain needs an upstream
 		{"PUT", "domains/a.com", `{"upstream":"http://10.0.0.5:3000/path"}`, 400, "invalid_request"},
 		{"PUT", "domains/a.com", `{"other":1}`, 400, "invalid_request"},
 		{"PUT", "domains/a.com", `{`, 400, "invalid_request"},
@@ -504,7 +520,7 @@ func TestRequests(tt *testing.T) {
 		{"GET", "tokens", "", 404, "not_found"},
 		{"PUT", "domains/a.com", `{"upstream":"https://10.0.0.6"}`, 201, ""},
 		{"PUT", "domains/a.com", "", 200, ""}, //Keeps its upstream
-		{"PUT", "domains/m%C3%BCnchen.de", "", 201, ""},
+		{"PUT", "domains/m%C3%BCnchen.de", setUpstream, 201, ""},
 	} {
 		if code, _, reason := t.call(test.method, test.path, test.body); code != test.code || reason != test.reason {
 			t.Errorf("%s %s %s: got %d %s", test.method, test.path, test.body, code, reason)
@@ -519,7 +535,7 @@ func TestRequests(tt *testing.T) {
 	if _, domain, _ := t.call("GET", "domains/a.com", ""); domain.Status != StatusFailed {
 		t.Errorf("host missing: %+v", domain)
 	}
-	if t.call("PUT", "domains/a.com", ""); t.backend.hosts["a.com"] == "" {
+	if t.call("PUT", "domains/a.com", setUpstream); t.backend.hosts["a.com"] == "" {
 		t.Error("the host was not created again")
 	}
 
@@ -542,8 +558,5 @@ func TestRequests(tt *testing.T) {
 	t.m.RevokeToken(t.m.Tokens()[0].ID)
 	if code, _, _ := t.call("GET", "domains", ""); code != 401 {
 		t.Errorf("revoked: %d", code)
-	}
-	if t.m.SetSettings(Settings{Enabled: true}) == nil {
-		t.Error("enabled without upstream and DNS target")
 	}
 }

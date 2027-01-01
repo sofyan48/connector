@@ -13,15 +13,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/netip"
 	"slices"
-	"sort"
-	"strings"
 	"time"
 )
 
 const (
-	StatusWaitingDNS = "waiting_dns" //The DNS records do not point to this node yet
+	StatusWaitingDNS = "waiting_dns" //The domain has no DNS records yet
 	StatusIssuing    = "issuing"     //The certificate is being obtained, or it is tried again later
 	StatusActive     = "active"
 	StatusFailed     = "failed" //Given up. PUT the domain to try again
@@ -74,10 +71,12 @@ func (d *record) requestCheck(now time.Time) {
 			earliest = next
 		}
 	case StatusWaitingDNS, StatusIssuing:
-		if d.Status == StatusIssuing && now.Before(d.LastOrder.Add(minOrderPause)) || d.Failures > 0 {
-			return //An order is running or failed, only the pause decides when to try again
-		}
 		if next := d.LastCheck.Add(minCheckPause); next.After(earliest) {
+			earliest = next
+		}
+		//An order may be running or have failed. The client can shorten the growing pause
+		//after failures, for example when the DNS records are corrected, but not skip it
+		if next := d.LastOrder.Add(minOrderPause); next.After(earliest) {
 			earliest = next
 		}
 	default:
@@ -94,7 +93,6 @@ type Domain struct {
 	Upstream           string     `json:"upstream"`
 	Status             string     `json:"status"`
 	Error              string     `json:"error,omitempty"`
-	DNSTargets         []string   `json:"dns_targets"` //The DNS records must point to these
 	CertificateExpires *time.Time `json:"certificate_expires,omitempty"`
 	NextCheck          *time.Time `json:"next_check,omitempty"`
 	Created            time.Time  `json:"created"`
@@ -112,7 +110,6 @@ func (m *Manager) viewLocked(domain string, d *record) Domain {
 		Domain:             domain,
 		Status:             d.Status,
 		Error:              d.Error,
-		DNSTargets:         append([]string{}, m.settings.Targets...),
 		CertificateExpires: optional(d.Expires),
 		NextCheck:          optional(d.NextCheck),
 		Created:            d.Created.UTC().Truncate(time.Second),
@@ -444,44 +441,13 @@ func orderPause(failures int) time.Duration {
 	return min(pause, maxOrderPause)
 }
 
-// checkDNS returns an error unless all addresses of the domain belong to this node.
-// The certificate authority may use any of them.
+// checkDNS returns an error if the domain does not resolve, which saves a useless order.
+// Whether the records point to this node is found out by the certificate authority.
 func (m *Manager) checkDNS(domain string) error {
-	resolve := func(host string) ([]netip.Addr, error) {
-		ctx, cancel := context.WithTimeout(context.Background(), lookupTimeout)
-		defer cancel()
-		addresses, err := m.lookup(ctx, host)
-		for i := range addresses {
-			addresses[i] = addresses[i].Unmap()
-		}
-		return addresses, err
-	}
-
-	addresses, err := resolve(domain)
-	if err != nil || len(addresses) == 0 {
+	ctx, cancel := context.WithTimeout(context.Background(), lookupTimeout)
+	defer cancel()
+	if addresses, err := m.lookup(ctx, domain); err != nil || len(addresses) == 0 {
 		return errors.New("the domain has no DNS records yet")
-	}
-	expected := []netip.Addr{}
-	for _, target := range m.Settings().Targets {
-		if ip, err := netip.ParseAddr(target); err == nil {
-			expected = append(expected, ip)
-			continue
-		}
-		resolved, err := resolve(target)
-		if err != nil {
-			m.log("Unable to resolve the DNS target "+target, err)
-		}
-		expected = append(expected, resolved...)
-	}
-	wrong := []string{}
-	for _, address := range addresses {
-		if !slices.Contains(expected, address) && !slices.Contains(wrong, address.String()) {
-			wrong = append(wrong, address.String())
-		}
-	}
-	if len(wrong) > 0 {
-		sort.Strings(wrong)
-		return fmt.Errorf("the domain points to %s, which is not this server", strings.Join(wrong, ", "))
 	}
 	return nil
 }

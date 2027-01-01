@@ -120,6 +120,12 @@ type PendingTOTPSetup struct {
 }
 
 // AuthRouter handles ZorxAuth SSO authentication routing
+// GatewayPortHooks are called when the port of the gateway is changed in the settings
+type GatewayPortHooks struct {
+	Check   func(port int) error                 //Before the gateway starts to listen on a port
+	Changed func(oldPort int, newPort int) error //After the change
+}
+
 type AuthRouter struct {
 	Logger   *logger.Logger
 	Database *database.Database
@@ -147,6 +153,8 @@ type AuthRouter struct {
 
 	/* Authorization of other modules, see authorize.go */
 	authorizeHandler atomic.Pointer[AuthorizeHandler]
+
+	gatewayPortHooks GatewayPortHooks //Set before the APIs are served
 
 	/* 2FA */
 	pendingTOTPSessions sync.Map // totp_token (string) -> *PendingTOTPSession (pending login 2FA)

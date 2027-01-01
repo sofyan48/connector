@@ -6,8 +6,8 @@ package domainapi
 	API for other programs to serve the domains of their customers. Each domain gets
 	its own proxy host, and a certificate once its DNS records point to this node.
 
-	Only domains created here can be changed here, and only the upstreams chosen by
-	the administrator can be used. A leaked token does not give access to other hosts.
+	Only domains created here can be changed here. The client chooses the upstream, so
+	a token can publish every address that this node reaches, but not change other hosts.
 */
 
 import (
@@ -18,7 +18,6 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -38,7 +37,6 @@ const (
 	domainPrefix = "domain/" //Database keys of the domains
 	logTitle     = "domain-api"
 	maxDomains   = 5000
-	maxListItems = 20 //Upstreams and DNS targets
 
 	requestsPerSecond = 10
 	requestBurst      = 50
@@ -60,9 +58,7 @@ func inputErrorf(format string, args ...any) error {
 // Settings are changed by the administrator
 type Settings struct {
 	Enabled   bool
-	Upstreams []string //Allowed upstreams, e.g. http://10.0.0.5:3000. The first is the default
-	Targets   []string //Public IP addresses or hostnames of this node, the domains must resolve to them
-	Redirects bool     //Tokens may redirect domains to any address
+	Redirects bool //Tokens may redirect domains to any address
 }
 
 // Certificate is the validity of the certificate served for a domain
@@ -198,43 +194,10 @@ func (m *Manager) log(message string, err error) {
 func (m *Manager) Settings() Settings {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
-	settings := m.settings
-	//Never null in JSON
-	settings.Upstreams = append([]string{}, settings.Upstreams...)
-	settings.Targets = append([]string{}, settings.Targets...)
-	return settings
+	return m.settings
 }
 
 func (m *Manager) SetSettings(settings Settings) error {
-	if len(settings.Upstreams) > maxListItems || len(settings.Targets) > maxListItems {
-		return fmt.Errorf("at most %d upstreams and DNS targets are allowed", maxListItems)
-	}
-	upstreams, targets := []string{}, []string{}
-	for _, upstream := range settings.Upstreams {
-		normalized, err := normalizeUpstream(upstream)
-		if err != nil {
-			return err
-		}
-		if !slices.Contains(upstreams, normalized) {
-			upstreams = append(upstreams, normalized)
-		}
-	}
-	for _, target := range settings.Targets {
-		target = strings.TrimSpace(target)
-		if ip, err := netip.ParseAddr(target); err == nil {
-			target = ip.Unmap().String()
-		} else if target, err = normalizeDomain(target); err != nil {
-			return fmt.Errorf("invalid DNS target: %w", err)
-		}
-		if !slices.Contains(targets, target) {
-			targets = append(targets, target)
-		}
-	}
-	if settings.Enabled && (len(upstreams) == 0 || len(targets) == 0) {
-		return errors.New("add at least one upstream and one DNS target first")
-	}
-	settings.Upstreams, settings.Targets = upstreams, targets
-
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
 	if err := m.options.Database.Write(dbTable, "settings", settings); err != nil {
@@ -317,24 +280,16 @@ func normalizeUpstream(upstream string) (string, error) {
 	return parsed.Scheme + "://" + strings.ToLower(parsed.Host), nil
 }
 
-// Set creates a domain or changes its upstream. Without upstream a new domain gets
-// the default one, an existing domain keeps its own. If the domain failed or waits
-// for its DNS records it is checked again.
+// Set creates a domain or changes its upstream. A new domain needs an upstream, without
+// one an existing domain keeps its own. If the domain failed or waits it is checked again.
 func (m *Manager) Set(domain string, upstream string) (view Domain, created bool, err error) {
 	domain, err = normalizeDomain(domain)
 	if err != nil {
 		return Domain{}, false, err
 	}
-	settings := m.Settings()
-	if slices.Contains(settings.Targets, domain) {
-		return Domain{}, false, ErrConflict
-	}
 	if upstream != "" {
 		if upstream, err = normalizeUpstream(upstream); err != nil {
 			return Domain{}, false, err
-		}
-		if !slices.Contains(settings.Upstreams, upstream) {
-			return Domain{}, false, inputErrorf("upstream %s is not in the list of allowed upstreams", upstream)
 		}
 	}
 
@@ -350,13 +305,10 @@ func (m *Manager) Set(domain string, upstream string) (view Domain, created bool
 
 	current, exists := m.options.Backend.Upstream(domain)
 	if upstream == "" {
-		upstream = current
 		if !exists {
-			if len(settings.Upstreams) == 0 {
-				return Domain{}, false, inputErrorf("no upstream is configured")
-			}
-			upstream = settings.Upstreams[0]
+			return Domain{}, false, inputErrorf(`a new domain needs an upstream, send {"upstream": "http://10.0.0.5:3000"}`)
 		}
+		upstream = current
 	}
 	if !exists || upstream != current {
 		if err := m.options.Backend.SetHost(domain, upstream); err != nil {
