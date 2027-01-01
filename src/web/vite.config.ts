@@ -12,6 +12,7 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./app', import.meta.url)) },
   },
   server: {
+    port: 3000,
     proxy: {
       '^/(api|plugin\\.ui|web\\.ssh)/': { target: backend },
       // The built page, which has a CSRF token. See app/lib/api.ts

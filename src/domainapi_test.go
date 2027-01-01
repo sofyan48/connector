@@ -10,7 +10,9 @@ import (
 
 	"github.com/sofyan48/connector/mod/domainapi"
 	"github.com/sofyan48/connector/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
 	"github.com/sofyan48/connector/mod/dynamicproxy/redirection"
+	"github.com/sofyan48/connector/mod/info/logger"
 )
 
 func TestDomainBackendRedirects(t *testing.T) {
@@ -113,5 +115,61 @@ func TestRedirectNeedsDestination(t *testing.T) {
 	rules := redirectTable.GetAllRedirectRules()
 	if len(rules) != 1 || rules[0].TargetURL != "https://b.com" {
 		t.Errorf("rules changed: %d", len(rules))
+	}
+}
+
+func TestDomainBackendUpstreamSettings(t *testing.T) {
+	oldRouter, oldBalancer, oldFolder := dynamicProxyRouter, loadBalancer, CONF_HTTP_PROXY
+	defer func() { dynamicProxyRouter, loadBalancer, CONF_HTTP_PROXY = oldRouter, oldBalancer, oldFolder }()
+	CONF_HTTP_PROXY = t.TempDir()
+	log, err := logger.NewFmtLogger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	loadBalancer = loadbalance.NewLoadBalancer(&loadbalance.Options{SystemUUID: "test", Logger: log})
+	defer loadBalancer.Close()
+	if dynamicProxyRouter, err = dynamicproxy.NewDynamicProxy(dynamicproxy.RouterOption{LoadBalancer: loadBalancer}); err != nil {
+		t.Fatal(err)
+	}
+
+	backend := domainBackend{}
+	set := func(upstream string) *loadbalance.Upstream {
+		t.Helper()
+		if err := backend.SetHost("customer.com", upstream); err != nil {
+			t.Fatal(err)
+		}
+		origins := backend.host("customer.com").ActiveOrigins
+		if len(origins) != 1 {
+			t.Fatalf("%d upstreams", len(origins))
+		}
+		if got, _ := backend.Upstream("customer.com"); got != upstream {
+			t.Errorf("got %s, want %s", got, upstream)
+		}
+		return origins[0]
+	}
+
+	origin := set("http://10.0.0.1:80")
+	if !origin.SkipWebSocketOriginCheck || origin.SkipCertValidations || origin.Weight != 1 {
+		t.Errorf("new host: %+v", origin)
+	}
+
+	//What the administrator changed is kept when the address changes
+	origin.SkipCertValidations = true
+	origin.SkipWebSocketOriginCheck = false
+	origin.RespTimeout = 5000
+	origin.MaxConn = 7
+	origin.DisableKeepAlive = true
+	changed := set("https://10.0.0.2:443")
+	if !changed.SkipCertValidations || changed.SkipWebSocketOriginCheck || changed.RespTimeout != 5000 || changed.MaxConn != 7 || !changed.DisableKeepAlive {
+		t.Errorf("settings are lost: %+v", changed)
+	}
+	if origin.OriginIpOrDomain != "10.0.0.1:80" {
+		t.Error("changed the upstream that is still in use")
+	}
+
+	//A host without an active upstream gets the defaults
+	backend.host("customer.com").ActiveOrigins = nil
+	if origin := set("http://10.0.0.3:80"); !origin.SkipWebSocketOriginCheck || origin.SkipCertValidations {
+		t.Errorf("without an upstream: %+v", origin)
 	}
 }

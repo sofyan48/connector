@@ -34,8 +34,8 @@ export const useAcmeStore = defineStore('acme', () => {
     await load()
   }
 
-  /** Request a certificate with the settings of the ACME page */
-  async function requestCertificate(domains: string[], dns = false) {
+  /** Request a certificate with the settings of the ACME page. Without `dns`, an existing one keeps its kind of challenge. */
+  async function requestCertificate(domains: string[], dns?: boolean) {
     const { email, ca } = await load()
     const custom = ca.name === 'custom'
     if (!email) throw new Error('Set your ACME email on the ACME page first')

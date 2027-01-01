@@ -105,6 +105,15 @@ func parseCaptchaConfigFromRequest(r *http.Request) (*dynamicproxy.CaptchaConfig
 	}, nil
 }
 
+// enabledUnlessTurnedOff reads a switch that is on in a new installation, where nothing is stored yet
+func enabledUnlessTurnedOff(key string) bool {
+	enabled := true
+	if sysdb.KeyExists("settings", key) {
+		sysdb.Read("settings", key, &enabled)
+	}
+	return enabled
+}
+
 // Add user customizable reverse proxy
 func ReverseProxyInit() {
 	/*
@@ -183,12 +192,8 @@ func ReverseProxyInit() {
 		SystemWideLogger.Println("HTTP/3 (QUIC) listener disabled")
 	}
 
-	listenOnPort80 := true
-	forceHttpsRedirect := true
-	sysdb.Read("settings", "listenP80", &listenOnPort80)
-	sysdb.Read("settings", "redirect", &forceHttpsRedirect)
-
-	listenOnPort80 = listenOnPort80 && !netutils.CheckIfPortOccupied(80)
+	forceHttpsRedirect := enabledUnlessTurnedOff("redirect")
+	listenOnPort80 := enabledUnlessTurnedOff("listenP80") && !netutils.CheckIfPortOccupied(80)
 
 	if listenOnPort80 {
 		SystemWideLogger.Println("Port 80 listener enabled")
@@ -1974,12 +1979,7 @@ func HandleUpdatePort80Listener(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
 		//Load the current status from database and runtime
-		currentEnabled := false
-		err := sysdb.Read("settings", "listenP80", &currentEnabled)
-		if err != nil {
-			utils.SendErrorResponse(w, err.Error())
-			return
-		}
+		currentEnabled := enabledUnlessTurnedOff("listenP80")
 
 		// Get the runtime status
 		runtimeEnabled := dynamicProxyRouter.GetPort80ListenerState()
@@ -2021,14 +2021,8 @@ func HandleUpdatePort80Listener(w http.ResponseWriter, r *http.Request) {
 // Handle https redirect
 func HandleUpdateHttpsRedirect(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
-		currentRedirectToHttps := false
 		//Load the current status
-		err := sysdb.Read("settings", "redirect", &currentRedirectToHttps)
-		if err != nil {
-			utils.SendErrorResponse(w, err.Error())
-			return
-		}
-		js, _ := json.Marshal(currentRedirectToHttps)
+		js, _ := json.Marshal(enabledUnlessTurnedOff("redirect"))
 		utils.SendJSONResponse(w, string(js))
 	} else if r.Method == http.MethodPost {
 		useRedirect, err := utils.PostBool(r, "set")

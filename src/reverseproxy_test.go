@@ -4,11 +4,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/sofyan48/connector/mod/access"
+	"github.com/sofyan48/connector/mod/database"
+	"github.com/sofyan48/connector/mod/database/dbinc"
 	"github.com/sofyan48/connector/mod/dynamicproxy"
 )
 
@@ -61,5 +64,43 @@ func TestAddHostKeepsExisting(t *testing.T) {
 		if hosts != 1 {
 			t.Errorf("%s: %d hosts", names, hosts)
 		}
+	}
+}
+
+// Both are on in a new installation, so the panel must not show them as off
+func TestPort80SettingsDefaultToOn(t *testing.T) {
+	oldRouter, oldDatabase := dynamicProxyRouter, sysdb
+	defer func() { dynamicProxyRouter, sysdb = oldRouter, oldDatabase }()
+	dynamicProxyRouter = &dynamicproxy.Router{Option: &dynamicproxy.RouterOption{}}
+
+	for _, backend := range []dbinc.BackendType{dbinc.BackendLevelDB, dbinc.BackendBoltDB} {
+		db, err := database.NewDatabase(filepath.Join(t.TempDir(), "test.db"), backend)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		sysdb = db
+		sysdb.NewTable("settings")
+
+		check := func(state string, port80 string, redirect string) {
+			t.Helper()
+			for _, c := range []struct {
+				handler http.HandlerFunc
+				want    string
+			}{{HandleUpdatePort80Listener, port80}, {HandleUpdateHttpsRedirect, redirect}} {
+				w := httptest.NewRecorder()
+				c.handler(w, httptest.NewRequest(http.MethodGet, "/", nil))
+				if got := strings.TrimSpace(w.Body.String()); got != c.want {
+					t.Errorf("%s, %s: got %s, want %s", backend, state, got, c.want)
+				}
+			}
+		}
+		check("new installation", `{"config":true,"runtime":false}`, "true")
+		sysdb.Write("settings", "listenP80", false)
+		sysdb.Write("settings", "redirect", false)
+		check("turned off", `{"config":false,"runtime":false}`, "false")
+		sysdb.Write("settings", "listenP80", true)
+		sysdb.Write("settings", "redirect", true)
+		check("turned on", `{"config":true,"runtime":false}`, "true")
 	}
 }

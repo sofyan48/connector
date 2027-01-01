@@ -104,8 +104,48 @@ func (a *ACMEHandler) writeFileWithMode(filename string, data []byte, mode os.Fi
 	return os.Chmod(filename, mode)
 }
 
+// ChallengeOptions select how to prove the control of a domain. Options that are nil
+// keep the value of the last request for the certificate, or are off if there is none.
+type ChallengeOptions struct {
+	UseDNS                       *bool
+	DisableRecursiveNssCheck     *bool
+	DisableAuthoritativeNssCheck *bool
+}
+
+// resolve fills in the options that are not set from the stored certificate info, which may be nil
+func (o ChallengeOptions) resolve(stored *CertificateInfoJSON) (useDNS bool, disableRecursiveNssCheck bool, disableAuthoritativeNssCheck bool) {
+	if stored == nil {
+		stored = &CertificateInfoJSON{}
+	}
+	pick := func(requested *bool, stored bool) bool {
+		if requested != nil {
+			return *requested
+		}
+		return stored
+	}
+	return pick(o.UseDNS, stored.UseDNS),
+		pick(o.DisableRecursiveNssCheck, stored.DisableRecursiveNssCheck),
+		pick(o.DisableAuthoritativeNssCheck, stored.DisableAuthoritativeNssCheck)
+}
+
+// challengeOptionsOf reads the options that a request sets
+func challengeOptionsOf(r *http.Request) ChallengeOptions {
+	optional := func(key string) *bool {
+		value, err := utils.PostBool(r, key)
+		if err != nil {
+			return nil
+		}
+		return &value
+	}
+	return ChallengeOptions{
+		UseDNS:                       optional("dns"),
+		DisableRecursiveNssCheck:     optional("disable_recursive_nss_check"),
+		DisableAuthoritativeNssCheck: optional("disable_authoritative_nss_check"),
+	}
+}
+
 // ObtainCert obtains a certificate for the specified domains.
-func (a *ACMEHandler) ObtainCert(domains []string, certificateName string, email string, caName string, caUrl string, skipTLS bool, useDNS bool, propagationTimeout int, dnsServers string, disableRecursiveNssCheck bool, disableAuthoritativeNssCheck bool) (bool, error) {
+func (a *ACMEHandler) ObtainCert(domains []string, certificateName string, email string, caName string, caUrl string, skipTLS bool, challenge ChallengeOptions, propagationTimeout int, dnsServers string) (bool, error) {
 	ctx := context.TODO()
 
 	a.Logf("Obtaining certificate for: "+strings.Join(domains, ", "), nil)
@@ -192,19 +232,13 @@ func (a *ACMEHandler) ObtainCert(domains []string, certificateName string, email
 
 	// Load certificate info from JSON file
 	certInfo, err := LoadCertInfoJSON(fmt.Sprintf("./conf/certs/%s.json", certificateName))
+	useDNS, disableRecursiveNssCheck, disableAuthoritativeNssCheck := challenge.resolve(certInfo)
 	if err == nil {
-		useDNS = certInfo.UseDNS
 		if dnsServers == "" && certInfo.DNSServers != nil && len(certInfo.DNSServers) > 0 {
 			dnsServers = strings.Join(certInfo.DNSServers, ",")
 		}
 		if certInfo.PropTimeout > 0 {
 			propagationTimeout = certInfo.PropTimeout
-		}
-		if certInfo.DisableRecursiveNssCheck {
-			disableRecursiveNssCheck = certInfo.DisableRecursiveNssCheck
-		}
-		if certInfo.DisableAuthoritativeNssCheck {
-			disableAuthoritativeNssCheck = certInfo.DisableAuthoritativeNssCheck
 		}
 	}
 
@@ -553,11 +587,11 @@ func (a *ACMEHandler) HandleRenewCertificate(w http.ResponseWriter, r *http.Requ
 	}
 
 	skipTLS, _ := utils.PostBool(r, "skipTLS")
-	dns, _ := utils.PostBool(r, "dns")
+	challenge := challengeOptionsOf(r)
 
 	// Default propagation timeout is 600 seconds (10 minutes)
 	propagationTimeout := 600
-	if dns {
+	if challenge.UseDNS != nil && *challenge.UseDNS {
 		ppgTimeout, err := utils.PostPara(r, "ppgTimeout")
 		if err == nil {
 			propagationTimeout, err = strconv.Atoi(ppgTimeout)
@@ -609,11 +643,7 @@ func (a *ACMEHandler) HandleRenewCertificate(w http.ResponseWriter, r *http.Requ
 	// Convert DNS servers slice to a single string
 	dnsServersString := strings.Join(dnsServers, ",")
 
-	// PostBool returns false if the key is missing or not a valid bool
-	disableRecursiveNssCheck, _ := utils.PostBool(r, "disable_recursive_nss_check")
-	disableAuthoritativeNssCheck, _ := utils.PostBool(r, "disable_authoritative_nss_check")
-
-	result, err := a.ObtainCert(cleanedDomains, filename, email, ca, caUrl, skipTLS, dns, propagationTimeout, dnsServersString, disableRecursiveNssCheck, disableAuthoritativeNssCheck)
+	result, err := a.ObtainCert(cleanedDomains, filename, email, ca, caUrl, skipTLS, challenge, propagationTimeout, dnsServersString)
 	if err != nil {
 		utils.SendErrorResponse(w, jsonEscape(err.Error()))
 		return

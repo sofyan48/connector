@@ -27,7 +27,9 @@ bun install
 bun run dev
 ```
 
-Open http://localhost:5173. Requests to the API go to http://localhost:8000, set
+After the first `bun install`, `bun run dev` also works in the root of the repository.
+
+Open http://localhost:3000. Requests to the API go to http://localhost:8000, set
 `CONNECTOR_URL` to use another instance.
 
 ## Adding a page

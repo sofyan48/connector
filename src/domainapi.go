@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sofyan48/connector/mod/acme"
 	"github.com/sofyan48/connector/mod/apitoken"
 	"github.com/sofyan48/connector/mod/domainapi"
 	"github.com/sofyan48/connector/mod/dynamicproxy"
@@ -93,16 +94,18 @@ func (domainBackend) servedByOtherHost(domain string) bool {
 
 func (b domainBackend) SetHost(domain string, upstream string) error {
 	scheme, address, _ := strings.Cut(upstream, "://")
-	origins := []*loadbalance.Upstream{{
-		OriginIpOrDomain: address,
-		RequireTLS:       scheme == "https",
-		Weight:           1,
-	}}
+	origin := &loadbalance.Upstream{
+		SkipWebSocketOriginCheck: true, //Like hosts that are added in the panel
+		Weight:                   1,
+	}
 
 	var endpoint *dynamicproxy.ProxyEndpoint
 	if existing := b.host(domain); existing != nil {
 		//Keep what the administrator changed, such as WAF rules
 		endpoint = existing.Clone()
+		if len(existing.ActiveOrigins) > 0 {
+			origin = existing.ActiveOrigins[0].Clone()
+		}
 	} else {
 		if b.servedByOtherHost(domain) {
 			return domainapi.ErrConflict
@@ -114,7 +117,9 @@ func (b domainBackend) SetHost(domain string, upstream string) error {
 		//All domains share a few upstreams, checking them once per domain is useless
 		endpoint.DisableUptimeMonitor = true
 	}
-	endpoint.ActiveOrigins = origins
+	origin.OriginIpOrDomain = address
+	origin.RequireTLS = scheme == "https"
+	endpoint.ActiveOrigins = []*loadbalance.Upstream{origin}
 
 	prepared, err := dynamicProxyRouter.PrepareProxyRoute(endpoint)
 	if err != nil {
@@ -180,7 +185,7 @@ func (domainBackend) ObtainCertificate(domain string) error {
 		sysdb.Read("acmepref", "prefcaurl", &caURL)
 		sysdb.Read("acmepref", "skipTLS", &skipTLS)
 	}
-	_, err := acmeHandler.ObtainCert([]string{domain}, domain, acmeAutoRenewer.RenewerConfig.Email, ca, caURL, skipTLS, false, 0, "", false, false)
+	_, err := acmeHandler.ObtainCert([]string{domain}, domain, acmeAutoRenewer.RenewerConfig.Email, ca, caURL, skipTLS, acme.ChallengeOptions{}, 0, "")
 	if err != nil {
 		return err
 	}
