@@ -1,9 +1,11 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -13,6 +15,9 @@ import (
 	"github.com/sofyan48/connector/mod/database"
 	"github.com/sofyan48/connector/mod/database/dbinc"
 	"github.com/sofyan48/connector/mod/dynamicproxy"
+	"github.com/sofyan48/connector/mod/dynamicproxy/captcha"
+	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
+	"github.com/sofyan48/connector/mod/info/logger"
 )
 
 func TestHostWithName(t *testing.T) {
@@ -103,4 +108,89 @@ func TestPort80SettingsDefaultToOn(t *testing.T) {
 		sysdb.Write("settings", "redirect", true)
 		check("turned on", `{"config":true,"runtime":false}`, "true")
 	}
+}
+
+// The panel cannot send the CAPTCHA exception rules, so saving a host must not delete them
+func TestEditHostKeepsCaptchaExceptions(t *testing.T) {
+	oldRouter, oldBalancer, oldFolder := dynamicProxyRouter, loadBalancer, CONF_HTTP_PROXY
+	defer func() { dynamicProxyRouter, loadBalancer, CONF_HTTP_PROXY = oldRouter, oldBalancer, oldFolder }()
+	CONF_HTTP_PROXY = t.TempDir()
+	log, err := logger.NewFmtLogger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	loadBalancer = loadbalance.NewLoadBalancer(&loadbalance.Options{SystemUUID: "test", Logger: log})
+	defer loadBalancer.Close()
+	if dynamicProxyRouter, err = dynamicproxy.NewDynamicProxy(dynamicproxy.RouterOption{LoadBalancer: loadBalancer}); err != nil {
+		t.Fatal(err)
+	}
+	if err := (domainBackend{}).SetHost("example.com", "http://10.0.0.1:80"); err != nil {
+		t.Fatal(err)
+	}
+	running := func() *dynamicproxy.ProxyEndpoint {
+		t.Helper()
+		host, err := dynamicProxyRouter.LoadProxy("example.com")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return host
+	}
+
+	edit := func(form url.Values) *dynamicproxy.ProxyEndpoint {
+		t.Helper()
+		form.Set("rootname", "example.com")
+		request := httptest.NewRequest(http.MethodPost, "/api/proxy/edit", strings.NewReader(form.Encode()))
+		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		response := httptest.NewRecorder()
+		ReverseProxyHandleEditEndpoint(response, request)
+		if strings.Contains(response.Body.String(), "error") {
+			t.Fatal(response.Body)
+		}
+		//The file is what is loaded after a restart
+		saved, err := os.ReadFile(filepath.Join(CONF_HTTP_PROXY, "example.com.config"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		host := &dynamicproxy.ProxyEndpoint{}
+		if err := json.Unmarshal(saved, host); err != nil {
+			t.Fatal(err)
+		}
+		return host
+	}
+	captchaOn := func(siteKey string) url.Values {
+		return url.Values{"captcha": {"true"}, "captchaSiteKey": {siteKey}, "captchaSecretKey": {"secret"}}
+	}
+
+	//A host without rules gets none
+	if host := edit(captchaOn("first")); !host.RequireCaptcha || len(host.CaptchaConfig.ExceptionRules) != 0 {
+		t.Fatalf("new settings: %+v", host.CaptchaConfig)
+	}
+	if host := edit(url.Values{}); host.RequireCaptcha || host.CaptchaConfig != nil {
+		t.Errorf("turned off without rules: %+v", host.CaptchaConfig)
+	}
+	edit(captchaOn("first"))
+	running().CaptchaConfig.ExceptionRules = []*captcha.ExceptionRule{
+		{RuleType: captcha.ExceptionTypePaths, PathPrefix: "/health"},
+		{RuleType: captcha.ExceptionTypeCIDR, CIDR: "10.0.0.0/8"},
+	}
+
+	check := func(step string, host *dynamicproxy.ProxyEndpoint, on bool, siteKey string) {
+		t.Helper()
+		for place, host := range map[string]*dynamicproxy.ProxyEndpoint{"file": host, "runtime": running()} {
+			if host.RequireCaptcha != on || host.CaptchaConfig == nil {
+				t.Errorf("%s, %s: CAPTCHA %v, settings %+v", step, place, host.RequireCaptcha, host.CaptchaConfig)
+				continue
+			}
+			if host.CaptchaConfig.SiteKey != siteKey {
+				t.Errorf("%s, %s: site key %q, want %q", step, place, host.CaptchaConfig.SiteKey, siteKey)
+			}
+			rules := host.CaptchaConfig.ExceptionRules
+			if len(rules) != 2 || rules[0].PathPrefix != "/health" || rules[1].CIDR != "10.0.0.0/8" {
+				t.Errorf("%s, %s: lost the exception rules, %d left", step, place, len(rules))
+			}
+		}
+	}
+	check("edit", edit(captchaOn("second")), true, "second")
+	check("turn off", edit(url.Values{}), false, "")
+	check("turn on again", edit(captchaOn("third")), true, "third")
 }

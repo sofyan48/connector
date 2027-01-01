@@ -8,11 +8,22 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/88',
-        outline: 'border-border bg-card hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
+        // The main action of a page, card or dialog
+        default: 'bg-primary bg-clip-border text-primary-foreground hover:bg-primary/88',
+        // Neutral: cancel, refresh, previous
+        outline: 'border-control-border bg-control text-foreground hover:bg-control-hover aria-expanded:bg-control-hover',
+        secondary: 'bg-control text-foreground hover:bg-control-hover aria-expanded:bg-control-hover',
+        // Edit, details and other ways into an item
+        info: 'border-info/50 bg-info-soft text-info hover:border-info aria-expanded:border-info',
+        // Start, enable
+        success: 'border-success/35 bg-success-soft text-success hover:border-success/70 focus-visible:ring-success/30',
+        // Stop, disable
+        warning: 'border-warning/35 bg-warning-soft text-warning hover:border-warning/70 focus-visible:ring-warning/30',
+        // Delete. The soft one is for rows and next to a main action.
+        destructive: 'bg-danger bg-clip-border text-danger-foreground hover:bg-danger/88 focus-visible:ring-destructive/40',
+        'destructive-soft': 'border-destructive/35 bg-destructive-soft text-destructive hover:border-destructive/70 focus-visible:ring-destructive/30',
+        // Only for icons in the navigation and in the corner of a dialog
         ghost: 'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground',
-        destructive: 'bg-destructive-soft hover:bg-destructive-soft/70 focus-visible:ring-destructive/30 text-destructive focus-visible:border-destructive/40',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {

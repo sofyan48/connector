@@ -166,7 +166,7 @@ async function removeSource(source: Source) {
           <p class="text-muted-foreground line-clamp-1 text-sm">{{ app.PluginIntroSpect.description }}</p>
         </div>
         <Badge variant="secondary" class="max-lg:hidden">{{ category(app) }}</Badge>
-        <Button variant="ghost" size="sm" @click="showDetails(app)">Details</Button>
+        <Button variant="info" size="sm" @click="showDetails(app)">Details</Button>
         <ActionButton v-if="updates?.has(app.PluginIntroSpect.id)" size="sm" :action="() => update(app)">Update to {{ updates.get(app.PluginIntroSpect.id)!.latestVersion }}</ActionButton>
         <Badge v-else-if="isInstalled(app.PluginIntroSpect.id)" variant="success">Installed</Badge>
         <ActionButton v-else size="sm" :action="() => install(app)">Install</ActionButton>
@@ -191,7 +191,7 @@ async function removeSource(source: Source) {
         <ActionButton v-if="updates?.has(app.PluginIntroSpect.id)" size="sm" :action="() => update(app)">Update to {{ updates.get(app.PluginIntroSpect.id)!.latestVersion }}</ActionButton>
         <Badge v-else-if="isInstalled(app.PluginIntroSpect.id)" variant="success">Installed</Badge>
         <ActionButton v-else size="sm" :action="() => install(app)">Install</ActionButton>
-        <Button variant="ghost" size="sm" class="ml-auto" @click="showDetails(app)">Details</Button>
+        <Button variant="info" size="sm" class="ml-auto" @click="showDetails(app)">Details</Button>
       </CardFooter>
     </Card>
   </div>
@@ -201,7 +201,7 @@ async function removeSource(source: Source) {
       <template #default="{ row }">
         <TableCell class="font-mono text-[0.8125rem] break-all whitespace-normal">{{ row.url }}</TableCell>
         <TableCell><Badge :variant="row.official ? 'success' : 'secondary'">{{ row.official ? 'Official' : 'Community' }}</Badge></TableCell>
-        <TableCell><IconButton v-if="!row.official" :icon="Trash2Icon" label="Remove" destructive @click="removeSource(row)" /></TableCell>
+        <TableCell><IconButton v-if="!row.official" :icon="Trash2Icon" label="Remove" variant="destructive-soft" @click="removeSource(row)" /></TableCell>
       </template>
     </DataTable>
     <TextField v-model="newSource" type="url" label="New source" placeholder="https://example.com/plugins/index.json" />

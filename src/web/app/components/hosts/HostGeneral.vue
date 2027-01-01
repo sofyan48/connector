@@ -51,7 +51,7 @@ const setPorts = (ports: string[]) => save(async () => {
     <SectionCard title="Hostname" description="Requests to these names are handled by this host.">
       <div class="flex items-center gap-2">
         <span class="min-w-0 font-medium break-all">{{ host.RootOrMatchingDomain }}</span>
-        <Button variant="outline" size="sm" @click="rename">
+        <Button variant="info" size="sm" @click="rename">
           <PencilIcon data-icon="inline-start" /> Rename
         </Button>
       </div>

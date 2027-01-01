@@ -90,7 +90,7 @@ async function apply() {
         <span class="w-12 text-right text-sm tabular-nums">{{ view.zoom }}%</span>
       </div>
       <DialogFooter>
-        <Button variant="ghost" @click="Object.assign(view, { zoom: 100, x: 0, y: 0 })">Reset</Button>
+        <Button variant="outline" @click="Object.assign(view, { zoom: 100, x: 0, y: 0 })">Reset</Button>
         <Button variant="outline" @click="emit('close')">Cancel</Button>
         <ActionButton :disabled="!image" :action="apply">Upload</ActionButton>
       </DialogFooter>

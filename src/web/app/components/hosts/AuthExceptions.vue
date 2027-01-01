@@ -75,7 +75,7 @@ async function remove(rule: Rule) {
           </div>
         </TableCell>
         <TableCell>
-          <IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row)" />
+          <IconButton :icon="Trash2Icon" label="Remove" variant="destructive-soft" @click="remove(row)" />
         </TableCell>
       </template>
     </DataTable>

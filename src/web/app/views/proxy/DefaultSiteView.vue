@@ -103,7 +103,7 @@ const flow = computed(() => {
     <TextField v-if="form.option === 2" v-model="form.redirect" label="Redirect to" placeholder="https://example.com" class="font-mono" />
     <template #footer>
       <ActionButton :disabled="!data" :action="save">Save</ActionButton>
-      <Button variant="ghost" @click="reload">Reset</Button>
+      <Button variant="outline" @click="reload">Reset</Button>
     </template>
   </SectionCard>
   <ThreatDetection host="/" />

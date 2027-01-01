@@ -68,7 +68,7 @@ function onKeydown(event: KeyboardEvent) {
       </div>
       <template #footer>
         <ActionButton :disabled="!dirty" :action="save">Save</ActionButton>
-        <Button variant="ghost" @click="mayLeave().then(ok => ok && emit('close'))">Close</Button>
+        <Button variant="outline" @click="mayLeave().then(ok => ok && emit('close'))">Close</Button>
       </template>
     </SectionCard>
   </div>

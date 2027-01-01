@@ -127,7 +127,7 @@ const lifetimes = [{ value: '30', label: '30 days' }, { value: '90', label: '90 
         <TableCell>{{ formatTime(row.LastUsed) }}</TableCell>
         <TableCell>{{ formatTime(row.Expires) }}</TableCell>
         <TableCell>{{ row.Ends ? formatTime(row.Ends) : 'Renews automatically' }}</TableCell>
-        <TableCell><IconButton :icon="Trash2Icon" label="Disconnect" destructive @click="disconnect(row)" /></TableCell>
+        <TableCell><IconButton :icon="Trash2Icon" label="Disconnect" variant="destructive-soft" @click="disconnect(row)" /></TableCell>
       </template>
     </DataTable>
   </SectionCard>

@@ -105,6 +105,20 @@ func parseCaptchaConfigFromRequest(r *http.Request) (*dynamicproxy.CaptchaConfig
 	}, nil
 }
 
+// keepCaptchaExceptions carries the exception rules of a host over to its new CAPTCHA settings.
+// The panel and the API cannot send these rules, so an edit would delete them otherwise.
+// They are also kept while the CAPTCHA is off, where updated is nil
+func keepCaptchaExceptions(updated *dynamicproxy.CaptchaConfig, current *dynamicproxy.CaptchaConfig) *dynamicproxy.CaptchaConfig {
+	if current == nil || len(current.ExceptionRules) == 0 {
+		return updated
+	}
+	if updated == nil {
+		updated = &dynamicproxy.CaptchaConfig{}
+	}
+	updated.ExceptionRules = current.ExceptionRules
+	return updated
+}
+
 // enabledUnlessTurnedOff reads a switch that is on in a new installation, where nothing is stored yet
 func enabledUnlessTurnedOff(key string) bool {
 	enabled := true
@@ -957,7 +971,7 @@ func ReverseProxyHandleEditEndpoint(w http.ResponseWriter, r *http.Request) {
 	newProxyEndpoint.RequireRateLimit = requireRateLimit
 	newProxyEndpoint.RateLimit = proxyRateLimit
 	newProxyEndpoint.RequireCaptcha = requireCaptcha
-	newProxyEndpoint.CaptchaConfig = captchaConfig
+	newProxyEndpoint.CaptchaConfig = keepCaptchaExceptions(captchaConfig, targetProxyEntry.CaptchaConfig)
 	newProxyEndpoint.UseStickySession = useStickySession
 	newProxyEndpoint.DisableUptimeMonitor = disbleUtm
 	newProxyEndpoint.UptimeMonitorURI = utmURI

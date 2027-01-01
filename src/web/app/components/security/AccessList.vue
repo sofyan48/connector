@@ -157,7 +157,7 @@ function scope(value: string) {
             <Badge v-if="scope(row.value)" variant="secondary" class="ml-2">{{ scope(row.value) }}</Badge>
           </TableCell>
           <TableCell v-if="whitelist" class="whitespace-normal">{{ row.comment }}</TableCell>
-          <TableCell><IconButton :icon="Trash2Icon" :label="`Remove ${row.value}`" destructive @click="removeIp(row.value)" /></TableCell>
+          <TableCell><IconButton :icon="Trash2Icon" :label="`Remove ${row.value}`" variant="destructive-soft" @click="removeIp(row.value)" /></TableCell>
         </template>
       </DataTable>
       <ListPager v-model:page="ips.page" v-model:size="ips.pageSize" :total="ips.total" :pages="ips.pages" />

@@ -97,7 +97,7 @@ function savePolicy() {
           </TableCell>
           <TableCell>{{ row.Direction === 0 ? 'Requests to the upstream' : 'Responses to the client' }}</TableCell>
           <TableCell>
-            <IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row.Key)" />
+            <IconButton :icon="Trash2Icon" label="Remove" variant="destructive-soft" @click="remove(row.Key)" />
           </TableCell>
         </template>
       </DataTable>

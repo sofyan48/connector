@@ -131,14 +131,14 @@ function mergeCertificates() {
         </TableCell>
         <TableCell class="text-muted-foreground text-[0.8125rem]">{{ row.LastModifiedDate }}</TableCell>
         <TableCell>
-          <div class="flex justify-end">
-            <ActionButton variant="ghost" size="sm" :action="() => renew(row)">
+          <div class="flex justify-end gap-1.5">
+            <ActionButton variant="success" size="sm" :action="() => renew(row)">
               <template #icon><RefreshCwIcon data-icon="inline-start" /></template>
               Renew
             </ActionButton>
             <IconButton v-if="!row.IsFallback" :icon="StarIcon" label="Use as fallback" @click="setFallback(row)" />
             <IconButton :icon="DownloadIcon" label="Download" @click="download(row)" />
-            <IconButton :icon="Trash2Icon" label="Delete" destructive @click="remove(row)" />
+            <IconButton :icon="Trash2Icon" label="Delete" variant="destructive-soft" @click="remove(row)" />
           </div>
         </TableCell>
       </template>

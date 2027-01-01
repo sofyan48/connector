@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
+import type { ButtonVariants } from '@/components/ui/button'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 /** A button with only an icon. The label is its tooltip and accessible name. */
 defineOptions({ inheritAttrs: false })
-defineProps<{ icon: Component, label: string, destructive?: boolean, pending?: boolean }>()
+withDefaults(defineProps<{
+  icon: Component
+  label: string
+  variant?: ButtonVariants['variant']
+  pending?: boolean
+}>(), { variant: 'outline' })
 </script>
 
 <template>
@@ -14,10 +20,9 @@ defineProps<{ icon: Component, label: string, destructive?: boolean, pending?: b
     <TooltipTrigger as-child>
       <Button
         type="button"
-        variant="ghost"
+        :variant="variant"
         size="icon-sm"
         :aria-label="label"
-        :class="{ 'text-destructive hover:text-destructive': destructive }"
         :disabled="pending"
         v-bind="$attrs"
       >

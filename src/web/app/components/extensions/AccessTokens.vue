@@ -53,7 +53,7 @@ async function revoke(token: AccessToken) {
         <TableCell>{{ formatTime(row.Created) }}</TableCell>
         <TableCell>{{ formatTime(row.Expires, 'Never') }} <Badge v-if="row.Expired" variant="destructive">Expired</Badge></TableCell>
         <TableCell>{{ formatTime(row.LastUsed, 'Never') }}</TableCell>
-        <TableCell><IconButton :icon="Trash2Icon" label="Revoke" destructive @click="revoke(row)" /></TableCell>
+        <TableCell><IconButton :icon="Trash2Icon" label="Revoke" variant="destructive-soft" @click="revoke(row)" /></TableCell>
       </template>
     </DataTable>
     <FormDialog v-model:open="open" title="Create token" :submit="create">

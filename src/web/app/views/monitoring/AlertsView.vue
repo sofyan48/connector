@@ -104,9 +104,9 @@ async function remove(channel: Channel) {
           <ul class="flex flex-wrap gap-1.5" aria-label="Alerts"><li v-for="event in row.Events" :key="event"><Badge variant="secondary">{{ events[event]?.[0] ?? event }}</Badge></li></ul>
           <template #footer>
             <ActionButton variant="outline" size="sm" :action="() => test(row)"><template #icon><SendIcon data-icon="inline-start" /></template>Test</ActionButton>
-            <div class="ml-auto flex">
-              <IconButton :icon="PencilIcon" :label="`Edit ${row.Name}`" @click="edit(row)" />
-              <IconButton :icon="Trash2Icon" :label="`Remove ${row.Name}`" destructive @click="remove(row)" />
+            <div class="ml-auto flex gap-1.5">
+              <IconButton :icon="PencilIcon" variant="info" :label="`Edit ${row.Name}`" @click="edit(row)" />
+              <IconButton :icon="Trash2Icon" :label="`Remove ${row.Name}`" variant="destructive-soft" @click="remove(row)" />
             </div>
           </template>
         </SectionCard>

@@ -73,7 +73,7 @@ async function reset(asset: string, label: string) {
     </SectionCard>
 
     <SectionCard title="Images" description="SVG, PNG, JPG or WEBP, up to 8 MB. Changes show at once on new visits of the login page.">
-      <template #action><Button variant="outline" size="sm" @click="reset('all', 'all texts and images')">Restore all defaults</Button></template>
+      <template #action><Button variant="destructive-soft" size="sm" @click="reset('all', 'all texts and images')">Restore all defaults</Button></template>
       <div v-for="asset in data?.assets" :key="asset.key" class="flex flex-wrap items-center gap-4">
         <div class="flex h-28 w-40 items-center justify-center overflow-hidden rounded-lg border p-2" :class="asset.key === 'watermark' || asset.key === 'wallpaper' ? 'bg-neutral-800' : 'bg-white'">
           <img :src="asset.url" alt="" class="max-h-full max-w-full object-contain">
@@ -87,8 +87,8 @@ async function reset(asset: string, label: string) {
           <p class="text-muted-foreground">{{ asset.description }}</p>
           <p class="text-muted-foreground">Recommended size: {{ asset.width }} × {{ asset.height }} pixels</p>
           <div class="mt-1 flex gap-2">
-            <Button variant="outline" size="sm" @click="pick(asset)">Replace</Button>
-            <Button v-if="asset.customized" variant="ghost" size="sm" @click="reset(asset.key, asset.label)">Restore default</Button>
+            <Button variant="info" size="sm" @click="pick(asset)">Replace</Button>
+            <Button v-if="asset.customized" variant="destructive-soft" size="sm" @click="reset(asset.key, asset.label)">Restore default</Button>
           </div>
         </div>
       </div>

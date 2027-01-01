@@ -191,14 +191,14 @@ const attentionUnknown = computed(() => uptime.error || certificates.error.value
       <StatusBadge v-if="ingress.running" variant="success">Online on port {{ ingress.port }}</StatusBadge>
       <StatusBadge v-else-if="ingress.running === false" variant="destructive">Offline</StatusBadge>
     </template>
-    <Button v-if="ingress.running === false" :disabled="switching" @click="setRunning(true)">
+    <Button v-if="ingress.running === false" variant="success" :disabled="switching" @click="setRunning(true)">
       <Spinner v-if="switching" data-icon="inline-start" />
       <PlayIcon v-else data-icon="inline-start" />
       Start proxy
     </Button>
     <AlertDialog v-else-if="ingress.running && !ingress.proxied">
       <AlertDialogTrigger as-child>
-        <Button variant="outline" :disabled="switching">
+        <Button variant="warning" :disabled="switching">
           <Spinner v-if="switching" data-icon="inline-start" />
           <SquareIcon v-else data-icon="inline-start" />
           Stop proxy

@@ -121,10 +121,10 @@ async function remove(template: Template) {
           <p :class="{ 'text-muted-foreground': !row.UsedBy?.length }">{{ row.UsedBy?.join(', ') || 'Not in use' }}</p>
           <div class="mt-auto flex items-center justify-between gap-2">
             <p class="text-muted-foreground text-xs">{{ formatBytes(row.Size) }}, {{ new Date(row.ModTime * 1000).toLocaleDateString() }}</p>
-            <div class="-mr-2 flex shrink-0">
-              <IconButton :icon="PencilIcon" :label="`Edit ${row.Name}`" @click="edit(row.Name)" />
-              <IconButton :icon="TextCursorInputIcon" :label="`Rename ${row.Name}`" @click="openRename(row.Name)" />
-              <IconButton :icon="Trash2Icon" :label="`Delete ${row.Name}`" destructive @click="remove(row)" />
+            <div class="flex shrink-0 gap-1.5">
+              <IconButton :icon="PencilIcon" variant="info" :label="`Edit ${row.Name}`" @click="edit(row.Name)" />
+              <IconButton :icon="TextCursorInputIcon" variant="info" :label="`Rename ${row.Name}`" @click="openRename(row.Name)" />
+              <IconButton :icon="Trash2Icon" :label="`Delete ${row.Name}`" variant="destructive-soft" @click="remove(row)" />
             </div>
           </div>
         </div>

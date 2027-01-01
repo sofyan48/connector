@@ -139,7 +139,7 @@ const dayLabel = (point: { Label: string }) => parseDate(point.Label).toLocaleDa
     <TabsContent value="log">
       <Notice v-if="logError" kind="error">{{ logError }}</Notice>
       <div ref="viewer" class="ink flex h-[70svh] min-h-80 flex-col rounded-3xl">
-        <div class="flex items-center border-b px-3 py-2 sm:pl-6">
+        <div class="flex items-center gap-1.5 border-b px-3 py-2 sm:pl-6">
           <span class="text-muted-foreground mr-auto min-w-0 truncate font-mono text-[0.8125rem]">{{ file }}</span>
           <IconButton :icon="RefreshCwIcon" label="Refresh" @click="reloadLog" />
           <IconButton :icon="ArrowDownToLineIcon" label="Scroll to the end" @click="scrollToEnd" />

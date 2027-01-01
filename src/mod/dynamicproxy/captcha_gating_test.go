@@ -170,3 +170,32 @@ func TestHandleCaptchaGating_VerificationSendsTrustedProxyClientIP(t *testing.T)
 		t.Errorf("remoteip sent to provider = %q, expected the trusted proxy client IP 198.51.100.7", got)
 	}
 }
+
+// A session must not open other hosts, which can use a stricter provider or score
+func TestHandleCaptchaGating_SessionOnlyValidForItsHost(t *testing.T) {
+	stubCaptchaProvider(t)
+	router := newTestCaptchaRouter(t, false)
+	solved := newTestCaptchaEndpoint("")
+	other := newTestCaptchaEndpoint("")
+	other.RootOrMatchingDomain = "other.example.com"
+
+	w := httptest.NewRecorder()
+	router.handleCaptchaGating(w, newTestCaptchaVerifyRequest("203.0.113.5:44321", nil), solved)
+	cookies := w.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("expected a session cookie, got %d cookies", len(cookies))
+	}
+
+	challenged := func(sep *ProxyEndpoint) bool {
+		r := newTestRequest("203.0.113.5:44321", nil)
+		r.AddCookie(cookies[0])
+		_, challenged := router.handleCaptchaGating(httptest.NewRecorder(), r, sep)
+		return challenged
+	}
+	if challenged(solved) {
+		t.Error("the host where the CAPTCHA was solved asked for it again")
+	}
+	if !challenged(other) {
+		t.Error("the session of another host skipped the CAPTCHA challenge")
+	}
+}

@@ -39,6 +39,21 @@ Open http://localhost:3000. Requests to the API go to http://localhost:8000, set
 
 Use the components in `app/components/ui`, add more with `bunx shadcn-vue@latest add <name>`.
 
+## Buttons
+
+The colour of a button tells what it does. Pick the `variant` of `Button`, `ActionButton` or `IconButton` by this table:
+
+| Variant | For |
+| --- | --- |
+| `default` | The main action: save, add, install |
+| `outline` | Neutral actions: cancel, refresh, download |
+| `info` | Ways into an item: edit, rename, details |
+| `success` | Start, enable, renew, unban |
+| `warning` | Stop, disable, log out users |
+| `destructive` | Delete, in a dialog or as the action of a page |
+| `destructive-soft` | Delete, clear or ban in a row or next to a main action |
+| `ghost` | Only icons in the navigation and links back to a list |
+
 ## State
 
 | What | Where |

@@ -58,7 +58,7 @@ async function clear() {
     </div>
     <template #footer>
       <ActionButton :disabled="!data" :action="save">Save</ActionButton>
-      <Button variant="ghost" @click="clear">Clear</Button>
+      <Button variant="destructive-soft" @click="clear">Clear</Button>
     </template>
   </SectionCard>
 </template>

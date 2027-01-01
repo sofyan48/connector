@@ -82,7 +82,7 @@ async function remove() {
       <Button v-if="!name.includes('*')" variant="outline" as-child>
         <a :href="`//${name}`" target="_blank" rel="noopener"><ExternalLinkIcon data-icon="inline-start" /> Open</a>
       </Button>
-      <ActionButton variant="outline" :action="toggle">{{ host.Disabled ? 'Enable' : 'Disable' }}</ActionButton>
+      <ActionButton :variant="host.Disabled ? 'success' : 'warning'" :action="toggle">{{ host.Disabled ? 'Enable' : 'Disable' }}</ActionButton>
       <Button variant="destructive" @click="remove">
         <Trash2Icon data-icon="inline-start" /> Delete
       </Button>
@@ -124,7 +124,7 @@ async function remove() {
   <div v-if="dirty" class="ink sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl py-3 pr-3 pl-5 shadow-lg">
     <p class="text-sm font-medium">You have unsaved changes</p>
     <div class="ml-auto flex gap-2">
-      <Button variant="ghost" @click="reset">Discard</Button>
+      <Button variant="outline" @click="reset">Discard</Button>
       <ActionButton :action="save">Save changes</ActionButton>
     </div>
   </div>

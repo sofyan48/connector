@@ -30,7 +30,7 @@ function add() {
         <TableCell>{{ row.username }}</TableCell>
         <TableCell class="text-muted-foreground">Hidden</TableCell>
         <TableCell>
-          <IconButton :icon="Trash2Icon" label="Remove" destructive @click="credentials = credentials.filter(c => c !== row)" />
+          <IconButton :icon="Trash2Icon" label="Remove" variant="destructive-soft" @click="credentials = credentials.filter(c => c !== row)" />
         </TableCell>
       </template>
     </DataTable>

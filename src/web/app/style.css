@@ -24,6 +24,11 @@
     --color-success-soft: var(--success-soft);
     --color-warning-soft: var(--warning-soft);
     --color-destructive-soft: var(--destructive-soft);
+    --color-danger: var(--danger);
+    --color-danger-foreground: var(--danger-foreground);
+    --color-control: var(--control);
+    --color-control-hover: var(--control-hover);
+    --color-control-border: var(--control-border);
     --color-tag: oklch(var(--tag-text) var(--tag-hue, 255));
     --color-tag-soft: oklch(var(--tag-fill) var(--tag-hue, 255));
     --color-violet: var(--violet);
@@ -92,6 +97,13 @@
     --warning-soft: #fbeed4;
     --destructive: #b02923;
     --destructive-soft: #fce6e4;
+    /* Filled red button, the same in both themes */
+    --danger: #c5352d;
+    --danger-foreground: #ffffff;
+    /* Neutral button. Differs from the page, a card and a field. */
+    --control: #e5e7ea;
+    --control-hover: #d7dade;
+    --control-border: #adb5bd;
     --violet: #6549ad;
     --tag-text: 0.42 0.12;
     --tag-fill: 0.93 0.05;
@@ -138,6 +150,9 @@
     --warning-soft: #40321a;
     --destructive: #ff9d96;
     --destructive-soft: #482422;
+    --control: #37424c;
+    --control-hover: #44515d;
+    --control-border: #637382;
     --violet: #c5b4f5;
     --violet-soft: #322a4f;
     --tag-text: 0.87 0.09;
@@ -184,6 +199,9 @@
     --warning-soft: #40321a;
     --destructive: #ff9d96;
     --destructive-soft: #482422;
+    --control: #2b3843;
+    --control-hover: #384752;
+    --control-border: #566775;
     --violet: #c5b4f5;
     --violet-soft: #322a4f;
 }

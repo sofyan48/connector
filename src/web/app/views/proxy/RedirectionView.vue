@@ -108,9 +108,9 @@ const link = (url: string) => /^https?:/.test(url) ? url : `https://${url}`
             <Switch :model-value="row.Enabled" :aria-label="`Enable ${row.RedirectURL}`" @update:model-value="on => toggle(row, on)" />
           </TableCell>
           <TableCell>
-            <div class="flex justify-end">
-              <IconButton :icon="PencilIcon" label="Edit" @click="edit(row)" />
-              <IconButton :icon="Trash2Icon" label="Delete" destructive @click="remove(row)" />
+            <div class="flex justify-end gap-1.5">
+              <IconButton :icon="PencilIcon" variant="info" label="Edit" @click="edit(row)" />
+              <IconButton :icon="Trash2Icon" label="Delete" variant="destructive-soft" @click="remove(row)" />
             </div>
           </TableCell>
         </template>

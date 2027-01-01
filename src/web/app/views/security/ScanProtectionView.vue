@@ -156,8 +156,8 @@ async function unban(source: string) {
         </TableCell>
         <TableCell>
           <div class="flex justify-end gap-2">
-            <Button variant="outline" size="sm" @click="banning = { ip: row.Source, reason: row.Reason }">Change</Button>
-            <Button variant="outline" size="sm" @click="unban(row.Source)">Unban</Button>
+            <Button variant="info" size="sm" @click="banning = { ip: row.Source, reason: row.Reason }">Change</Button>
+            <Button variant="success" size="sm" @click="unban(row.Source)">Unban</Button>
           </div>
         </TableCell>
       </template>

@@ -34,7 +34,7 @@ async function toggle(client: Client) {
         <TableCell class="font-medium tabular-nums">{{ row.Count.toLocaleString() }}</TableCell>
         <TableCell>{{ row.CountryCode ? countryName(row.CountryCode) : 'LAN or reserved' }}</TableCell>
         <TableCell>
-          <Button size="sm" :variant="row.Banned ? 'outline' : 'destructive'" :disabled="!enabled" @click="toggle(row)">{{ row.Banned ? 'Unban' : 'Ban' }}</Button>
+          <Button size="sm" :variant="row.Banned ? 'success' : 'destructive-soft'" :disabled="!enabled" @click="toggle(row)">{{ row.Banned ? 'Unban' : 'Ban' }}</Button>
         </TableCell>
       </template>
     </DataTable>

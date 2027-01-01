@@ -78,7 +78,7 @@ async function reset() {
     ]"
   />
   <SectionCard title="Trusted proxies" :description="textMode ? 'One entry per line: address or CIDR, description. Lines that start with # are ignored.' : undefined">
-    <template v-if="!textMode" #action><Button variant="outline" size="sm" @click="editText">Edit as text</Button></template>
+    <template v-if="!textMode" #action><Button variant="info" size="sm" @click="editText">Edit as text</Button></template>
     <TextField v-if="textMode" v-model="text" multiline rows="14" label="Entries" class="font-mono text-xs" spellcheck="false" />
     <template v-else>
       <SearchInput v-model="proxies.search" placeholder="Search trusted proxies" />
@@ -87,9 +87,9 @@ async function reset() {
           <TableCell class="font-mono font-medium">{{ row.IP }}</TableCell>
           <TableCell>{{ row.Desc }}</TableCell>
           <TableCell>
-            <div class="flex justify-end">
-              <IconButton :icon="PencilIcon" label="Edit" @click="edit(row)" />
-              <IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row)" />
+            <div class="flex justify-end gap-1.5">
+              <IconButton :icon="PencilIcon" variant="info" label="Edit" @click="edit(row)" />
+              <IconButton :icon="Trash2Icon" label="Remove" variant="destructive-soft" @click="remove(row)" />
             </div>
           </TableCell>
         </template>
@@ -99,9 +99,9 @@ async function reset() {
     <template #footer>
       <template v-if="textMode">
         <ActionButton :action="saveText">Save</ActionButton>
-        <Button variant="ghost" @click="textMode = false">Cancel</Button>
+        <Button variant="outline" @click="textMode = false">Cancel</Button>
       </template>
-      <Button variant="outline" @click="reset">Restore defaults</Button>
+      <Button variant="destructive-soft" @click="reset">Restore defaults</Button>
     </template>
   </SectionCard>
   <FormDialog v-model:open="open" :title="editing ? 'Edit trusted proxy' : 'Add trusted proxy'" :submit="submit">

@@ -147,9 +147,9 @@ async function remove(host: ProxyHost) {
             <Switch :model-value="!host.Disabled" :aria-label="`Enable ${host.RootOrMatchingDomain}`" @update:model-value="on => toggle(host, on)" />
           </TableCell>
           <TableCell>
-            <div class="flex justify-end">
-              <IconButton :icon="PencilIcon" label="Edit" @click="$router.push(hostPath(host.RootOrMatchingDomain))" />
-              <IconButton :icon="Trash2Icon" label="Delete" destructive @click="remove(host)" />
+            <div class="flex justify-end gap-1.5">
+              <IconButton :icon="PencilIcon" variant="info" label="Edit" @click="$router.push(hostPath(host.RootOrMatchingDomain))" />
+              <IconButton :icon="Trash2Icon" label="Delete" variant="destructive-soft" @click="remove(host)" />
             </div>
           </TableCell>
         </template>

@@ -123,9 +123,9 @@ async function remove(vdir: VirtualDirectory) {
               <Badge v-if="row.RequireTLS" :variant="row.SkipCertValidations ? 'warning' : 'success'">{{ row.SkipCertValidations ? 'TLS, not verified' : 'TLS' }}</Badge>
             </template>
           </div>
-          <div class="ml-auto flex">
-            <IconButton :icon="PencilIcon" :label="`Edit ${row.MatchingPath}`" @click="edit(row)" />
-            <IconButton :icon="Trash2Icon" :label="`Remove ${row.MatchingPath}`" destructive @click="remove(row)" />
+          <div class="ml-auto flex gap-1.5">
+            <IconButton :icon="PencilIcon" variant="info" :label="`Edit ${row.MatchingPath}`" @click="edit(row)" />
+            <IconButton :icon="Trash2Icon" :label="`Remove ${row.MatchingPath}`" variant="destructive-soft" @click="remove(row)" />
           </div>
         </li>
       </ul>

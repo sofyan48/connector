@@ -85,7 +85,7 @@ openssl pkcs12 -export -inkey client.key -in client.crt -certfile ca.crt -out cl
             <span v-if="!row.UsedBy?.length" class="text-muted-foreground">Not used</span>
           </div>
         </TableCell>
-        <TableCell><IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row)" /></TableCell>
+        <TableCell><IconButton :icon="Trash2Icon" label="Remove" variant="destructive-soft" @click="remove(row)" /></TableCell>
       </template>
     </DataTable>
     <Notice v-if="clientCAs.cas?.some(ca => ca.Expired)" kind="warning">Clients with a certificate from an expired CA are rejected.</Notice>

@@ -53,7 +53,7 @@ async function clear() {
   <BanDialog v-model="banning" @banned="reload" />
   <PageHeader title="Security Events" description="What WAF rules, exploit checks, scan protection, rate limits and threat detection detected. Repeated detections of a client are counted in one row.">
     <Button variant="outline" @click="reload">Refresh</Button>
-    <Button variant="outline" :disabled="!data?.Total" @click="clear">Clear</Button>
+    <Button variant="destructive-soft" :disabled="!data?.Total" @click="clear">Clear</Button>
   </PageHeader>
   <SectionCard :title="data ? `${data.Total.toLocaleString()} events` : 'Events'" description="Up to 2,000 events are kept. The details show the latest requests of an event, with cookies, passwords and tokens hidden.">
     <div class="flex flex-wrap gap-2.5">
@@ -86,7 +86,7 @@ async function clear() {
         <TableCell class="align-top">
           <div class="font-mono font-medium">{{ row.IP }}</div>
           <div class="text-muted-foreground text-[0.8125rem]">{{ row.Country ? countryName(row.Country) : 'Unknown' }}</div>
-          <Button variant="destructive" size="sm" class="mt-2" :disabled="data?.Banned[row.IP] || !!data?.BanProblems[row.IP]" @click="banning = { ip: row.IP, reason: `${row.Rule} on ${row.Host}` }"><BanIcon data-icon="inline-start" />{{ data?.Banned[row.IP] ? 'Banned' : 'Ban IP' }}</Button>
+          <Button variant="destructive-soft" size="sm" class="mt-2" :disabled="data?.Banned[row.IP] || !!data?.BanProblems[row.IP]" @click="banning = { ip: row.IP, reason: `${row.Rule} on ${row.Host}` }"><BanIcon data-icon="inline-start" />{{ data?.Banned[row.IP] ? 'Banned' : 'Ban IP' }}</Button>
         </TableCell>
         <TableCell class="min-w-64 align-top break-all whitespace-normal">
           <div class="font-mono text-[0.8125rem] font-medium">{{ row.Method }} {{ row.Path }}</div>
@@ -94,7 +94,7 @@ async function clear() {
           <div class="text-muted-foreground text-[0.8125rem]">{{ row.UserAgent || '(no User-Agent)' }}</div>
         </TableCell>
         <TableCell class="align-top text-lg font-semibold tabular-nums">{{ row.Count }}</TableCell>
-        <TableCell class="align-top"><Button variant="outline" size="sm" as-child><RouterLink :to="`/security-events/${row.ID}`">Details</RouterLink></Button></TableCell>
+        <TableCell class="align-top"><Button variant="info" size="sm" as-child><RouterLink :to="`/security-events/${row.ID}`">Details</RouterLink></Button></TableCell>
       </template>
     </DataTable>
     <PageButtons v-model="page" :pages="data?.Pages ?? 1" />

@@ -84,7 +84,7 @@ curl -X PUT -H "Authorization: Bearer <token>" -d '{"target": "https://www.examp
         <TableCell class="font-mono text-[0.8125rem]">{{ row.upstream }}</TableCell>
         <TableCell class="whitespace-normal"><Badge :variant="statusVariants[row.status] ?? 'warning'">{{ row.status }}</Badge><p v-if="row.error" class="text-destructive mt-1 text-[0.8125rem]">{{ row.error }}</p></TableCell>
         <TableCell>{{ row.certificate_expires ? new Date(row.certificate_expires).toLocaleDateString() : '–' }}</TableCell>
-        <TableCell><IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row)" /></TableCell>
+        <TableCell><IconButton :icon="Trash2Icon" label="Remove" variant="destructive-soft" @click="remove(row)" /></TableCell>
       </template>
     </DataTable>
   </SectionCard>

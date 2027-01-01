@@ -89,9 +89,9 @@ async function remove(rule: WAFRule) {
           <Switch :model-value="row.preview" aria-label="Preview only" @update:model-value="on => setPreview(row, on)" />
         </TableCell>
         <TableCell>
-          <div class="flex justify-end">
-            <IconButton :icon="PencilIcon" label="Edit" @click="edit(row)" />
-            <IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row)" />
+          <div class="flex justify-end gap-1.5">
+            <IconButton :icon="PencilIcon" variant="info" label="Edit" @click="edit(row)" />
+            <IconButton :icon="Trash2Icon" label="Remove" variant="destructive-soft" @click="remove(row)" />
           </div>
         </TableCell>
       </template>

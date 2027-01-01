@@ -88,11 +88,11 @@ const saveInterval = () => run(async () => {
         <TableCell>{{ pluginType(row.Spec) }}</TableCell>
         <TableCell><StatusBadge :variant="row.Enabled ? 'success' : 'secondary'">{{ row.Enabled ? 'Running' : 'Stopped' }}</StatusBadge></TableCell>
         <TableCell>
-          <div class="flex justify-end gap-1">
-            <ActionButton v-if="row.SupportHotRebuild" variant="ghost" size="sm" :action="() => rebuild(row)">Rebuild</ActionButton>
-            <ActionButton variant="outline" size="sm" :action="() => setEnabled(row, !row.Enabled)">{{ row.Enabled ? 'Stop' : 'Start' }}</ActionButton>
-            <IconButton :icon="InfoIcon" label="Details" @click="showDetails(row)" />
-            <IconButton :icon="Trash2Icon" label="Uninstall" destructive @click="uninstall(row)" />
+          <div class="flex justify-end gap-1.5">
+            <ActionButton v-if="row.SupportHotRebuild" variant="outline" size="sm" :action="() => rebuild(row)">Rebuild</ActionButton>
+            <ActionButton :variant="row.Enabled ? 'warning' : 'success'" size="sm" :action="() => setEnabled(row, !row.Enabled)">{{ row.Enabled ? 'Stop' : 'Start' }}</ActionButton>
+            <IconButton :icon="InfoIcon" variant="info" label="Details" @click="showDetails(row)" />
+            <IconButton :icon="Trash2Icon" label="Uninstall" variant="destructive-soft" @click="uninstall(row)" />
           </div>
         </TableCell>
       </template>

@@ -139,9 +139,9 @@ async function remove(upstream: Upstream) {
           </div>
         </TableCell>
         <TableCell>
-          <div class="flex justify-end">
-            <IconButton :icon="PencilIcon" label="Edit" @click="edit(upstream, active)" />
-            <IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(upstream)" />
+          <div class="flex justify-end gap-1.5">
+            <IconButton :icon="PencilIcon" variant="info" label="Edit" @click="edit(upstream, active)" />
+            <IconButton :icon="Trash2Icon" label="Remove" variant="destructive-soft" @click="remove(upstream)" />
           </div>
         </TableCell>
       </template>

@@ -84,7 +84,7 @@ async function applyBulk(action: 'add' | 'remove') {
       </details>
       <template #footer>
         <ActionButton :disabled="!data" :action="save">Save</ActionButton>
-        <Button variant="ghost" @click="clear">Clear</Button>
+        <Button variant="destructive-soft" @click="clear">Clear</Button>
       </template>
     </SectionCard>
 
@@ -100,7 +100,7 @@ async function applyBulk(action: 'add' | 'remove') {
       </dl>
       <template #footer>
         <ActionButton variant="outline" :action="() => applyBulk('add')">Add to hosts with Forward Auth</ActionButton>
-        <ActionButton variant="outline" :action="() => applyBulk('remove')">Remove from other hosts</ActionButton>
+        <ActionButton variant="destructive-soft" :action="() => applyBulk('remove')">Remove from other hosts</ActionButton>
       </template>
     </SectionCard>
   </Columns>

@@ -172,7 +172,7 @@ const shorten = (text: string, length: number) => text.length > length ? `${text
             </g>
           </svg>
         </div>
-        <div class="bg-card absolute top-3 right-3 flex rounded-lg border p-0.5">
+        <div class="bg-card absolute top-3 right-3 flex gap-1 rounded-xl border p-1">
           <IconButton :icon="ZoomOutIcon" label="Zoom out" @click="zoomBy(1 / 1.2)" />
           <IconButton :icon="ZoomInIcon" label="Zoom in" @click="zoomBy(1.2)" />
           <IconButton :icon="ScanIcon" label="Fit the diagram" @click="reset" />

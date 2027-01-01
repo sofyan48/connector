@@ -55,8 +55,8 @@ async function remove() {
         <SelectField v-model="selected" label="Rule" :options="access.options" :description="rule?.Desc" />
       </div>
       <div class="flex gap-2 sm:mt-7">
-        <Button variant="outline" :disabled="!rule" @click="edit(true)"><PencilIcon data-icon="inline-start" /> Edit</Button>
-        <Button variant="outline" class="text-destructive hover:text-destructive" :disabled="!rule || selected === 'default'" @click="remove"><Trash2Icon data-icon="inline-start" /> Delete</Button>
+        <Button variant="info" :disabled="!rule" @click="edit(true)"><PencilIcon data-icon="inline-start" /> Edit</Button>
+        <Button variant="destructive-soft" :disabled="!rule || selected === 'default'" @click="remove"><Trash2Icon data-icon="inline-start" /> Delete</Button>
       </div>
     </div>
   </SectionCard>

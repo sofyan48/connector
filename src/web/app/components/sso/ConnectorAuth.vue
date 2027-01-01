@@ -109,7 +109,7 @@ const headers = [
       </details>
       <template #footer>
         <ActionButton :disabled="!gatewayState" :action="saveGateway">Save</ActionButton>
-        <Button variant="outline" @click="logoutAll">Log out all users</Button>
+        <Button variant="warning" @click="logoutAll">Log out all users</Button>
       </template>
     </SectionCard>
 
@@ -146,7 +146,7 @@ const headers = [
       </details>
       <template #footer>
         <ActionButton :disabled="!data" :action="save">Save</ActionButton>
-        <Button variant="ghost" @click="clear">Clear</Button>
+        <Button variant="destructive-soft" @click="clear">Clear</Button>
       </template>
     </SectionCard>
   </Columns>

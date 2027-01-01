@@ -55,9 +55,9 @@ async function remove(row: { ServerName: string, MacAddr: string }) {
         <TableCell class="font-medium">{{ row.ServerName }}</TableCell>
         <TableCell class="font-mono text-xs">{{ row.MacAddr }}</TableCell>
         <TableCell>
-          <div class="flex justify-end gap-1">
-            <ActionButton variant="outline" size="sm" :action="() => wake(row.MacAddr)">Wake up</ActionButton>
-            <IconButton :icon="Trash2Icon" label="Remove" destructive @click="remove(row)" />
+          <div class="flex justify-end gap-1.5">
+            <ActionButton variant="success" size="sm" :action="() => wake(row.MacAddr)">Wake up</ActionButton>
+            <IconButton :icon="Trash2Icon" label="Remove" variant="destructive-soft" @click="remove(row)" />
           </div>
         </TableCell>
       </template>
@@ -69,7 +69,7 @@ async function remove(row: { ServerName: string, MacAddr: string }) {
     </div>
     <template #footer>
       <ActionButton :action="add">Add server</ActionButton>
-      <ActionButton variant="ghost" :action="reloadFound">Refresh mDNS results</ActionButton>
+      <ActionButton variant="outline" :action="reloadFound">Refresh mDNS results</ActionButton>
     </template>
   </SectionCard>
 </template>

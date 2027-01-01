@@ -120,10 +120,10 @@ async function remove(rule: StreamRule) {
           <TableCell>{{ row.Timeout }} s</TableCell>
           <TableCell>{{ row.EnableLogging ? 'On' : 'Off' }}</TableCell>
           <TableCell>
-            <div class="flex justify-end">
-              <IconButton :icon="row.Running ? SquareIcon : PlayIcon" :label="row.Running ? 'Stop' : 'Start'" @click="toggle(row)" />
-              <IconButton :icon="PencilIcon" label="Edit" @click="edit(row)" />
-              <IconButton :icon="Trash2Icon" label="Delete" destructive @click="remove(row)" />
+            <div class="flex justify-end gap-1.5">
+              <IconButton :icon="row.Running ? SquareIcon : PlayIcon" :variant="row.Running ? 'warning' : 'success'" :label="row.Running ? 'Stop' : 'Start'" @click="toggle(row)" />
+              <IconButton :icon="PencilIcon" variant="info" label="Edit" @click="edit(row)" />
+              <IconButton :icon="Trash2Icon" label="Delete" variant="destructive-soft" @click="remove(row)" />
             </div>
           </TableCell>
         </template>

@@ -39,7 +39,7 @@ The panel sends these parameters to `/api/proxy/add` and `/api/proxy/edit`:
 | `captchaRecaptchaScore` | float | For Google reCAPTCHA v3: minimum score 0.0-1.0 (default: 0.5) |
 | `captchaPathPrefixes` | string | Path prefixes to protect, separated by new lines, commas or semicolons. Empty protects all paths |
 
-Both endpoints need a signed-in session and a CSRF token. An edit replaces all settings of the host, so parameters that are left out are reset. Use the admin panel to change single settings.
+Both endpoints need a signed-in session and a CSRF token. An edit replaces all settings of the host, so parameters that are left out are reset. Only the CAPTCHA exception rules are kept. Use the admin panel to change single settings.
 
 ### Configuration Storage
 
@@ -78,8 +78,7 @@ This ensures CAPTCHA verification happens after rate limiting but before authent
 
 You can exclude certain paths or IP addresses from CAPTCHA challenges. The rules are stored in `ExceptionRules` of the `CaptchaConfig` in the configuration file of the host. The admin panel and the API cannot set them.
 
-> [!WARNING]
-> Saving the host in the admin panel, or with `/api/proxy/edit`, removes its exception rules.
+Saving the host in the admin panel, or with `/api/proxy/edit`, keeps its exception rules. They are also kept while the CAPTCHA is off, and apply again when it is turned on.
 
 ### Exception Types
 
@@ -118,7 +117,7 @@ You can exclude certain paths or IP addresses from CAPTCHA challenges. The rules
 ### Session Store
 
 The CAPTCHA session store (`captcha.SessionStore`) is a global component that:
-- Stores session IDs with expiration times
+- Stores session IDs with their host and expiration time
 - Uses `sync.Map` for thread-safe concurrent access
 - Automatically cleans up expired sessions every 5 minutes
 
@@ -132,6 +131,8 @@ When a user successfully completes a CAPTCHA:
   - `Secure`: Yes if TLS is enabled
   - `SameSite`: Lax
   - `MaxAge`: Configurable (default 1 hour)
+
+A session is only valid on the host where the CAPTCHA was solved. Its cookie does not open other hosts, which can use a different provider or a stricter score.
 
 ## Provider Setup
 

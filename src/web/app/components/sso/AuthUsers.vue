@@ -119,10 +119,10 @@ function access(target: User) {
           <TableCell>{{ row.email || '–' }}</TableCell>
           <TableCell class="whitespace-normal">{{ access(row) }} <Badge v-if="row.useGroupPolicy" variant="violet">Policy</Badge></TableCell>
           <TableCell>
-            <div class="flex justify-end">
-              <Button v-if="row.enable2FA" variant="ghost" size="sm" @click="disable2fa(row)">Disable 2FA</Button>
-              <IconButton :icon="PencilIcon" label="Edit" @click="editUser(row)" />
-              <IconButton :icon="Trash2Icon" label="Delete" destructive @click="removeUser(row)" />
+            <div class="flex justify-end gap-1.5">
+              <Button v-if="row.enable2FA" variant="warning" size="sm" @click="disable2fa(row)">Disable 2FA</Button>
+              <IconButton :icon="PencilIcon" variant="info" label="Edit" @click="editUser(row)" />
+              <IconButton :icon="Trash2Icon" label="Delete" variant="destructive-soft" @click="removeUser(row)" />
             </div>
           </TableCell>
         </template>
@@ -137,9 +137,9 @@ function access(target: User) {
           <TableCell class="whitespace-normal">{{ row.description || '–' }}</TableCell>
           <TableCell class="whitespace-normal">{{ hostList(row.allowedHosts) }}</TableCell>
           <TableCell>
-            <div class="flex justify-end">
-              <IconButton :icon="PencilIcon" label="Edit" @click="editPolicy(row)" />
-              <IconButton :icon="Trash2Icon" label="Delete" destructive @click="removePolicy(row)" />
+            <div class="flex justify-end gap-1.5">
+              <IconButton :icon="PencilIcon" variant="info" label="Edit" @click="editPolicy(row)" />
+              <IconButton :icon="Trash2Icon" label="Delete" variant="destructive-soft" @click="removePolicy(row)" />
             </div>
           </TableCell>
         </template>
