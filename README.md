@@ -61,7 +61,8 @@ The documentation is at [sofyan48.github.io/connector](https://sofyan48.github.i
 - [API Integration](https://sofyan48.github.io/connector/api.html): add the domains of your customers from your application
 - [MCP for AI Clients](https://sofyan48.github.io/connector/mcp.html): let Claude and other AI clients read the state of your node
 - [Webhook Alerts](https://sofyan48.github.io/connector/alerts.html): receive alerts on your own server
-- [Security](https://sofyan48.github.io/connector/security.html): WAF rules, Scan Protection and Security Events
+- [Security](https://sofyan48.github.io/connector/security.html): WAF rules, Scan Protection and threat detection
+- [Security Events](https://sofyan48.github.io/connector/events.html): see what was detected and analyze attacks
 - [Connector Auth](https://sofyan48.github.io/connector/zorxauth.html): a login page for your hosts
 - [Plugins](https://sofyan48.github.io/connector/plugins/html/): install plugins or write your own
 

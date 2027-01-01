@@ -6,7 +6,7 @@ import { useSessionStore } from '@/stores/session'
 export const router = createRouter({
   history: createWebHashHistory(),
   // A tab of the same page keeps its position
-  scrollBehavior: (to, from, saved) => saved ?? (to.matched.at(-1) === from.matched.at(-1) && to.params.name === from.params.name ? false : { top: 0 }),
+  scrollBehavior: (to, from, saved) => saved ?? (to.matched.at(-1) === from.matched.at(-1) && to.params.name === from.params.name && to.params.id === from.params.id ? false : { top: 0 }),
   routes: [
     {
       path: '/login',
@@ -40,6 +40,7 @@ export const router = createRouter({
         { path: 'sso', component: () => import('@/views/security/SsoView.vue'), meta: { title: 'SSO / OAuth2' } },
         { path: 'scan-protection', component: () => import('@/views/security/ScanProtectionView.vue'), meta: { title: 'Scan Protection' } },
         { path: 'security-events', component: () => import('@/views/security/SecurityEventsView.vue'), meta: { title: 'Security Events' } },
+        { path: 'security-events/:id', component: () => import('@/views/security/SecurityEventView.vue'), props: true, meta: { title: 'Security event' } },
         { path: 'statistics', component: () => import('@/views/monitoring/StatisticsView.vue'), meta: { title: 'Statistics' } },
         { path: 'uptime', component: () => import('@/views/monitoring/UptimeView.vue'), meta: { title: 'Uptime' } },
         { path: 'alerts', component: () => import('@/views/monitoring/AlertsView.vue'), meta: { title: 'Alerts' } },

@@ -434,7 +434,7 @@ func TestGetClientIP_TrustedProxy_AllCandidatesInvalid(t *testing.T) {
 	req.RemoteAddr = "10.0.0.1:12345"
 	req.Header.Set("X-Real-Ip", "1.2.3.4<script>")
 	req.Header.Set("Fastly-Client-IP", "")
-	req.Header.Set("X-Forwarded-For", "garbage, 5.6.7.8")
+	req.Header.Set("X-Forwarded-For", "5.6.7.8, garbage")
 
 	ip := rule.GetClientIP(req)
 	if ip != "10.0.0.1" {
@@ -458,6 +458,47 @@ func TestGetClientIP_TrustedProxy_IPv6WithPort(t *testing.T) {
 	ip := rule.GetClientIP(req)
 	if ip != "2001:db8::1" {
 		t.Errorf("expected 2001:db8::1, got %q", ip)
+	}
+}
+
+// A client behind a trusted proxy can send any header itself. It must not be able to choose its
+// address, or it could avoid a ban and get others banned
+func TestGetClientIP_ForgedHeaders(t *testing.T) {
+	c, _ := newTestController(t)
+	c.AddTrustedProxy("10.0.0.0/8", "load balancers")
+	c.AddTrustedProxy("104.16.0.0/13", "Cloudflare")
+	rule := &AccessRule{TrustProxyHeadersOnly: true, parent: c}
+
+	const client, forged = "198.51.100.77", "203.0.113.200"
+	for name, test := range map[string]struct {
+		remote string
+		header http.Header
+		want   string
+	}{
+		"Cloudflare, forged X-Real-IP": {"104.16.5.1:443", http.Header{"Cf-Connecting-Ip": {client},
+			"X-Real-Ip": {forged}, "X-Forwarded-For": {forged + "," + client}}, client},
+		"Cloudflare, forged Fastly header": {"104.16.5.1:443", http.Header{"Cf-Connecting-Ip": {client},
+			"Fastly-Client-Ip": {forged}}, client},
+		"load balancer appends": {"10.0.0.1:443", http.Header{"X-Forwarded-For": {forged + ", " + client},
+			"X-Real-Ip": {forged}, "Cf-Connecting-Ip": {forged}, "Fastly-Client-Ip": {forged}}, client},
+		"load balancer adds a line":        {"10.0.0.1:443", http.Header{"X-Forwarded-For": {forged, client}}, client},
+		"forged entry is a trusted proxy":  {"10.0.0.1:443", http.Header{"X-Forwarded-For": {forged + ", 10.0.0.9, " + client}}, client},
+		"two load balancers":               {"10.0.0.1:443", http.Header{"X-Forwarded-For": {forged + ", " + client + ", 10.0.0.2"}}, client},
+		"Cloudflare before load balancer":  {"10.0.0.1:443", http.Header{"X-Forwarded-For": {forged + ", " + client + ", 104.16.5.1"}}, client},
+		"forged text":                      {"10.0.0.1:443", http.Header{"X-Forwarded-For": {forged + ", <x>, " + client}}, client},
+		"forged text before trusted proxy": {"10.0.0.1:443", http.Header{"X-Forwarded-For": {forged + ", <x>, 10.0.0.2"}}, "10.0.0.2"},
+		"only X-Real-IP":                   {"10.0.0.1:443", http.Header{"X-Real-Ip": {client}}, client},
+		"internal client":                  {"10.0.0.1:443", http.Header{"X-Forwarded-For": {"10.0.0.7, 10.0.0.2"}}, "10.0.0.7"},
+		"not a proxy":                      {client + ":443", http.Header{"X-Forwarded-For": {forged}, "X-Real-Ip": {forged}}, client},
+	} {
+		t.Run(name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req.RemoteAddr = test.remote
+			req.Header = test.header
+			if ip := rule.GetClientIP(req); ip != test.want {
+				t.Errorf("got %q, want %q", ip, test.want)
+			}
+		})
 	}
 }
 

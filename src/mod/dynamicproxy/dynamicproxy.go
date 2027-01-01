@@ -22,6 +22,7 @@ import (
 	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
 	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
 	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
+	"github.com/sofyan48/connector/mod/dynamicproxy/threatdetect"
 	"github.com/sofyan48/connector/mod/netutils"
 	"github.com/sofyan48/connector/mod/pathmatch"
 )
@@ -155,6 +156,7 @@ func NewDynamicProxy(option RouterOption) (*Router, error) {
 
 	thisRouter.ScanProtector = scanprotect.New(thisRouter.handleScannerBan)
 	thisRouter.SecurityEvents = secevents.New(thisRouter.resolveCountryCode)
+	thisRouter.threatDetector = threatdetect.New(thisRouter.handleThreat, thisRouter.logThreatDetection)
 
 	thisRouter.mux = &ProxyHandler{
 		Parent: &thisRouter,
@@ -447,6 +449,10 @@ func (router *Router) handleNonTLSRequest(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	// Threat detection, only observes the request and its response
+	r, finishInspection := router.beginThreatInspection(r, sep)
+	defer finishInspection()
+
 	// CAPTCHA Gating
 	if handled, _ := router.handleCaptchaGating(w, r, sep); handled {
 		return
@@ -518,6 +524,7 @@ func (router *Router) handleNonTLSRequest(w http.ResponseWriter, r *http.Request
 		Version:                 sep.parent.Option.HostVersion,
 		DevelopmentMode:         sep.parent.Option.DevelopmentMode,
 		AltSvc:                  router.getAltSvcValue(),
+		OnResponse:              threatdetect.ResponseHook(r),
 	})
 }
 

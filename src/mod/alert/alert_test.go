@@ -171,6 +171,29 @@ func TestScannerBans(t *testing.T) {
 	expect(t, m)
 }
 
+func TestThreats(t *testing.T) {
+	m, now := newTestManager(t)
+	m.ThreatDetected("192.0.2.1", "SQL injection", "a.com", false)
+	alerts := expect(t, m, "Threat detected")
+	if !strings.HasPrefix(alerts[0].Message, "SQL injection from 192.0.2.1 on a.com\n") {
+		t.Fatal(alerts[0].Message)
+	}
+	//Bans have their own pause
+	m.ScannerBanned("192.0.2.1", "Trap paths", "a.com")
+	expect(t, m, "Scanner banned")
+
+	for range 50 {
+		m.ThreatDetected("192.0.2.1", "Private key", "a.com", true)
+	}
+	expect(t, m)
+	*now = now.Add(31 * time.Minute)
+	m.tick()
+	alerts = expect(t, m, "50 threats detected")
+	if strings.Count(alerts[0].Message, "Private key in a response of a.com to 192.0.2.1") != 1 {
+		t.Fatal(alerts[0].Message)
+	}
+}
+
 func TestFailedLogins(t *testing.T) {
 	m, now := newTestManager(t)
 	for range 4 {
@@ -228,6 +251,7 @@ func TestDisabled(t *testing.T) {
 	none.ObserveUpstream("", "", 0)
 	none.RenewalFailed("", nil, nil)
 	none.ScannerBanned("", "", "")
+	none.ThreatDetected("", "", "", false)
 	none.LoginFailed("")
 	none.LoginSucceeded("", "")
 }

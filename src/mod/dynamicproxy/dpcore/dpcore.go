@@ -103,6 +103,9 @@ type ResponseRewriteRuleSet struct {
 	/* HTTP/3 (QUIC) */
 	AltSvc string //Alt-Svc header value to advertise HTTP/3 support; empty = no header
 
+	/* Response Inspection */
+	OnResponse func(*http.Response) //Called with the upstream response before it is sent to the client, optional. Not called for protocol upgrades
+
 	/* Upstream Response Information (written back by dpcore after the upstream responded) */
 	UpstreamLatency     time.Duration //Time from sending the request until the upstream response headers arrived (TTFB)
 	UpstreamContentType string        //Content-Type header of the upstream response
@@ -427,6 +430,7 @@ func (p *ReverseProxy) ProxyHTTP(rw http.ResponseWriter, req *http.Request, rrr 
 	}
 
 	markEmptyBody(outreq)
+	limitBody(outreq)
 
 	// Fix for #997
 	// Only leave the shared transport when the configuration needs to change.
@@ -496,6 +500,10 @@ func (p *ReverseProxy) ProxyHTTP(rw http.ResponseWriter, req *http.Request, rrr 
 			//rw.WriteHeader(http.StatusBadGateway)
 			return http.StatusBadGateway, err
 		}
+	}
+
+	if rrr.OnResponse != nil {
+		rrr.OnResponse(res)
 	}
 
 	//Add debug X-Proxy-By tracker

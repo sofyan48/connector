@@ -253,6 +253,7 @@ func ReverseProxyInit() {
 		DevelopmentMode: *development_build,
 		Logger:          SystemWideLogger,
 		OnScannerBan:    alertOnScannerBan,
+		OnThreat:        alertOnThreat,
 	})
 
 	if err != nil {
@@ -262,6 +263,7 @@ func ReverseProxyInit() {
 
 	dynamicProxyRouter = dprouter
 	loadScanProtectionSettings()
+	startBans()
 	startSecurityEvents()
 	// Signal that the router is ready
 	select {
@@ -753,6 +755,10 @@ func ReverseProxyHandleAddEndpoint(w http.ResponseWriter, r *http.Request) {
 			DefaultSiteValue:  dsVal,
 			RequireCaptcha:    requireCaptcha,
 			CaptchaConfig:     captchaConfig,
+		}
+		if dynamicProxyRouter.Root != nil {
+			//Not part of this form, see HandleSetThreatDetection
+			rootRoutingEndpoint.ThreatDetection = dynamicProxyRouter.Root.ThreatDetection
 		}
 		preparedRootProxyRoute, err := dynamicProxyRouter.PrepareProxyRoute(&rootRoutingEndpoint)
 		if err != nil {

@@ -39,6 +39,7 @@
             <a href="mcp.html" aria-current="page"><svg aria-hidden="true"><use href="img/icons.svg#bot"/></svg>MCP for AI Clients</a>
             <a href="alerts.html"><svg aria-hidden="true"><use href="img/icons.svg#bell"/></svg>Webhook Alerts</a>
             <a href="security.html"><svg aria-hidden="true"><use href="img/icons.svg#shield-check"/></svg>Security</a>
+            <a href="events.html"><svg aria-hidden="true"><use href="img/icons.svg#list"/></svg>Security Events</a>
             <a href="zorxauth.html"><svg aria-hidden="true"><use href="img/icons.svg#circle-user"/></svg>Connector Auth</a>
             <p>Plugins</p>
             <a href="plugins/html/index.html"><svg aria-hidden="true"><use href="img/icons.svg#blocks"/></svg>Plugin docs</a>
@@ -165,7 +166,7 @@ curl https://mcp.example.com/mcp \
 </tbody></table></div><p>Two of them have parameters. All parameters are optional.</p><div class="table"><table><thead><tr><th>Tool</th><th>Parameter</th><th>Value</th></tr></thead><tbody>
 <tr><td><code>get_traffic_summary</code></td><td><code>date</code></td><td><code>YYYY-MM-DD</code> in the time zone of the server, default today</td></tr>
 <tr><td><code>get_traffic_summary</code></td><td><code>top</code></td><td>Entries in each ranking, 1 to 50, default 10</td></tr>
-<tr><td><code>list_security_events</code></td><td><code>type</code></td><td><code>waf</code>, <code>exploit</code>, <code>scan</code> or <code>ratelimit</code></td></tr>
+<tr><td><code>list_security_events</code></td><td><code>type</code></td><td><code>waf</code>, <code>exploit</code>, <code>scan</code>, <code>ratelimit</code>, <code>threat</code> or <code>dataleak</code></td></tr>
 <tr><td><code>list_security_events</code></td><td><code>severity</code></td><td><code>low</code>, <code>medium</code> or <code>high</code></td></tr>
 <tr><td><code>list_security_events</code></td><td><code>action</code></td><td><code>blocked</code>, <code>banned</code> or <code>preview</code></td></tr>
 <tr><td><code>list_security_events</code></td><td><code>search</code></td><td>Part of the client, country, host, path, rule, detail or User-Agent</td></tr>

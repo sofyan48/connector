@@ -14,6 +14,7 @@ import (
 	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
 	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
 	"github.com/sofyan48/connector/mod/dynamicproxy/rewrite"
+	"github.com/sofyan48/connector/mod/dynamicproxy/threatdetect"
 	"github.com/sofyan48/connector/mod/plugins"
 	"github.com/sofyan48/connector/mod/statistic"
 	"github.com/sofyan48/connector/mod/websocketproxy"
@@ -185,6 +186,7 @@ func (h *ProxyHandler) hostRequest(w http.ResponseWriter, r *http.Request, targe
 		Version:                        target.parent.Option.HostVersion,
 		DevelopmentMode:                target.parent.Option.DevelopmentMode,
 		AltSvc:                         h.Parent.getAltSvcValue(),
+		OnResponse:                     threatdetect.ResponseHook(r),
 	}
 	statusCode, err := selectedUpstream.ServeHTTP(w, r, rrr)
 
@@ -343,6 +345,7 @@ func (h *ProxyHandler) vdirRequest(w http.ResponseWriter, r *http.Request, targe
 		Version:                        target.parent.parent.Option.HostVersion,
 		DevelopmentMode:                target.parent.parent.Option.DevelopmentMode,
 		AltSvc:                         h.Parent.getAltSvcValue(),
+		OnResponse:                     threatdetect.ResponseHook(r),
 	}
 	statusCode, err := target.proxy.ServeHTTP(w, r, rrr)
 

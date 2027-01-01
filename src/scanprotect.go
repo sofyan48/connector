@@ -8,13 +8,64 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"strconv"
+	"sync"
+	"time"
 
 	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
 	"github.com/sofyan48/connector/mod/utils"
 )
 
-const scanProtectionDBKey = "scanProtection"
+const (
+	scanProtectionDBKey = "scanProtection"
+	bansSaveInterval    = 5 * time.Second //Limits writes to the disk during an attack
+	bansDBKey           = "scanProtectionBans"
+)
+
+var savedBansMutex sync.Mutex //Keeps the saved bans in the order of the changes
+
+// saveBans saves all bans for the next start
+func saveBans() error {
+	savedBansMutex.Lock()
+	defer savedBansMutex.Unlock()
+	err := sysdb.Write("settings", bansDBKey, dynamicProxyRouter.ScanProtector.Bans())
+	if err != nil {
+		SystemWideLogger.PrintAndLog("scan-protection", "Unable to save the bans", err)
+	}
+	return err
+}
+
+// saveNewBans saves the bans if there are new automatic ones
+func saveNewBans() {
+	if dynamicProxyRouter.ScanProtector.TakeBansChanged() {
+		saveBans()
+	}
+}
+
+// startBans restores the saved bans and saves new automatic ones regularly. Those of the
+// administrator are saved at once
+func startBans() {
+	loadBans()
+	go func() {
+		for range time.Tick(bansSaveInterval) {
+			saveNewBans()
+		}
+	}()
+}
+
+func loadBans() {
+	if !sysdb.KeyExists("settings", bansDBKey) {
+		return
+	}
+	bans := []scanprotect.Ban{}
+	if err := sysdb.Read("settings", bansDBKey, &bans); err != nil {
+		SystemWideLogger.PrintAndLog("scan-protection", "Unable to load the saved bans", err)
+		return
+	}
+	dynamicProxyRouter.ScanProtector.RestoreBans(bans)
+}
 
 // loadScanProtectionSettings applies the saved settings to the router
 func loadScanProtectionSettings() {
@@ -72,13 +123,25 @@ func HandleSetScanProtection(w http.ResponseWriter, r *http.Request) {
 		sendWAFRuleError(w, "Invalid settings given: "+err.Error())
 		return
 	}
+	bans := len(dynamicProxyRouter.ScanProtector.Bans())
 	if err := dynamicProxyRouter.ScanProtector.SetSettings(settings); err != nil {
 		sendWAFRuleError(w, err.Error())
 		return
 	}
+	message := fmt.Sprintf("Settings changed, enabled: %t, preview: %t", settings.Enabled, settings.Preview)
+	if removed := bans - len(dynamicProxyRouter.ScanProtector.Bans()); removed > 0 {
+		message += fmt.Sprintf(", %d automatic bans removed", removed)
+	}
+	SystemWideLogger.PrintAndLog("scan-protection", message, nil)
+	//The saved automatic bans of a preview must not be enforced after a restart
+	bansErr := saveBans()
 	if err := sysdb.Write("settings", scanProtectionDBKey, dynamicProxyRouter.ScanProtector.Settings()); err != nil {
 		SystemWideLogger.PrintAndLog("scan-protection", "Unable to save the settings", err)
 		utils.SendErrorResponse(w, "Settings applied but could not be saved")
+		return
+	}
+	if bansErr != nil {
+		utils.SendErrorResponse(w, "Settings applied but the bans could not be saved")
 		return
 	}
 	utils.SendOK(w)
@@ -99,10 +162,16 @@ func HandleUnbanScanner(w http.ResponseWriter, r *http.Request) {
 		utils.SendErrorResponse(w, "This source is not banned")
 		return
 	}
+	SystemWideLogger.PrintAndLog("scan-protection", "Unbanned "+source, nil)
+	if saveBans() != nil {
+		utils.SendErrorResponse(w, "Unbanned, but this could not be saved for the next restart")
+		return
+	}
 	utils.SendOK(w)
 }
 
-// HandleBanScanner bans the client given in ip, with the duration of the scan protection settings
+// HandleBanScanner bans the client given in ip for a number of minutes, or permanently if that is 0.
+// Without minutes the duration of the scan protection settings is used. reason is optional
 func HandleBanScanner(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "405 - Method Not Allowed", http.StatusMethodNotAllowed)
@@ -113,10 +182,27 @@ func HandleBanScanner(w http.ResponseWriter, r *http.Request) {
 		utils.SendErrorResponse(w, "ip not given")
 		return
 	}
-	if err := dynamicProxyRouter.ScanProtector.BanClient(ip); err != nil {
+	minutes := dynamicProxyRouter.ScanProtector.Settings().BanMinutes
+	if value := r.PostFormValue("minutes"); value != "" {
+		if minutes, err = strconv.Atoi(value); err != nil {
+			utils.SendErrorResponse(w, "The duration is not a whole number of minutes")
+			return
+		}
+	}
+	ban, err := dynamicProxyRouter.ScanProtector.BanClient(ip, minutes, r.PostFormValue("reason"))
+	if err != nil {
+		SystemWideLogger.PrintAndLog("scan-protection", fmt.Sprintf("Unable to ban %q", ip), err)
 		utils.SendErrorResponse(w, err.Error())
 		return
 	}
-	SystemWideLogger.PrintAndLog("scan-protection", "Banned "+ip+" manually", nil)
+	until := "permanently"
+	if !ban.Expires.IsZero() {
+		until = "until " + ban.Expires.Format(time.DateTime)
+	}
+	SystemWideLogger.PrintAndLog("scan-protection", fmt.Sprintf("Banned %s manually %s: %q", ban.Source, until, ban.Reason), nil)
+	if saveBans() != nil {
+		utils.SendErrorResponse(w, "Banned, but this could not be saved for the next restart")
+		return
+	}
 	utils.SendOK(w)
 }

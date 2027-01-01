@@ -1,9 +1,11 @@
 package dynamicproxy
 
 import (
+	"net"
 	"net/http"
 	"strings"
 
+	"github.com/sofyan48/connector/mod/dynamicproxy/exploits"
 	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
 	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
 )
@@ -15,6 +17,17 @@ func (router *Router) recordSecurityEvent(r *http.Request, host string, clientIP
 	event.Method = r.Method
 	event.Path = r.URL.Path
 	event.UserAgent = r.UserAgent()
+	if len(event.Samples) == 0 {
+		event.Samples = []secevents.Sample{{Request: exploits.DescribeRequest(r, nil)}}
+	}
+	if request := event.Samples[0].Request; request != nil {
+		if address, _, err := net.SplitHostPort(r.RemoteAddr); err == nil && address != clientIP {
+			//A copy, the detections of a request share it
+			withAddress := *request
+			withAddress.Connected = address
+			event.Samples[0].Request = &withAddress
+		}
+	}
 	router.SecurityEvents.Record(event)
 }
 

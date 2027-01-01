@@ -8,6 +8,7 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import SwitchField from '@/components/common/SwitchField.vue'
 import TextField from '@/components/common/TextField.vue'
+import ThreatDetection from '@/components/hosts/ThreatDetection.vue'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -105,4 +106,5 @@ const flow = computed(() => {
       <Button variant="ghost" @click="reload">Reset</Button>
     </template>
   </SectionCard>
+  <ThreatDetection host="/" />
 </template>
