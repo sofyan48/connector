@@ -2,8 +2,6 @@ package access
 
 import (
 	"strings"
-
-	"github.com/sofyan48/connector/mod/netutils"
 )
 
 /*
@@ -80,17 +78,11 @@ func (s *AccessRule) RemoveIPFromWhiteList(ipAddr string) {
 
 func (s *AccessRule) IsIPWhitelisted(ipAddr string) bool {
 	//Check for IP wildcard and CIRD rules
-	WhitelistedIP := *s.WhiteListIP
-	for ipOrCIDR := range WhitelistedIP {
-		wildcardMatch := netutils.MatchIpWildcard(ipAddr, ipOrCIDR)
-		if wildcardMatch {
-			return true
-		}
-
-		cidrMatch := netutils.MatchIpCIDR(ipAddr, ipOrCIDR)
-		if cidrMatch {
-			return true
-		}
+	if _, ok := (*s.WhiteListIP)[ipAddr]; ok && strings.Count(ipAddr, ".") == 3 {
+		return true
+	}
+	if _, ok := cachedIPList(&s.whitelistIndex, s.WhiteListIP).match(ipAddr); ok {
+		return true
 	}
 
 	//Check for loopback match

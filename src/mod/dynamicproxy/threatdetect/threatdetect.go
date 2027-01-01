@@ -40,7 +40,11 @@ const (
 	ModeOff     = ""        //Default
 	ModePreview = "preview" //Only record what is detected
 
-	queueLength      = 256 //Inspections waiting for a worker. Bounds the memory used for the copied bodies
+	//Inspections waiting for a worker. Bounds the memory used for the copied bodies and headers
+	queueLength         = 512 //Requests, with up to 8 KB of the body
+	responseQueueLength = 256 //Responses, with up to 64 KB
+	responseTurn        = 4   //Every 4th inspection of a worker is a response if any waits
+
 	dropReportPause  = time.Minute
 	maxExclusions    = 100
 	maxPathLength    = 256
@@ -135,34 +139,64 @@ type Detector struct {
 	onThreat func(Threat)
 	log      func(message string, err error)
 
-	start   sync.Once
-	jobs    chan func()
-	dropped atomic.Int64
+	start sync.Once
+	//Attacks count more than leaks, so many large responses must not displace the requests
+	jobs             chan func()
+	responseJobs     chan func()
+	dropped          atomic.Int64
+	droppedResponses atomic.Int64
 	//Time of the last report about dropped inspections, in Unix nanoseconds
 	reported atomic.Int64
 }
 
 // New creates a Detector. onThreat is called from background workers, which are started on first use
 func New(onThreat func(Threat), log func(message string, err error)) *Detector {
-	return &Detector{onThreat: onThreat, log: log, jobs: make(chan func(), queueLength)}
+	return &Detector{onThreat: onThreat, log: log, jobs: make(chan func(), queueLength), responseJobs: make(chan func(), responseQueueLength)}
 }
 
-// submit queues an inspection, or drops it if the workers cannot keep up
+// submit queues the inspection of a request, or drops it if the workers cannot keep up
 func (d *Detector) submit(job func()) {
+	d.enqueue(d.jobs, &d.dropped, job)
+}
+
+// submitResponse does the same for a response
+func (d *Detector) submitResponse(job func()) {
+	d.enqueue(d.responseJobs, &d.droppedResponses, job)
+}
+
+func (d *Detector) enqueue(queue chan func(), dropped *atomic.Int64, job func()) {
 	d.start.Do(func() {
-		//Leave most of the CPU to the proxy itself
-		for range max(1, runtime.GOMAXPROCS(0)/4) {
-			go func() {
-				for job := range d.jobs {
-					d.run(job)
-				}
-			}()
+		//Leave half of the CPU to the proxy itself
+		for range max(1, runtime.GOMAXPROCS(0)/2) {
+			go d.work()
 		}
 	})
 	select {
-	case d.jobs <- job:
+	case queue <- job:
 	default:
-		d.dropped.Add(1)
+		dropped.Add(1)
+	}
+}
+
+// work runs the queued inspections, those of requests first
+func (d *Detector) work() {
+	for turn := 1; ; turn++ {
+		preferred := d.jobs
+		if turn%responseTurn == 0 {
+			preferred = d.responseJobs
+		}
+		select {
+		case job := <-preferred:
+			d.run(job)
+			continue
+		default:
+		}
+		select {
+		case job := <-d.jobs:
+			d.run(job)
+		case job := <-d.responseJobs:
+			d.run(job)
+		}
 	}
 }
 
@@ -176,8 +210,8 @@ func (d *Detector) run(job func()) {
 	job()
 
 	last, now := d.reported.Load(), time.Now().UnixNano()
-	if d.dropped.Load() > 0 && now-last > int64(dropReportPause) && d.reported.CompareAndSwap(last, now) {
-		d.log(fmt.Sprintf("Too much traffic, %d requests or responses were not inspected", d.dropped.Swap(0)), nil)
+	if d.dropped.Load()+d.droppedResponses.Load() > 0 && now-last > int64(dropReportPause) && d.reported.CompareAndSwap(last, now) {
+		d.log(fmt.Sprintf("Too much traffic, %d requests and %d responses were not inspected", d.dropped.Swap(0), d.droppedResponses.Swap(0)), nil)
 	}
 }
 
@@ -270,7 +304,7 @@ func (i *Inspection) observeResponse(res *http.Response) {
 		return
 	}
 	res.Body = &capture{ReadCloser: res.Body, limit: exploits.MaxInspectedResponseBody, done: func(body []byte) {
-		i.detector.submit(func() { i.inspectResponse(response, encoding, body) })
+		i.detector.submitResponse(func() { i.inspectResponse(response, encoding, body) })
 	}}
 }
 

@@ -21,6 +21,12 @@ type RuleTable struct {
 	configPath    string   //The location where the redirection rules is stored
 	rules         sync.Map //Store map[string]*RedirectRule for this reverse proxy instance
 	Logger        *logger.Logger
+	compiled      sync.Map //Store map[string]compiledPattern for the rules that are regular expressions
+}
+
+type compiledPattern struct {
+	expression *regexp.Regexp
+	err        error
 }
 
 type RedirectRule struct {
@@ -164,6 +170,8 @@ func (t *RuleTable) GetRule(redirectURL string) (RedirectRule, bool) {
 }
 
 func (t *RuleTable) DeleteRedirectRule(redirectURL string) error {
+	t.compiled.Delete(redirectURL)
+
 	// Convert the redirectURL to a valid filename by replacing "/" with "-" and "." with "_"
 	filename := utils.ReplaceSpecialCharacters(redirectURL) + ".json"
 
@@ -220,6 +228,16 @@ func (t *RuleTable) ToggleEnableRedirectRule(redirectURL string, enabled bool) e
 	return nil
 }
 
+// compile returns the regular expression of a rule, which is only compiled once
+func (t *RuleTable) compile(pattern string) (*regexp.Regexp, error) {
+	if cached, ok := t.compiled.Load(pattern); ok {
+		return cached.(compiledPattern).expression, cached.(compiledPattern).err
+	}
+	expression, err := regexp.Compile(pattern)
+	t.compiled.Store(pattern, compiledPattern{expression, err})
+	return expression, err
+}
+
 // Check if a given request URL matched any of the redirection rule
 func (t *RuleTable) MatchRedirectRule(requestedURL string) *RedirectRule {
 	// Iterate through all the keys in the rules map
@@ -244,13 +262,13 @@ func (t *RuleTable) MatchRedirectRule(requestedURL string) *RedirectRule {
 
 		if t.AllowRegex {
 			//Regexp matching rule
-			matched, err := regexp.MatchString(keyStr, requestedURL)
+			expression, err := t.compile(keyStr)
 			if err != nil {
 				//Something wrong with the regex?
 				t.log("Unable to match regex", err)
 				return true
 			}
-			if matched {
+			if expression.MatchString(requestedURL) {
 				maxMatch = len(keyStr)
 				targetRedirectionRule = rule
 			}

@@ -40,8 +40,10 @@ func inspect(t testing.TB, r *http.Request, res *http.Response, exclusions ...Co
 		res.Body.Close()
 	}
 	inspection.Finish()
-	for len(detector.jobs) > 0 {
-		(<-detector.jobs)()
+	for _, queue := range []chan func(){detector.jobs, detector.responseJobs} {
+		for len(queue) > 0 {
+			(<-queue)()
+		}
 	}
 	return threats
 }
@@ -354,6 +356,32 @@ func TestBanAttackers(t *testing.T) {
 	for _, threat := range inspect(t, httptest.NewRequest("GET", "/", nil), response("text/html", leak), Config{BanAttackers: true}) {
 		if threat.Ban {
 			t.Errorf("banned for a response: %+v", threat)
+		}
+	}
+}
+
+// Large responses are slow to inspect, this must not let an attack pass unnoticed
+func TestResponsesDoNotDisplaceRequests(t *testing.T) {
+	detector := New(func(Threat) {}, func(string, error) {})
+	detector.reported.Store(time.Now().UnixNano()) //A report would reset the counters
+	release := make(chan struct{})
+	for range 10 * responseQueueLength {
+		detector.submitResponse(func() { <-release })
+	}
+	const requests = queueLength / 2
+	inspected := make(chan struct{}, requests)
+	for range requests {
+		detector.submit(func() { inspected <- struct{}{} })
+	}
+	if detector.dropped.Load() != 0 || detector.droppedResponses.Load() == 0 {
+		t.Errorf("dropped %d requests and %d responses", detector.dropped.Load(), detector.droppedResponses.Load())
+	}
+	close(release)
+	for range requests {
+		select {
+		case <-inspected:
+		case <-time.After(5 * time.Second):
+			t.Fatal("request not inspected")
 		}
 	}
 }

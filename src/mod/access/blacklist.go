@@ -3,8 +3,6 @@ package access
 import (
 	"fmt"
 	"strings"
-
-	"github.com/sofyan48/connector/mod/netutils"
 )
 
 /*
@@ -78,20 +76,9 @@ func (s *AccessRule) IsIPBlacklisted(ipAddr string) bool {
 		return true
 	}
 
-	//Check for CIDR
-	for ipOrCIDR := range IPBlacklist {
-		wildcardMatch := netutils.MatchIpWildcard(ipAddr, ipOrCIDR)
-		if wildcardMatch {
-			return true
-		}
-
-		cidrMatch := netutils.MatchIpCIDR(ipAddr, ipOrCIDR)
-		if cidrMatch {
-			return true
-		}
-	}
-
-	return false
+	//Check for CIDR and wildcards
+	_, ok = cachedIPList(&s.blacklistIndex, s.BlackListIP).match(ipAddr)
+	return ok
 }
 
 // GetBlacklistedIPComment returns the comment for a blacklisted IP address
@@ -112,17 +99,9 @@ func (s *AccessRule) GetBlacklistedIPComment(ipAddr string) (string, error) {
 		return comment, nil
 	}
 
-	//Check for CIDR
-	for ipOrCIDR, comment := range IPBlacklist {
-		wildcardMatch := netutils.MatchIpWildcard(ipAddr, ipOrCIDR)
-		if wildcardMatch {
-			return comment, nil
-		}
-
-		cidrMatch := netutils.MatchIpCIDR(ipAddr, ipOrCIDR)
-		if cidrMatch {
-			return comment, nil
-		}
+	//Check for CIDR and wildcards
+	if comment, ok := cachedIPList(&s.blacklistIndex, s.BlackListIP).match(ipAddr); ok {
+		return comment, nil
 	}
 
 	return "", fmt.Errorf("IP %s not found in blacklist", ipAddr)

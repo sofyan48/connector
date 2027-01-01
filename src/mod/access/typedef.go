@@ -3,6 +3,7 @@ package access
 import (
 	"net"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/sofyan48/connector/mod/database"
@@ -35,6 +36,10 @@ type AccessRule struct {
 	WhiteListIP          *map[string]string
 	BlackListContryCode  *map[string]string
 	BlackListIP          *map[string]string
+
+	//Replace the maps above instead of changing them, see cachedIPList
+	blacklistIndex atomic.Pointer[ipList]
+	whitelistIndex atomic.Pointer[ipList]
 
 	parent *Controller
 }

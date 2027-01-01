@@ -62,6 +62,20 @@ type AuthRouter struct {
 // authzTimeout limits how long a request waits for the Authz Server
 const authzTimeout = 30 * time.Second
 
+// maxIdleAuthzConns is the number of unused connections to the Authz Server that are kept. It is
+// asked for every request, and the default of Go is to keep 2 and to close all others
+const maxIdleAuthzConns = 256
+
+// maxUnusedBody is how much of a response that is not needed is read to use the connection again
+const maxUnusedBody = 64 * 1024
+
+func newAuthzTransport() *http.Transport {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.MaxIdleConns = maxIdleAuthzConns
+	transport.MaxIdleConnsPerHost = maxIdleAuthzConns
+	return transport
+}
+
 // NewAuthRouter creates a new AuthRouter object
 func NewAuthRouter(options *AuthRouterOptions) *AuthRouter {
 	options.Database.NewTable(DatabaseTable)
@@ -90,7 +104,8 @@ func NewAuthRouter(options *AuthRouterOptions) *AuthRouter {
 
 	r := &AuthRouter{
 		client: &http.Client{
-			Timeout: authzTimeout,
+			Timeout:   authzTimeout,
+			Transport: newAuthzTransport(),
 			CheckRedirect: func(r *http.Request, via []*http.Request) (err error) {
 				return http.ErrUseLastResponse
 			},
@@ -269,6 +284,9 @@ func (ar *AuthRouter) HandleAuthProviderRouting(w http.ResponseWriter, r *http.R
 			// upstream server/next hop.
 			headerReplaceIncluded(respForwarded.Header, r.Header, ar.options.ResponseHeaders)
 		}
+
+		// The connection can only be used again if the response was read
+		io.Copy(io.Discard, io.LimitReader(respForwarded.Body, maxUnusedBody))
 
 		// Return the request to the proxy for forwarding to the backend.
 		return nil
