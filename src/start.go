@@ -132,6 +132,7 @@ func startupSequence() {
 
 	//Start the alerts before the modules that report something
 	startAlerts()
+	startEventAI()
 
 	//Create an auth agent
 	sessionKey, err := auth.GetSessionKey(sysdb, SystemWideLogger)
@@ -492,6 +493,10 @@ func ShutdownSeq() {
 	if alertManager != nil {
 		SystemWideLogger.Println("Closing alerts")
 		alertManager.Close()
+	}
+	if eventAnalyzer != nil {
+		SystemWideLogger.Println("Closing AI analysis")
+		eventAnalyzer.Close()
 	}
 	SystemWideLogger.Println("Closing Netstats Listener")
 	if netstatBuffers != nil {

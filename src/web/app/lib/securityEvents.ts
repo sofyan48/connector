@@ -46,6 +46,27 @@ export interface EventSample {
   Findings?: { Rule: string, Message: string, Location: string, Match?: string, Hidden?: boolean }[]
 }
 
+/** What a language model said about an event. See src/mod/eventai */
+export interface EventAnalysis {
+  Verdict: string
+  Outcome: string
+  Summary: string
+  Evidence: string[] | null
+  Steps: string[] | null
+  Model: string
+  Time: string
+  /** Requests of the event at that time */
+  Count: number
+}
+
+export const verdicts: Record<string, { label: string, variant: 'destructive' | 'warning' | 'success' | 'secondary' }> = {
+  attack: { label: 'Attack', variant: 'destructive' },
+  suspicious: { label: 'Suspicious', variant: 'warning' },
+  false_positive: { label: 'Probably a false positive', variant: 'success' },
+  unclear: { label: 'Unclear', variant: 'secondary' },
+}
+export const outcomes: Record<string, string> = { stopped: 'Stopped', probably_failed: 'Probably failed', possibly_succeeded: 'May have worked', unknown: 'Outcome unknown' }
+
 export const types: Record<string, string> = { waf: 'WAF rule', exploit: 'Exploit check', scan: 'Scan', ratelimit: 'Rate limit', threat: 'Threat', dataleak: 'Data leak' }
 export const severities: Record<string, string> = { high: 'High', medium: 'Medium', low: 'Low' }
 export const actions: Record<string, string> = { blocked: 'Blocked', banned: 'Banned', preview: 'Preview only' }

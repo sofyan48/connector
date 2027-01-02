@@ -6,8 +6,8 @@ const page = ref(1)
 </script>
 
 <script setup lang="ts">
-import type { EventSummary, SecurityEvent } from '@/lib/securityEvents'
-import { BanIcon } from '@lucide/vue'
+import type { EventAnalysis, EventSummary, SecurityEvent } from '@/lib/securityEvents'
+import { BanIcon, SparklesIcon } from '@lucide/vue'
 import { refDebounced, useStorage } from '@vueuse/core'
 import { computed, reactive, ref, watch } from 'vue'
 import type { BanRequest } from '@/components/security/BanDialog.vue'
@@ -18,26 +18,29 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import SearchInput from '@/components/common/SearchInput.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import AiAnalysisDialog from '@/components/security/AiAnalysisDialog.vue'
 import BanDialog from '@/components/security/BanDialog.vue'
 import RankedCard from '@/components/stats/RankedCard.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Spinner } from '@/components/ui/spinner'
 import { TableCell } from '@/components/ui/table'
 import { confirm } from '@/composables/useConfirm'
 import { useRefresh } from '@/composables/useRefresh'
 import { useResource } from '@/composables/useResource'
 import { run } from '@/lib/action'
 import { api } from '@/lib/api'
+import { analyzeEvent } from '@/lib/eventAnalysis'
 import { countryName, formatCount } from '@/lib/format'
-import { actions, severities, severityVariant, types } from '@/lib/securityEvents'
+import { actions, severities, severityVariant, types, verdicts } from '@/lib/securityEvents'
 
 const searched = refDebounced(search, 300)
 // Shared with the other lists, see usePagedList
 const pageSize = useStorage('list_pageSize', 20)
 
 const { data, error, reload } = useResource(async () => {
-  const result = await api.get<{ Events: SecurityEvent[] | null, Total: number, Page: number, Pages: number, Banned: Record<string, boolean>, BanProblems: Record<string, string>, Summary: EventSummary, BannedClients: number }>('/api/securityevents/list', { page: page.value, pageSize: pageSize.value, ...filters, search: searched.value })
+  const result = await api.get<{ Events: SecurityEvent[] | null, Total: number, Page: number, Pages: number, Banned: Record<string, boolean>, BanProblems: Record<string, string>, Summary: EventSummary, BannedClients: number, AIEnabled: boolean, Analyses: Record<number, EventAnalysis>, Analyzing: Record<number, boolean> }>('/api/securityevents/list', { page: page.value, pageSize: pageSize.value, ...filters, search: searched.value })
   // The page may no longer exist, for example after the events were removed
   if (page.value > result.Pages) page.value = result.Pages
   return result
@@ -61,10 +64,30 @@ const cards = computed(() => {
   ]
 })
 
+const selected = ref<SecurityEvent>()
+const pending = ref(new Set<number>())
+/** Also of events that are no longer on this page */
+const analyses = ref(new Map<number, EventAnalysis>())
+const analysisOf = (id: number) => analyses.value.get(id) ?? data.value?.Analyses[id]
+const isAnalyzing = (id: number) => pending.value.has(id) || !!data.value?.Analyzing[id]
+async function analyze(id: number) {
+  pending.value.add(id)
+  const result = await analyzeEvent(id)
+  if (result) analyses.value.set(id, result)
+  pending.value.delete(id)
+  reload()
+}
+/** Starts the analysis, or shows its result */
+function openAnalysis(event: SecurityEvent) {
+  selected.value = event
+  if (data.value?.AIEnabled && !analysisOf(event.ID) && !isAnalyzing(event.ID)) analyze(event.ID)
+}
+
 const banning = ref<BanRequest>()
 async function clear() {
   if (!await confirm({ title: 'Remove all security events?', description: 'This cannot be undone.', action: 'Remove all' })) return
   await run(() => api.post('/api/securityevents/clear'), 'Security events removed')
+  analyses.value.clear()
   page.value = 1
   reload()
 }
@@ -72,6 +95,7 @@ async function clear() {
 
 <template>
   <BanDialog v-model="banning" @banned="reload" />
+  <AiAnalysisDialog v-model="selected" :enabled="!!data?.AIEnabled" :running="!!selected && isAnalyzing(selected.ID)" :analysis="selected && analysisOf(selected.ID)" @analyze="selected && analyze(selected.ID)" />
   <PageHeader title="Security Events" description="What WAF rules, exploit checks, scan protection, rate limits and threat detection detected. Repeated detections of a client are counted in one row.">
     <Button variant="outline" @click="reload">Refresh</Button>
     <Button variant="destructive-soft" :disabled="!data?.Total" @click="clear">Clear</Button>
@@ -115,8 +139,13 @@ async function clear() {
             <StatusBadge :variant="severityVariant(row.Severity)">{{ severities[row.Severity] ?? row.Severity }}</StatusBadge>
             <Badge variant="secondary">{{ types[row.Type] ?? row.Type }}</Badge>
             <Badge variant="secondary">{{ actions[row.Action] ?? row.Action }}</Badge>
+            <Badge v-if="analysisOf(row.ID)" :variant="verdicts[analysisOf(row.ID)!.Verdict]?.variant ?? 'secondary'"><SparklesIcon data-icon="inline-start" /> AI: {{ verdicts[analysisOf(row.ID)!.Verdict]?.label ?? analysisOf(row.ID)!.Verdict }}</Badge>
           </div>
           <div class="text-muted-foreground mt-1.5 text-[0.8125rem] break-words">{{ row.Detail }}</div>
+          <Button variant="outline" size="sm" class="mt-2" @click="openAnalysis(row)">
+            <Spinner v-if="isAnalyzing(row.ID)" data-icon="inline-start" /><SparklesIcon v-else data-icon="inline-start" />
+            {{ isAnalyzing(row.ID) ? 'Analyzing' : analysisOf(row.ID) ? 'Show analysis' : 'Analyze with AI' }}
+          </Button>
         </TableCell>
         <TableCell class="align-top">
           <div class="font-mono font-medium">{{ row.IP }}</div>

@@ -22,7 +22,7 @@ A general purpose HTTP reverse proxy and forwarding tool. Now written in Go!
   - Custom WAF rules per host, in the format of Google Cloud Armor, with a preview mode
   - OWASP Core Rule Set signatures for SQL injection and XSS
   - Scan Protection, bans automated scanners by User-Agent, trap paths and failed requests
-  - Security Events, one searchable list of what the protections detected
+  - Security Events, one searchable list of what the protections detected, with an optional AI analysis by OpenAI or a compatible server
 - [Alerts](#alerts) by webhook and Telegram when something needs your attention
 - [Domain API](#domain-api) for applications that serve the domains of their customers
 - [MCP endpoint](#mcp-for-ai-clients) for AI clients such as Claude (read-only)

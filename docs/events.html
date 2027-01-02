@@ -104,6 +104,28 @@
 <tr><td>Blocked</td><td>The request did not reach the upstream</td></tr>
 <tr><td>Sent to the client</td><td>For data leaks. The client received the data, so replace keys that were in it</td></tr>
 </tbody></table></div>
+<h2 id="ai">AI analysis</h2>
+<p>A language model can judge an event for you: what the client tried, if it may have worked, and what to do next. This is off by default. It works with OpenAI and every server that has the same chat completions API.</p>
+<ol>
+<li>Open <b>Settings &gt; AI Analysis</b> and turn on <b>Enable AI analysis</b>.</li>
+<li>Enter the base URL, the API key and the name of the model as the server knows it. You can also choose the language of the analysis.</li>
+<li>Save. Connector sends a short test message first, and shows the reason if it does not work.</li>
+<li>Open <b>Security &gt; Security Events</b> and select <b>Analyze with AI</b> next to an event, or in its details. It can take a few minutes, and continues if you leave the page.</li>
+<li>The list then shows the verdict. Select <b>Show analysis</b> to read it again.</li>
+</ol>
+<div class="table"><table><thead><tr><th>Server</th><th>Base URL</th><th>API key</th></tr></thead><tbody>
+<tr><td>OpenAI</td><td><code>https://api.openai.com/v1</code></td><td>Needed</td></tr>
+<tr><td>OpenRouter</td><td><code>https://openrouter.ai/api/v1</code></td><td>Needed</td></tr>
+<tr><td>Ollama on the same machine</td><td><code>http://localhost:11434/v1</code></td><td>Leave it empty</td></tr>
+</tbody></table></div>
+<p>With a server of your own, such as Ollama or vLLM, the events do not leave your network. If you change the base URL, enter the key again: a saved key is never sent to another server.</p>
+<ul>
+<li>Nothing is sent on its own, only the event for which you select <b>Analyze with AI</b>. The provider may charge for it.</li>
+<li>The event is sent to the server of the base URL with its latest three requests: host, path, query, headers, body, and the status and headers of the response. The address of your upstream is not sent. Values shown as <code>[hidden]</code> are not sent either, but other personal data in a request is.</li>
+<li>With <b>Mask client addresses</b>, only the network of a client is sent, such as <code>203.0.113.0/24</code>.</li>
+<li>The last 200 results are kept. <b>Clear</b> removes them together with the events.</li>
+</ul>
+<div class="note warning">AI can be wrong, and an attacker can write text into a request to influence it. The analysis therefore never bans a client or changes a setting. Check it before you act.</div>
 <h2 id="ban">Ban a client</h2>
 <p>Select <b>Ban</b> in the list or in the details. Choose how long: from one hour to 30 days, any other duration, or permanent. The client is then blocked on all hosts.</p>
 <ul>
@@ -122,6 +144,7 @@
 <li>Long requests are shortened.</li>
 <li>Of the content of a response only the matched error message is recorded, the last four digits of a card number, or the start and end of an AWS access key ID.</li>
 <li><b>Clear</b> removes all events.</li>
+<li>Events stay on this server, unless you use the <a href="#ai">AI analysis</a>, MCP or alerts.</li>
 </ul>
 <h2 id="more">Get notified</h2>
 <ul>
@@ -136,6 +159,7 @@
 <li><a href="#list">Read the list</a></li>
 <li><a href="#details">Analyze an event</a></li>
 <li><a href="#success">Did the attack work?</a></li>
+<li><a href="#ai">AI analysis</a></li>
 <li><a href="#ban">Ban a client</a></li>
 <li><a href="#false-positives">False positives</a></li>
 <li><a href="#privacy">What is recorded</a></li>

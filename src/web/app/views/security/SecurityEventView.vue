@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { EventSample, SecurityEvent } from '@/lib/securityEvents'
+import type { EventAnalysis, EventSample, SecurityEvent } from '@/lib/securityEvents'
 import { ArrowLeftIcon, BanIcon, GlobeIcon, ServerIcon, UserIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import Columns from '@/components/common/Columns.vue'
@@ -8,6 +8,7 @@ import Notice from '@/components/common/Notice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import AiAnalysis from '@/components/security/AiAnalysis.vue'
 import type { BanRequest } from '@/components/security/BanDialog.vue'
 import BanDialog from '@/components/security/BanDialog.vue'
 import EventRequest from '@/components/security/EventRequest.vue'
@@ -22,7 +23,7 @@ import { actions, assess, explain, severities, severityVariant, types } from '@/
 
 /** What is needed to analyze a security event: the requests, how they were answered and what else the client did */
 const props = defineProps<{ id: string }>()
-const { data, error, reload } = useResource(() => api.get<{ Event: SecurityEvent, Hostname: string, Banned: boolean, BanProblem: string }>('/api/securityevents/get', { id: props.id }))
+const { data, error, reload } = useResource(() => api.get<{ Event: SecurityEvent, Hostname: string, Banned: boolean, BanProblem: string, AIEnabled: boolean, Analysis: EventAnalysis | null, Analyzing: boolean }>('/api/securityevents/get', { id: props.id }))
 const index = ref(0)
 watch(() => props.id, () => {
   index.value = 0
@@ -206,6 +207,7 @@ const advice = computed(() => [
         </div>
       </SectionCard>
     </Columns>
+    <AiAnalysis :id="id" :key="id" :enabled="!!data?.AIEnabled" :running="!!data?.Analyzing" :analysis="data?.Analysis" :count="event.Count" @change="reload" />
     <Columns aside>
       <SectionCard title="Request" class="[&>[data-slot=card-content]]:flex-1" :description="sample && time(sample.Time)">
         <template v-if="samples.length > 1" #action>

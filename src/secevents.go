@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
+	"github.com/sofyan48/connector/mod/eventai"
 	"github.com/sofyan48/connector/mod/utils"
 )
 
@@ -73,7 +74,15 @@ func HandleListSecurityEvents(w http.ResponseWriter, r *http.Request) {
 	}, paging.Page, paging.PageSize)
 	banned := map[string]bool{}
 	banProblems := map[string]string{}
+	analyses := map[uint64]eventai.Result{}
+	analyzing := map[uint64]bool{}
 	for _, event := range result.Events {
+		if analysis, ok := eventAnalyzer.Result(&event); ok {
+			analyses[event.ID] = analysis
+		}
+		if eventAnalyzer.Running(&event) {
+			analyzing[event.ID] = true
+		}
 		isBanned, err := dynamicProxyRouter.ScanProtector.BanState(event.IP)
 		if err != nil {
 			banProblems[event.IP] = err.Error()
@@ -95,7 +104,11 @@ func HandleListSecurityEvents(w http.ResponseWriter, r *http.Request) {
 
 		Summary       secevents.Summary
 		BannedClients int //Clients of the summary that are banned now
-	}{result, banned, banProblems, summary, bannedClients})
+
+		AIEnabled bool
+		Analyses  map[uint64]eventai.Result //By the ID of the events of this page
+		Analyzing map[uint64]bool           //Events of this page that are being analyzed now
+	}{result, banned, banProblems, summary, bannedClients, eventAnalyzer.Settings().Enabled, analyses, analyzing})
 	utils.SendJSONResponse(w, string(js))
 }
 
@@ -121,12 +134,20 @@ func HandleGetSecurityEvent(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		banProblem = err.Error()
 	}
+	var analysis *eventai.Result
+	if result, ok := eventAnalyzer.Result(&event); ok {
+		analysis = &result
+	}
 	js, _ := json.Marshal(struct {
 		Event      secevents.Event
 		Hostname   string //Set by the owner of the address, so it can be wrong
 		Banned     bool
 		BanProblem string //Why the client cannot be banned, empty if it can
-	}{event, hostname, banned, banProblem})
+
+		AIEnabled bool
+		Analysis  *eventai.Result //nil if the event was not analyzed
+		Analyzing bool
+	}{event, hostname, banned, banProblem, eventAnalyzer.Settings().Enabled, analysis, eventAnalyzer.Running(&event)})
 	utils.SendJSONResponse(w, string(js))
 }
 
@@ -138,6 +159,7 @@ func HandleClearSecurityEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	dynamicProxyRouter.SecurityEvents.Clear()
+	eventAnalyzer.Clear()
 	saveSecurityEvents()
 	utils.SendOK(w)
 }

@@ -25,6 +25,7 @@ import {
   SettingsIcon,
   ShieldBanIcon,
   ShieldCheckIcon,
+  SparklesIcon,
   StoreIcon,
   TerminalIcon,
   UserKeyIcon,
@@ -127,6 +128,7 @@ export const navigation: NavGroup[] = [
     title: 'Settings',
     icon: SettingsIcon,
     items: [
+      { title: 'AI Analysis', icon: SparklesIcon, to: '/ai-analysis' },
       { title: 'Error Pages', icon: FileWarningIcon, to: '/error-pages' },
       { title: 'Utilities', icon: WrenchIcon, to: '/utilities' },
     ],

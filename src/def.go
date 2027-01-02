@@ -27,6 +27,7 @@ import (
 	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
 	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
 	"github.com/sofyan48/connector/mod/dynamicproxy/redirection"
+	"github.com/sofyan48/connector/mod/eventai"
 	"github.com/sofyan48/connector/mod/forwardproxy"
 	"github.com/sofyan48/connector/mod/geodb"
 	"github.com/sofyan48/connector/mod/info/logger"
@@ -173,6 +174,7 @@ var (
 	mcpServer      *mcpserver.Server               //Read-only MCP endpoint for AI clients
 	domainAPI      *domainapi.Manager              //API for programs that serve the domains of their customers
 	alertManager   *alert.Manager                  //Sends alerts to the administrator
+	eventAnalyzer  *eventai.Manager                //Lets a language model judge security events
 	tlsCertManager *tlscert.Manager                //TLS / SSL management
 	mtlsManager    *mtls.Manager                   //Client CA store for mTLS (client certificate authentication)
 	redirectTable  *redirection.RuleTable          //Handle special redirection rule sets

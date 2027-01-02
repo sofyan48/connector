@@ -53,6 +53,7 @@ export const router = createRouter({
         { path: 'app-store', component: () => import('@/views/extensions/AppStoreView.vue'), meta: { title: 'App Store' } },
         { path: 'mcp', component: () => import('@/views/extensions/McpView.vue'), meta: { title: 'MCP' } },
         { path: 'domain-api', component: () => import('@/views/extensions/DomainApiView.vue'), meta: { title: 'Domain API' } },
+        { path: 'ai-analysis', component: () => import('@/views/settings/AiAnalysisView.vue'), meta: { title: 'AI Analysis' } },
         { path: 'error-pages', component: () => import('@/views/settings/ErrorPagesView.vue'), meta: { title: 'Error Pages' } },
         { path: 'utilities/:tab?', component: () => import('@/views/settings/UtilitiesView.vue'), meta: { title: 'Utilities' } },
         { path: 'quick-start', component: () => import('@/views/QuickStartView.vue'), meta: { title: 'Quick Start' } },

@@ -208,6 +208,10 @@ func RegisterAccessRuleAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/securityevents/list", HandleListSecurityEvents)
 	authRouter.HandleFunc("/api/securityevents/get", HandleGetSecurityEvent)
 	authRouter.HandleFunc("/api/securityevents/clear", HandleClearSecurityEvents)
+	authRouter.HandleFunc("/api/securityevents/analyze", postOnly(HandleAnalyzeSecurityEvent))
+	authRouter.HandleFunc("/api/securityevents/ai/get", HandleGetEventAI)
+	authRouter.HandleFunc("/api/securityevents/ai/set", postOnly(HandleSetEventAI))
+	authRouter.HandleFunc("/api/securityevents/ai/removekey", postOnly(HandleRemoveEventAIKey))
 	/* Quick Ban List */
 	authRouter.HandleFunc("/api/quickban/list", handleListQuickBan)
 	/* Trusted Proxies */
