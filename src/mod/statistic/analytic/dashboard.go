@@ -118,6 +118,7 @@ type DashboardData struct {
 	Granularity    string //"hour" for single day ranges, otherwise "day"
 	Current        PeriodTotals
 	Previous       PeriodTotals
+	BlockedBy      map[string]int //Blocked requests of the current range by feature, see statistic.BlockedSource
 	Trend          []TrendPoint
 	Latency        LatencySummary
 	Users          UserBreakdown
@@ -226,6 +227,22 @@ func (d *DataLoader) HandleDashboard(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONResponse(w, string(js))
 }
 
+// HandleTodayTrend returns the requests and response times of today by hour. The status
+// page polls it, so it only reads the hourly counters in memory and never the database.
+func (d *DataLoader) HandleTodayTrend(w http.ResponseWriter, r *http.Request) {
+	now := time.Now()
+	today := dayRecord{
+		Date:    now,
+		Summary: &statistic.DailySummaryExport{Hourly: d.StatisticCollector.GetHourlyStats()},
+	}
+	js, err := json.Marshal(hourlyTrend(today, now))
+	if err != nil {
+		utils.SendErrorResponse(w, "unable to encode trend data")
+		return
+	}
+	utils.SendJSONResponse(w, string(js))
+}
+
 // HandleEndpointDomains returns the top endpoints together with the hostname they were
 // requested on. It is loaded on demand by the endpoint details list, keeping the main
 // dashboard payload small.
@@ -294,6 +311,8 @@ func buildDashboardData(current, previous []dayRecord, start, end, prevStart, pr
 	//KPI cards
 	data.Current = periodTotals(currentSummaries, merged)
 	data.Previous = periodTotals(summariesOf(previous), nil)
+
+	data.BlockedBy = blockedBySource(currentSummaries)
 
 	//Trend graphs
 	if len(current) == 1 {
@@ -411,6 +430,23 @@ func periodTotals(summaries []*statistic.DailySummaryExport, merged *statistic.D
 		totals.UniqueVisitors = len(uniqueIPs)
 	}
 	return totals
+}
+
+// blockedBySource splits the blocked requests by the feature that rejected them
+func blockedBySource(summaries []*statistic.DailySummaryExport) map[string]int {
+	sources := map[string]int{}
+	for _, summary := range summaries {
+		if summary.RequestStatus.Blocked == 0 {
+			//Recorded before blocked requests were counted, they are errors in the totals
+			continue
+		}
+		for forwardType, count := range summary.ForwardTypes {
+			if source := statistic.BlockedSource(forwardType); source != "" {
+				sources[source] += count
+			}
+		}
+	}
+	return sources
 }
 
 func latencyPointer(value float64) *float64 {

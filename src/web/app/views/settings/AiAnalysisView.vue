@@ -49,6 +49,7 @@ async function removeKey() {
     <SwitchField v-model="form.Enabled" label="Enable AI analysis">
       Events are only sent when you select Analyze with AI in <RouterLink class="underline" to="/security-events">Security Events</RouterLink>
     </SwitchField>
+    <Notice v-if="!form.Enabled && form.Model.trim()" kind="warning">AI analysis is off, so events cannot be analyzed. Turn on Enable AI analysis and save to use this server.</Notice>
     <div class="grid items-start gap-5 @2xl:grid-cols-2">
       <TextField v-model="form.BaseURL" label="OpenAI API base URL" required autocomplete="off" spellcheck="false" placeholder="https://api.openai.com/v1" description="Of OpenAI or any compatible server, such as OpenRouter, Ollama or vLLM" />
       <TextField v-model="form.APIKey" label="API key" type="password" autocomplete="new-password" spellcheck="false" :placeholder="keepsKey ? 'Saved, enter a new one to replace it' : 'sk-...'" :description="data.HasKey && !keepsKey ? 'The saved key is only used for the previous server, so enter the one of this server' : 'Leave it empty if the server needs none'" />

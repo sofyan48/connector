@@ -54,7 +54,7 @@ func TestStalledClient(t *testing.T) {
 	large := strings.Repeat("x", 100000)
 	handlers := map[string]func(http.ResponseWriter, *http.Request){
 		"reads the body":                 func(w http.ResponseWriter, r *http.Request) { io.Copy(io.Discard, r.Body) },
-		"answers at once":                func(w http.ResponseWriter, r *http.Request) { http.Error(w, "no", 403) },
+		"answers at once":                func(w http.ResponseWriter, r *http.Request) { http.Error(w, "no", http.StatusForbidden) },
 		"answers at once, long response": func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, large) },
 		"closes the body":                func(w http.ResponseWriter, r *http.Request) { r.Body.Close() },
 	}

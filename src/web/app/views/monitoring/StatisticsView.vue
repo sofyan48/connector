@@ -23,7 +23,7 @@ import { run } from '@/lib/action'
 import { api, withQuery } from '@/lib/api'
 import { formatCount } from '@/lib/format'
 import type { Dashboard, TrendPoint } from '@/lib/stats'
-import { clientLists, countryLabel, dateKey, daysBetween, decodePath, formatMs, maxRangeDays, parseDate, rangeDates, ranges, statusLabel, toList } from '@/lib/stats'
+import { blockedSources, clientLists, countryLabel, dateKey, daysBetween, decodePath, formatMs, maxRangeDays, parseDate, rangeDates, ranges, statusLabel, toList } from '@/lib/stats'
 
 const range = useStorage('connector_stats_range', '30d')
 const customRange = useStorage('connector_stats_custom', '')
@@ -84,6 +84,9 @@ const status = computed(() => {
   const { Success, Redirect, Blocked, Error } = data.value!.Current
   return toList({ Success, Redirect, Blocked, Error })
 })
+const blocked = computed(() => blockedSources
+  .map(source => ({ ...source, count: data.value!.BlockedBy[source.key] ?? 0 }))
+  .filter(({ always, count }) => always || count > 0))
 const sources = computed(() => {
   const { Direct, Search, Referral, Internal } = data.value!.TrafficSources
   return toList({ 'Direct': Direct, 'Search engines': Search, 'Other sites': Referral, 'Your own hosts': Internal })
@@ -151,12 +154,27 @@ const tabs = ['Overview', 'Clients', 'Visitors', 'Upstreams']
       </dl>
     </InkPanel>
     <div class="grid gap-5 *:min-w-0 xl:grid-cols-2">
-      <SectionCard title="Requests" description="Blocked by access rules, rate limits, exploit checks, CAPTCHA or mTLS">
+      <SectionCard title="Requests" description="Blocked requests were rejected by Connector and did not reach an upstream">
         <TrendChart :points="data.Trend ?? []" :label="pointLabel" :format="formatCount" :series="[{ key: 'Total', label: 'Total', color: 'var(--chart-1)' }, { key: 'Blocked', label: 'Blocked', color: 'var(--chart-2)' }]" />
+        <div class="flex flex-col gap-3 border-t pt-4">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h3 class="text-sm font-medium">Blocked by</h3>
+            <RouterLink to="/security-events" class="text-muted-foreground text-sm hover:underline">View security events</RouterLink>
+          </div>
+          <dl class="grid grid-cols-2 gap-x-5 gap-y-3 @md:grid-cols-3">
+            <div v-for="source in blocked" :key="source.key"><dt class="text-muted-foreground text-sm">{{ source.label }}</dt><dd class="text-xl font-semibold tracking-tight tabular-nums">{{ formatCount(source.count) }}</dd></div>
+          </dl>
+        </div>
       </SectionCard>
       <SectionCard title="Response time" description="From forwarding a request until the upstream sends its headers">
         <template v-if="data.Latency.Count">
           <TrendChart :points="data.Trend ?? []" :label="pointLabel" :format="formatMs" :series="[{ key: 'AvgMs', label: 'Average', color: 'var(--chart-1)' }, { key: 'P95Ms', label: 'P95', color: 'var(--chart-3)' }]" />
+          <div class="flex flex-col gap-3 border-t pt-4">
+            <h3 class="text-sm font-medium">Average and percentiles</h3>
+            <dl class="grid grid-cols-2 gap-x-5 gap-y-3 @md:grid-cols-4">
+              <div v-for="[name, value] in latency" :key="name"><dt class="text-muted-foreground text-sm">{{ name }}</dt><dd class="text-xl font-semibold tracking-tight tabular-nums">{{ formatMs(value) }}</dd></div>
+            </dl>
+          </div>
         </template>
         <p v-else class="text-muted-foreground text-sm">No upstream response time was recorded in this period</p>
       </SectionCard>
@@ -171,11 +189,6 @@ const tabs = ['Overview', 'Clients', 'Visitors', 'Upstreams']
         <RankedCard title="Results" description="Errors are 4xx and 5xx answers and failed upstreams" :list="status" />
         <RankedCard title="Status codes" :list="data.StatusCodes" :label="statusLabel" />
         <RankedCard title="Methods" :list="data.Methods" />
-        <SectionCard v-if="data.Latency.Count" title="Response time percentiles">
-          <dl class="grid grid-cols-2 gap-5">
-            <div v-for="[name, value] in latency" :key="name"><dt class="text-muted-foreground text-sm">{{ name }}</dt><dd class="text-2xl font-semibold tracking-tight tabular-nums">{{ formatMs(value) }}</dd></div>
-          </dl>
-        </SectionCard>
         <RankedCard title="File types" :list="data.FileTypes" />
       </TabsContent>
       <TabsContent value="Clients" class="grid gap-5 *:min-w-0 md:grid-cols-2">

@@ -256,6 +256,7 @@ func RegisterStatisticalAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/analytic/resetRange", AnalyticLoader.HandleRangeReset)
 	authRouter.HandleFunc("/api/analytic/resetAll", AnalyticLoader.HandleResetAllStats)
 	authRouter.HandleFunc("/api/analytic/dashboard", AnalyticLoader.HandleDashboard)
+	authRouter.HandleFunc("/api/analytic/today", AnalyticLoader.HandleTodayTrend)
 	authRouter.HandleFunc("/api/analytic/endpoints", AnalyticLoader.HandleEndpointDomains)
 	/* UpTime Monitor */
 	authRouter.HandleFunc("/api/utm/list", HandleUptimeMonitorListing)

@@ -147,3 +147,9 @@ func (c *Collector) GetExportSummary() *DailySummaryExport {
 	exportFormatDailySummary := DailySummaryToExport(*c.DailySummary)
 	return &exportFormatDailySummary
 }
+
+// GetHourlyStats returns the per hour counters of today, without copying the
+// other statistics of the day as GetExportSummary does
+func (c *Collector) GetHourlyStats() []HourlyStatExport {
+	return c.DailySummary.hourly.export()
+}

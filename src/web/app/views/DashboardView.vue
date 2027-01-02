@@ -10,8 +10,8 @@ import SectionCard from '@/components/common/SectionCard.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import NetworkChart from '@/components/dashboard/NetworkChart.vue'
 import RankingList from '@/components/dashboard/RankingList.vue'
-import TrafficFlow from '@/components/dashboard/TrafficFlow.vue'
 import VisitorMap from '@/components/dashboard/VisitorMap.vue'
+import TrendChart from '@/components/stats/TrendChart.vue'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,6 +33,8 @@ import { usePolling } from '@/composables/usePolling'
 import { useRefresh } from '@/composables/useRefresh'
 import { errorMessage } from '@/lib/api'
 import { countryName, formatBytes, formatCount, formatDuration, formatTrend } from '@/lib/format'
+import type { TrendPoint } from '@/lib/stats'
+import { formatMs } from '@/lib/stats'
 import { useIngressStore } from '@/stores/ingress'
 import { useUptimeStore } from '@/stores/uptime'
 
@@ -77,6 +79,7 @@ const overview = usePolling<Overview>('/api/stats/overview', 10_000)
 const system = usePolling<SystemUsage>('/api/stats/system', 10_000)
 const countries = usePolling<Record<string, number> | null>('/api/stats/countries', 60_000)
 const summary = usePolling<Summary>('/api/stats/summary', 60_000)
+const trend = usePolling<TrendPoint[]>('/api/analytic/today', 60_000)
 const certificates = usePolling<Certificate[] | null>('/api/cert/list?date=true', 60_000)
 const samples = useNetworkStream()
 
@@ -113,6 +116,8 @@ const stats = computed(() => {
     { label: 'Active connections', value: data.ActiveConnections >= 0 ? formatCount(data.ActiveConnections) : '-', note: 'on proxy ports' },
   ]
 })
+
+const hasResponseTimes = computed(() => trend.data.value?.some(point => point.AvgMs !== null))
 
 function sorted(counts: Record<string, number> | null | undefined) {
   return Object.entries(counts ?? {}).sort((a, b) => b[1] - a[1])
@@ -254,7 +259,12 @@ const attentionUnknown = computed(() => uptime.error || certificates.error.value
   </InkPanel>
 
   <div class="grid gap-5 *:min-w-0 xl:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]">
-    <TrafficFlow />
+    <SectionCard title="Response time" description="From forwarding a request until the upstream sends its headers, today by hour">
+      <p v-if="trend.error.value" class="text-destructive text-sm">{{ trend.error.value }}</p>
+      <TrendChart v-else-if="trend.data.value && hasResponseTimes" :points="trend.data.value" :label="point => point.Label" :format="formatMs" chart-class="h-72" :series="[{ key: 'AvgMs', label: 'Average', color: 'var(--chart-1)' }, { key: 'P95Ms', label: 'P95', color: 'var(--chart-3)' }]" />
+      <p v-else-if="trend.data.value" class="text-muted-foreground text-sm">No upstream response time was recorded today</p>
+      <Skeleton v-else class="h-80" />
+    </SectionCard>
     <div class="grid gap-5 *:min-w-0 md:max-xl:grid-cols-2">
       <SectionCard title="Needs attention" description="Upstream servers and certificates">
         <p v-if="attentionUnknown" class="text-destructive text-sm">

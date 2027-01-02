@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { EventAnalysis, EventSample, SecurityEvent } from '@/lib/securityEvents'
-import { ArrowLeftIcon, BanIcon, GlobeIcon, ServerIcon, UserIcon } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { ArrowLeftIcon, BanIcon, GlobeIcon, ServerIcon, SparklesIcon, UserIcon } from '@lucide/vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import Columns from '@/components/common/Columns.vue'
 import FlowStrip from '@/components/common/FlowStrip.vue'
 import Notice from '@/components/common/Notice.vue'
@@ -15,6 +15,7 @@ import EventRequest from '@/components/security/EventRequest.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
 import { useResource } from '@/composables/useResource'
 import { api } from '@/lib/api'
 import { explainPayload } from '@/lib/payload'
@@ -30,6 +31,12 @@ watch(() => props.id, () => {
   reload()
 })
 
+const ai = useTemplateRef('ai')
+const aiLabel = computed(() => {
+  if (ai.value?.busy) return 'Analyzing'
+  if (data.value?.Analysis) return 'Show analysis'
+  return data.value?.AIEnabled ? 'Analyze with AI' : 'Set up AI'
+})
 const banning = ref<BanRequest>()
 const time = (value: string) => new Date(value).toLocaleString()
 const event = computed(() => data.value?.Event)
@@ -139,6 +146,7 @@ const advice = computed(() => [
       <Badge variant="secondary">{{ types[event.Type] ?? event.Type }}</Badge>
       <Badge variant="secondary">{{ actions[event.Action] ?? event.Action }}</Badge>
     </template>
+    <Button v-if="event" variant="outline" @click="ai?.show()"><Spinner v-if="ai?.busy" data-icon="inline-start" /><SparklesIcon v-else data-icon="inline-start" /> {{ aiLabel }}</Button>
     <Button v-if="event" variant="destructive" :disabled="data?.Banned || !!data?.BanProblem" @click="banning = { ip: event.IP, reason: `${event.Rule} on ${event.Host}` }"><BanIcon data-icon="inline-start" /> {{ data?.Banned ? 'Banned' : `Ban ${event.IP}` }}</Button>
   </PageHeader>
 
@@ -207,7 +215,7 @@ const advice = computed(() => [
         </div>
       </SectionCard>
     </Columns>
-    <AiAnalysis :id="id" :key="id" :enabled="!!data?.AIEnabled" :running="!!data?.Analyzing" :analysis="data?.Analysis" :count="event.Count" @change="reload" />
+    <AiAnalysis ref="ai" :id="id" :key="id" :enabled="!!data?.AIEnabled" :running="!!data?.Analyzing" :analysis="data?.Analysis" :count="event.Count" :reload="reload" />
     <Columns aside>
       <SectionCard title="Request" class="[&>[data-slot=card-content]]:flex-1" :description="sample && time(sample.Time)">
         <template v-if="samples.length > 1" #action>

@@ -15,6 +15,8 @@ export interface Dashboard {
   Granularity: string
   Current: PeriodTotals
   Previous: PeriodTotals
+  /** Blocked requests by the feature that rejected them, see blockedSources */
+  BlockedBy: Record<string, number>
   Trend: TrendPoint[] | null
   Latency: { Count: number, AvgMs: number, P50Ms: number, P95Ms: number, P99Ms: number }
   Users: { Returning: number, New: number, Bots: number }
@@ -33,6 +35,20 @@ export interface Dashboard {
   ForwardTypes: RankedList
   UserAgents: RankedList
 }
+
+/** Features that reject requests. The first ones are always shown, the rest only when they blocked something */
+export const blockedSources: { key: string, label: string, always?: boolean }[] = [
+  { key: 'scan', label: 'Scan protection', always: true },
+  { key: 'waf', label: 'WAF rules', always: true },
+  { key: 'exploit', label: 'Exploit checks', always: true },
+  { key: 'ratelimit', label: 'Rate limits' },
+  { key: 'access', label: 'Access rules' },
+  { key: 'captcha', label: 'CAPTCHA' },
+  { key: 'mtls', label: 'Client certificates' },
+  { key: 'plugin', label: 'Plugins' },
+  { key: 'vdir', label: 'Virtual directories' },
+  { key: 'defaultsite', label: 'Default site' },
+]
 
 export const maxRangeDays = 400
 

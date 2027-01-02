@@ -34,6 +34,7 @@ const (
 	maxRunning      = 3   //Analyses at the same time
 	maxItems        = 6   //Entries of a list in a result
 	maxModelName    = 200
+	maxLoggedAnswer = 500             //Characters of an answer that cannot be used
 	analysisTimeout = 3 * time.Minute //A model on the own hardware can be slow
 	checkTimeout    = time.Minute     //It may have to be loaded first
 )
@@ -264,7 +265,12 @@ func (m *Manager) Analyze(event *secevents.Event) (Result, error) {
 	wanted := m.running[event.ID]
 	delete(m.running, event.ID)
 	if err != nil {
-		m.log(fmt.Sprintf("Event %d could not be analyzed", event.ID), err)
+		message := fmt.Sprintf("Event %d could not be analyzed", event.ID)
+		var unusable *unusableError
+		if errors.As(err, &unusable) {
+			message += fmt.Sprintf(", %d input and %d output tokens, answer %q", usage.Input, usage.Output, shorten(unusable.answer, maxLoggedAnswer))
+		}
+		m.log(message, err)
 		return Result{}, err
 	}
 	m.log(fmt.Sprintf("Event %d analyzed by %s, %d input and %d output tokens", event.ID, result.Model, usage.Input, usage.Output), nil)

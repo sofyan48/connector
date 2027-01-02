@@ -37,30 +37,36 @@ var verdicts = []string{"attack", "suspicious", "false_positive", "unclear"}
 // Values of Result.Outcome
 var outcomes = []string{"stopped", "probably_failed", "possibly_succeeded", "unknown"}
 
-// resultSchema is the form of the answer, see Result
-var resultSchema = map[string]any{
+// resultSchema is the form of the answer, see Result. Models write the fields in this order, so the
+// summary is the first one: some leave everything empty if they start with a list. A map would be sorted
+var resultSchema = json.RawMessage(`{
 	"type": "object",
-	"properties": map[string]any{
-		"verdict": map[string]any{"type": "string", "enum": verdicts},
-		"outcome": map[string]any{
-			"type": "string", "enum": outcomes,
-			"description": "How far the request got. unknown if the event does not tell",
+	"properties": {
+		"summary": {
+			"type": "string",
+			"description": "What the client tried and why this is the verdict, in one to three plain sentences. Never empty: if the event is unclear, tell what it shows and what is missing"
 		},
-		"summary": map[string]any{
-			"type":        "string",
-			"description": "What the client tried and why this is the verdict, in at most three plain sentences",
+		"evidence": {
+			"type": "array", "items": {"type": "string"},
+			"description": "One to four facts of the event that support the verdict, one short sentence each"
 		},
-		"evidence": map[string]any{
-			"type": "array", "items": map[string]any{"type": "string"},
-			"description": "Up to four facts of the event that support the verdict, one short sentence each",
+		"verdict": {"type": "string", "enum": ` + jsonList(verdicts) + `},
+		"outcome": {
+			"type": "string", "enum": ` + jsonList(outcomes) + `,
+			"description": "How far the request got. unknown if the event does not tell"
 		},
-		"steps": map[string]any{
-			"type": "array", "items": map[string]any{"type": "string"},
-			"description": "Up to four things to do next, one short sentence each. Empty if nothing is needed",
-		},
+		"steps": {
+			"type": "array", "items": {"type": "string"},
+			"description": "Up to four things to do next, one short sentence each. Empty if nothing is needed"
+		}
 	},
-	"required":             []string{"verdict", "outcome", "summary", "evidence", "steps"},
-	"additionalProperties": false,
+	"required": ["summary", "evidence", "verdict", "outcome", "steps"],
+	"additionalProperties": false
+}`)
+
+func jsonList(values []string) string {
+	js, _ := json.Marshal(values)
+	return string(js)
 }
 
 type promptEvent struct {

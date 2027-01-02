@@ -26,6 +26,29 @@ const (
 	StatusClassError                       //Upstream 4xx / 5xx responses and gateway failures
 )
 
+// blockedSources has the forward types of requests that are rejected by Connector's own
+// rules instead of being served by an upstream, with the feature that rejected them
+var blockedSources = map[string]string{
+	"scan-blocked":     "scan",        //Scan protection, including banned clients
+	"waf-blocked":      "waf",         //Custom WAF rule
+	"exploit-blocked":  "exploit",     //Exploit detection. Before WAF rules had their own type, also those
+	"ratelimit":        "ratelimit",   //Rate limit exceeded
+	"blacklist":        "access",      //Access rule blacklist
+	"whitelist":        "access",      //Access rule whitelist
+	"captcha-required": "captcha",     //Captcha challenge not passed
+	"mtls-blocked":     "mtls",        //Client certificate rejected
+	"plugin-deny":      "plugin",      //Dynamic capture plugin denied the request
+	"vdir-block":       "vdir",        //Virtual directory set to block access
+	"root-no_resp":     "defaultsite", //Unknown host dropped by the default site
+	"root-teapot":      "defaultsite", //Unknown host rejected by the default site
+}
+
+// BlockedSource returns the feature that rejects requests of the given forward type,
+// empty if requests of this type are not rejected
+func BlockedSource(forwardType string) string {
+	return blockedSources[forwardType]
+}
+
 // ClassifyRequest returns the status class of a recorded request
 func ClassifyRequest(ri RequestInfo) StatusClass {
 	if ri.Blocked {

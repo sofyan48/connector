@@ -19,6 +19,8 @@ exclude_dir = [
   "src/web",
   # Output of the Makefile
   "src/dist",
+  "docs/",
+  "img/"
 ]
 exclude_regex = ["_test\\.go$"]
 delay = 1000 # ms

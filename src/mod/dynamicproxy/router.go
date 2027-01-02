@@ -316,7 +316,7 @@ func (router *Router) handleWAFRules(w http.ResponseWriter, r *http.Request, sep
 		//The rest of the body cannot be read anymore, so the request cannot be forwarded
 		w.Header().Set("Connection", "close")
 		http.Error(w, http.StatusText(http.StatusRequestTimeout), http.StatusRequestTimeout)
-		router.logRequestWithResponseInfoAs(r, false, http.StatusRequestTimeout, "exploit-blocked:waf-body-timeout", "exploit-blocked", originalHostname, "blocked", sep, 0, "")
+		router.logRequestWithResponseInfoAs(r, false, http.StatusRequestTimeout, "exploit-blocked:waf-body-timeout", "waf-blocked", originalHostname, "blocked", sep, 0, "")
 		return true, clean
 	}
 	if rule == nil || rule.Action == exploits.WAFActionAllow {
@@ -331,8 +331,8 @@ func (router *Router) handleWAFRules(w http.ResponseWriter, r *http.Request, sep
 	recordMatch(secevents.ActionBlocked, rule)
 	statusCode := rule.DenyStatusCode()
 	http.Error(w, http.StatusText(statusCode), statusCode)
-	//Name the rule in the access log only, statistics count every block as "exploit-blocked"
+	//Name the rule in the access log only, statistics count every block of a WAF rule as "waf-blocked"
 	logClass := fmt.Sprintf("exploit-blocked:waf-%d", rule.Priority)
-	router.logRequestWithResponseInfoAs(r, false, statusCode, logClass, "exploit-blocked", originalHostname, "blocked", sep, 0, "")
+	router.logRequestWithResponseInfoAs(r, false, statusCode, logClass, "waf-blocked", originalHostname, "blocked", sep, 0, "")
 	return true, clean
 }

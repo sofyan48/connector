@@ -248,6 +248,8 @@ func TestUnusableAnswers(t *testing.T) {
 		"filter":          {fakeAPI{finishReason: "content_filter"}, "declined"},
 		"too long":        {fakeAPI{finishReason: "length", answer: testAnswer}, "too long"},
 		"no JSON":         {fakeAPI{finishReason: "stop", answer: "Hello"}, "usable"},
+		"empty":           {fakeAPI{finishReason: "stop"}, "it is empty"},
+		"empty form":      {fakeAPI{finishReason: "stop", answer: strings.Replace(testAnswer, "A scan.", "", 1)}, "no summary"},
 		"unknown verdict": {fakeAPI{finishReason: "stop", answer: strings.Replace(testAnswer, "attack", "safe", 1)}, "usable"},
 		"bad request":     {fakeAPI{status: http.StatusBadRequest}, "status 400): the reason"},
 		"no credits":      {fakeAPI{status: http.StatusTooManyRequests, code: "insufficient_quota"}, "no credits"},
@@ -261,6 +263,21 @@ func TestUnusableAnswers(t *testing.T) {
 		if _, ok := m.Result(testEvent()); ok {
 			t.Errorf("%s: saved", name)
 		}
+	}
+}
+
+func TestSummaryIsAskedFirst(t *testing.T) {
+	js, err := json.Marshal(resultSchema) //Fails if it is not valid JSON
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := -1
+	for _, name := range []string{"summary", "evidence", "verdict", "outcome", "steps"} {
+		position := strings.Index(string(js), `"`+name+`":{`)
+		if position <= last {
+			t.Errorf("%s is missing or not in order", name)
+		}
+		last = position
 	}
 }
 

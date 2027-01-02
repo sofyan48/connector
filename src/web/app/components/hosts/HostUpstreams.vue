@@ -5,6 +5,7 @@ import SelectField from '@/components/common/SelectField.vue'
 import SwitchField from '@/components/common/SwitchField.vue'
 import TextField from '@/components/common/TextField.vue'
 import { loadBalanceAlgorithms, type HostForm, type ProxyHost } from '@/lib/proxy'
+import TrafficFlow from './TrafficFlow.vue'
 import UpstreamEditor from './UpstreamEditor.vue'
 
 defineProps<{ host: ProxyHost }>()
@@ -13,15 +14,17 @@ const form = defineModel<HostForm>('form', { required: true })
 </script>
 
 <template>
-  <UpstreamEditor :host="host" @changed="$emit('changed')" />
+  <Columns aside>
+    <UpstreamEditor :host="host" @changed="$emit('changed')" />
 
-  <Columns>
     <SectionCard title="Load balancing and compatibility">
       <SelectField v-model="form.lbAlgorithm" label="Algorithm" :options="loadBalanceAlgorithms" :description="loadBalanceAlgorithms.find(({ value }) => value === form.lbAlgorithm)?.description" />
       <SwitchField v-model="form.ss" label="Sticky sessions" description="Keep sending a client to the same upstream" />
       <SwitchField v-model="form.dChunkedEnc" label="Disable chunked transfer encoding" description="For upstreams with a legacy HTTP server, such as Proxmox or OpenCloud" />
       <SwitchField v-model="form.forceHTTP11" label="Force HTTP/1.1" description="Do not use HTTP/2 to the upstream" />
     </SectionCard>
+
+    <TrafficFlow :host="host" />
 
     <SectionCard title="Uptime monitor" description="Checks the upstreams and stops using the ones that are offline.">
       <SwitchField v-model="form.monitorUptime" label="Monitor uptime" />

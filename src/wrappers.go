@@ -21,6 +21,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/sofyan48/connector/mod/dynamicproxy"
 	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
@@ -43,7 +44,7 @@ type TrafficMapUpstream struct {
 	Inactive     bool   `json:"inactive"`
 }
 
-// TrafficMapProxy represents a proxy rule node for the traffic flow diagram
+// TrafficMapProxy is a proxy rule with its upstreams, the payload for the traffic flow diagram
 type TrafficMapProxy struct {
 	Domain       string                `json:"domain"`
 	Disabled     bool                  `json:"disabled"`
@@ -51,24 +52,28 @@ type TrafficMapProxy struct {
 	Upstreams    []*TrafficMapUpstream `json:"upstreams"`
 }
 
-// TrafficMapData is the top-level payload for the traffic flow diagram
-type TrafficMapData struct {
-	Proxies       []*TrafficMapProxy `json:"proxies"`
-	TotalRequests int64              `json:"totalRequests"`
-}
-
-// HandleTrafficMapData returns all proxy rules with per-rule and per-upstream
-// traffic counts for today, used by the traffic flow diagram.
+// HandleTrafficMapData returns today's traffic counts of one proxy rule and its
+// upstreams, used by the traffic flow diagram of a host. It takes the matching
+// domain of the rule as host, so the cost does not grow with the number of hosts.
+//
+// Upstream requests are counted by address, so the count of an upstream that
+// several proxy rules use includes the requests of all of them.
 func HandleTrafficMapData(w http.ResponseWriter, r *http.Request) {
-	result := TrafficMapData{
-		Proxies:       []*TrafficMapProxy{},
-		TotalRequests: statisticCollector.DailySummary.TotalRequest,
+	host, err := utils.GetPara(r, "host")
+	if err != nil {
+		utils.SendErrorResponse(w, "host not given")
+		return
 	}
+	value, ok := dynamicProxyRouter.ProxyEndpoints.Load(strings.ToLower(host))
+	if !ok {
+		utils.SendErrorResponse(w, "proxy rule not found")
+		return
+	}
+	ep := value.(*dynamicproxy.ProxyEndpoint)
+	summary := statisticCollector.DailySummary
 
 	// Helper to look up today's request count for a given key
-	lookupCount := func(m interface {
-		Load(key interface{}) (interface{}, bool)
-	}, key string) int {
+	lookupCount := func(m *sync.Map, key string) int {
 		if v, ok := m.Load(key); ok {
 			if count, ok := v.(int); ok {
 				return count
@@ -77,37 +82,25 @@ func HandleTrafficMapData(w http.ResponseWriter, r *http.Request) {
 		return 0
 	}
 
-	dynamicProxyRouter.ProxyEndpoints.Range(func(_, value interface{}) bool {
-		ep := value.(*dynamicproxy.ProxyEndpoint)
-		proxyNode := &TrafficMapProxy{
-			Domain:       ep.RootOrMatchingDomain,
-			Disabled:     ep.Disabled,
-			RequestCount: lookupCount(statisticCollector.DailySummary.ProxyRules, ep.RootOrMatchingDomain),
-			Upstreams:    []*TrafficMapUpstream{},
-		}
-
-		for _, upstream := range ep.ActiveOrigins {
-			proxyNode.Upstreams = append(proxyNode.Upstreams, &TrafficMapUpstream{
+	result := TrafficMapProxy{
+		Domain:       ep.RootOrMatchingDomain,
+		Disabled:     ep.Disabled,
+		RequestCount: lookupCount(summary.ProxyRules, ep.RootOrMatchingDomain),
+		Upstreams:    []*TrafficMapUpstream{},
+	}
+	addUpstreams := func(upstreams []*loadbalance.Upstream, inactive bool) {
+		for _, upstream := range upstreams {
+			result.Upstreams = append(result.Upstreams, &TrafficMapUpstream{
 				Origin:       upstream.OriginIpOrDomain,
 				RequireTLS:   upstream.RequireTLS,
-				RequestCount: lookupCount(statisticCollector.DailySummary.UpstreamHostnames, upstream.OriginIpOrDomain),
+				RequestCount: lookupCount(summary.UpstreamHostnames, upstream.OriginIpOrDomain),
 				Weight:       upstream.Weight,
-				Inactive:     false,
+				Inactive:     inactive,
 			})
 		}
-		for _, upstream := range ep.InactiveOrigins {
-			proxyNode.Upstreams = append(proxyNode.Upstreams, &TrafficMapUpstream{
-				Origin:       upstream.OriginIpOrDomain,
-				RequireTLS:   upstream.RequireTLS,
-				RequestCount: lookupCount(statisticCollector.DailySummary.UpstreamHostnames, upstream.OriginIpOrDomain),
-				Weight:       upstream.Weight,
-				Inactive:     true,
-			})
-		}
-
-		result.Proxies = append(result.Proxies, proxyNode)
-		return true
-	})
+	}
+	addUpstreams(ep.ActiveOrigins, false)
+	addUpstreams(ep.InactiveOrigins, true)
 
 	js, _ := json.Marshal(result)
 	utils.SendJSONResponse(w, string(js))

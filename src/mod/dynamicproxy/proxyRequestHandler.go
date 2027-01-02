@@ -433,21 +433,6 @@ func (ep *ProxyEndpoint) shouldCollectStatistic(succ bool) bool {
 	return !ep.DisableErrorStatistic
 }
 
-// Forward types of requests that are rejected by Connector's own rules instead of being served by an upstream
-var blockedForwardTypes = map[string]bool{
-	"blacklist":        true, //Access rule blacklist
-	"whitelist":        true, //Access rule whitelist
-	"ratelimit":        true, //Rate limit exceeded
-	"exploit-blocked":  true, //Exploit detection
-	"scan-blocked":     true, //Scan protection
-	"captcha-required": true, //Captcha challenge not passed
-	"mtls-blocked":     true, //Client certificate rejected
-	"plugin-deny":      true, //Dynamic capture plugin denied the request
-	"vdir-block":       true, //Virtual directory set to block access
-	"root-no_resp":     true, //Unknown host dropped by the default site
-	"root-teapot":      true, //Unknown host rejected by the default site
-}
-
 // Log a request that has been served by an upstream, carrying the upstream response information for statistics
 func (router *Router) logUpstreamResponse(r *http.Request, statusCode int, forwardType string, originalHostname string, upstreamHostname string, endpoint *ProxyEndpoint, rrr *dpcore.ResponseRewriteRuleSet) {
 	router.logRequestWithResponseInfoAs(r, true, statusCode, forwardType, forwardType, originalHostname, upstreamHostname, endpoint, rrr.UpstreamLatency, rrr.UpstreamContentType)
@@ -518,7 +503,7 @@ func (router *Router) logRequestWithResponseInfoAs(r *http.Request, succ bool, s
 				RequestURL:                    r.Host + r.URL.EscapedPath(),
 				Target:                        originalHostname,
 				Upstream:                      upstreamHostname,
-				Blocked:                       blockedForwardTypes[statClass],
+				Blocked:                       statistic.BlockedSource(statClass) != "",
 				ProxyRule:                     endpoint.RootOrMatchingDomain,
 				UpstreamLatency:               upstreamLatency,
 				ContentType:                   contentType,

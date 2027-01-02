@@ -26,7 +26,24 @@ const (
 	maxErrorMessage = 200     //Characters of an error message of the server
 )
 
-var errUnusable = errors.New("the model did not give a usable answer, try again or use another model")
+// unusableError is an answer that is not a Result
+type unusableError struct {
+	reason string
+	answer string //Only for the log
+}
+
+func (e *unusableError) Error() string {
+	return "the model did not give a usable answer (" + e.reason + "), try again or use another model"
+}
+
+// shorten limits text of the server to one line of the given number of characters
+func shorten(text string, limit int) string {
+	characters := []rune(strings.Join(strings.Fields(text), " "))
+	if len(characters) > limit {
+		return string(characters[:limit]) + "..."
+	}
+	return string(characters)
+}
 
 type tokenUsage struct {
 	Input  int64 `json:"prompt_tokens"`
@@ -194,12 +211,8 @@ func readError(status int, content []byte) error {
 		} `json:"error"`
 	}{}
 	json.Unmarshal(content, &answer) //Other formats are only reported with their status
-	message := []rune(strings.Join(strings.Fields(answer.Error.Message), " "))
-	if len(message) > maxErrorMessage {
-		message = append(message[:maxErrorMessage], []rune("...")...)
-	}
 	code, _ := answer.Error.Code.(string)
-	return &statusError{status, code, string(message)}
+	return &statusError{status, code, shorten(answer.Error.Message, maxErrorMessage)}
 }
 
 func explainConnection(err error) error {
@@ -214,13 +227,19 @@ func explainConnection(err error) error {
 
 // parseResult validates the answer, as it is influenced by the text of the client
 func parseResult(text string) (Result, error) {
+	unusable := func(reason string) (Result, error) {
+		return Result{}, &unusableError{reason, text}
+	}
+	if strings.TrimSpace(text) == "" {
+		return unusable("it is empty")
+	}
 	//Some models write their thoughts before the JSON, or put it into a code block
 	if index := strings.LastIndex(text, "</think>"); index >= 0 {
 		text = text[index:]
 	}
 	start, end := strings.Index(text, "{"), strings.LastIndex(text, "}")
 	if start < 0 || end < start {
-		return Result{}, errUnusable
+		return unusable("it is not JSON")
 	}
 	answer := struct {
 		Verdict  string   `json:"verdict"`
@@ -229,10 +248,15 @@ func parseResult(text string) (Result, error) {
 		Evidence []string `json:"evidence"`
 		Steps    []string `json:"steps"`
 	}{}
-	if err := json.Unmarshal([]byte(text[start:end+1]), &answer); err != nil ||
-		!slices.Contains(verdicts, answer.Verdict) || !slices.Contains(outcomes, answer.Outcome) ||
-		strings.TrimSpace(answer.Summary) == "" {
-		return Result{}, errUnusable
+	switch err := json.Unmarshal([]byte(text[start:end+1]), &answer); {
+	case err != nil:
+		return unusable("its JSON is not valid")
+	case !slices.Contains(verdicts, answer.Verdict):
+		return unusable("its verdict is unknown")
+	case !slices.Contains(outcomes, answer.Outcome):
+		return unusable("its outcome is unknown")
+	case strings.TrimSpace(answer.Summary) == "":
+		return unusable("it has no summary")
 	}
 	return Result{
 		Verdict:  answer.Verdict,

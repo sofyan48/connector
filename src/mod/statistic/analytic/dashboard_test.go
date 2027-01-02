@@ -1,6 +1,9 @@
 package analytic
 
 import (
+	"encoding/json"
+	"maps"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -64,6 +67,7 @@ func TestBuildDashboardData(t *testing.T) {
 		{Date: day(0), Summary: &statistic.DailySummaryExport{
 			TotalRequest:    10,
 			RequestStatus:   statistic.RequestStatusExport{Success: 7, Redirect: 1, Blocked: 2},
+			ForwardTypes:    map[string]int{"host-http": 8, "scan-blocked": 1, "waf-blocked": 1},
 			RequestClientIp: map[string]int{"1.1.1.1": 4, "2.2.2.2": 3, "2001:db8::1": 3},
 			BotClientIp:     map[string]int{"2.2.2.2": 3, "1.1.1.1": 1}, //1.1.1.1 is mostly a browser
 			Referer:         map[string]int{"": 6, "https://www.bing.com/": 2, "https://a.example.com/": 2},
@@ -88,6 +92,9 @@ func TestBuildDashboardData(t *testing.T) {
 	}
 	if data.Current.TotalRequest != 10 || data.Current.Blocked != 2 || data.Current.UniqueVisitors != 3 {
 		t.Fatalf("unexpected current totals: %+v", data.Current)
+	}
+	if !maps.Equal(data.BlockedBy, map[string]int{"scan": 1, "waf": 1}) {
+		t.Fatalf("unexpected blocked sources: %v", data.BlockedBy)
 	}
 	if data.Previous.TotalRequest != 4 || data.Previous.Success != 4 || data.Previous.UniqueVisitors != 1 {
 		t.Fatalf("unexpected previous totals: %+v", data.Previous)
@@ -149,5 +156,22 @@ func TestRankMap(t *testing.T) {
 	}
 	if list.Items[0].Key != "b" || list.Items[1].Key != "c" || list.Items[2].Key != "d" {
 		t.Fatalf("unexpected ranking order: %+v", list.Items)
+	}
+}
+
+func TestHandleTodayTrend(t *testing.T) {
+	collector := &statistic.Collector{DailySummary: statistic.NewDailySummary()}
+	w := httptest.NewRecorder()
+	NewDataLoader(nil, collector).HandleTodayTrend(w, httptest.NewRequest("GET", "/api/analytic/today", nil))
+
+	var points []TrendPoint
+	if err := json.Unmarshal(w.Body.Bytes(), &points); err != nil {
+		t.Fatal(err)
+	}
+	if len(points) == 0 || len(points) > 24 || points[0].Label != "00:00" {
+		t.Fatalf("expected one point per hour up to now, got %+v", points)
+	}
+	if points[0].AvgMs != nil {
+		t.Errorf("an hour without requests must have no response time, got %v", *points[0].AvgMs)
 	}
 }
