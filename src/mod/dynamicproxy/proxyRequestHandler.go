@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/sofyan48/connector/mod/dynamicproxy/bodyguard"
@@ -125,10 +126,9 @@ func (h *ProxyHandler) hostRequest(w http.ResponseWriter, r *http.Request, targe
 	}
 	r.Header.Set("X-Forwarded-Host", r.Host)
 	r.Header.Set("X-Forwarded-Server", "connector-"+h.Parent.Option.HostUUID)
-	reqHostname := r.Host
 
 	/* Load balancing */
-	selectedUpstream, err := h.Parent.loadBalancer.GetRequestUpstreamTarget(w, r, target.ActiveOrigins, target.UseStickySession, target.DisableAutoFallback)
+	selectedUpstream, err := h.Parent.loadBalancer.GetRequestUpstreamTarget(w, r, target.ActiveOrigins, target.LoadBalanceAlgorithm, target.UseStickySession, target.DisableAutoFallback)
 	if err != nil {
 		serveProxyRequestError(w, 521, h.Parent, errorpage.ActionProxyError)
 		h.Parent.Option.Logger.PrintAndLog("proxy", "Failed to assign an upstream for this request", err)
@@ -136,15 +136,25 @@ func (h *ProxyHandler) hostRequest(w http.ResponseWriter, r *http.Request, targe
 		return
 	}
 
+	h.Parent.forwardWithFailover(w, r, target, selectedUpstream, func(upstream *loadbalance.Upstream, attempt *upstreamAttempt) {
+		h.forwardHostRequest(w, r, target, upstream, attempt)
+	})
+}
+
+// forwardHostRequest sends a host request to the upstream that was picked for it
+func (h *ProxyHandler) forwardHostRequest(w http.ResponseWriter, r *http.Request, target *ProxyEndpoint, selectedUpstream *loadbalance.Upstream, attempt *upstreamAttempt) {
+	reqHostname := r.Host
+
 	/* Upstream Host Swap (use to detect loopback to self) */
 	if h.upstreamHostSwap(w, r, selectedUpstream, target) {
 		//Request handled by the loopback handler
 		return
 	}
+	r = attempt.request(r)
 
 	/* WebSocket automatic proxy */
 	if isWebSocketRequest(r) {
-		h.hostWebSocketRequest(w, r, target, selectedUpstream)
+		h.hostWebSocketRequest(w, r, target, selectedUpstream, attempt)
 		return
 	}
 
@@ -193,33 +203,40 @@ func (h *ProxyHandler) hostRequest(w http.ResponseWriter, r *http.Request, targe
 		OnResponse:                     threatdetect.ResponseHook(r),
 	}
 	statusCode, err := selectedUpstream.ServeHTTP(w, r, rrr)
-
-	//validate the error
-	var dnsError *net.DNSError
-	upstreamHostname := selectedUpstream.OriginIpOrDomain
-	if err != nil {
-		if errors.Is(err, bodyguard.ErrStalled) {
-			serveStalledRequest(w)
-			h.Parent.logRequest(r, false, http.StatusRequestTimeout, "host-http", reqHostname, upstreamHostname, target)
-		} else if errors.As(err, &dnsError) {
-			serveProxyRequestError(w, 404, h.Parent, errorpage.ActionHostError)
-			h.Parent.logRequest(r, false, 404, "host-http", reqHostname, upstreamHostname, target)
-		} else if errors.Is(err, context.Canceled) {
-			//Request canceled by client, usually due to manual refresh before page load
-			http.Error(w, "Request canceled", http.StatusRequestTimeout)
-			h.Parent.logRequest(r, false, http.StatusRequestTimeout, "host-http", reqHostname, upstreamHostname, target)
-		} else {
-			serveProxyRequestError(w, 521, h.Parent, errorpage.ActionProxyError)
-			h.Parent.logRequest(r, false, 521, "host-http", reqHostname, upstreamHostname, target)
-		}
+	if err != nil && attempt.failover(err) {
 		return
 	}
 
-	h.Parent.logUpstreamResponse(r, statusCode, "host-http", reqHostname, upstreamHostname, target, rrr)
+	if err != nil {
+		h.Parent.serveHostError(w, r, target, reqHostname, selectedUpstream, err)
+		return
+	}
+
+	h.Parent.logUpstreamResponse(r, statusCode, "host-http", reqHostname, selectedUpstream.OriginIpOrDomain, target, rrr)
+}
+
+// serveHostError answers a host request that got no response from its upstream
+func (router *Router) serveHostError(w http.ResponseWriter, r *http.Request, target *ProxyEndpoint, reqHostname string, upstream *loadbalance.Upstream, err error) {
+	var dnsError *net.DNSError
+	statusCode := 521
+	if errors.Is(err, bodyguard.ErrStalled) {
+		statusCode = http.StatusRequestTimeout
+		serveStalledRequest(w)
+	} else if errors.As(err, &dnsError) {
+		statusCode = http.StatusNotFound
+		serveProxyRequestError(w, statusCode, router, errorpage.ActionHostError)
+	} else if errors.Is(err, context.Canceled) {
+		//Request canceled by client, usually due to manual refresh before page load
+		statusCode = http.StatusRequestTimeout
+		http.Error(w, "Request canceled", statusCode)
+	} else {
+		serveProxyRequestError(w, statusCode, router, errorpage.ActionProxyError)
+	}
+	router.logRequest(r, false, statusCode, "host-http", reqHostname, upstream.OriginIpOrDomain, target)
 }
 
 // hostWebSocketRequest proxies a host level WebSocket upgrade request via websocketproxy
-func (h *ProxyHandler) hostWebSocketRequest(w http.ResponseWriter, r *http.Request, target *ProxyEndpoint, selectedUpstream *loadbalance.Upstream) {
+func (h *ProxyHandler) hostWebSocketRequest(w http.ResponseWriter, r *http.Request, target *ProxyEndpoint, selectedUpstream *loadbalance.Upstream, attempt *upstreamAttempt) {
 	if target.DisableWebSocket {
 		http.Error(w, "WebSocket connections are disabled for this endpoint", http.StatusForbidden)
 		return
@@ -240,7 +257,9 @@ func (h *ProxyHandler) hostWebSocketRequest(w http.ResponseWriter, r *http.Reque
 	if selectedUpstream.RequireTLS {
 		u, _ = url.Parse("wss://" + wsRedirectionEndpoint + requestURL)
 	}
-	h.Parent.logRequest(r, true, 101, "host-websocket", r.Host, selectedUpstream.OriginIpOrDomain, target)
+	logRequest := sync.OnceFunc(func() {
+		h.Parent.logRequest(r, true, 101, "host-websocket", r.Host, selectedUpstream.OriginIpOrDomain, target)
+	})
 
 	if target.HeaderRewriteRules == nil {
 		target.HeaderRewriteRules = GetDefaultHeaderRewriteRules()
@@ -255,8 +274,18 @@ func (h *ProxyHandler) hostWebSocketRequest(w http.ResponseWriter, r *http.Reque
 		Timeout:                        target.WebsocketTimeout,
 		EnableTimeoutRefreshOnActivity: target.EnableTimeoutRefreshOnActivity,
 		RawByteForwarding:              target.EnableWebsocketRawForwarding,
+		OnDial: func(err error) bool {
+			if err != nil && attempt.failover(err) {
+				return true
+			}
+			logRequest() //Now, as the connection can stay open for long
+			return false
+		},
 	})
 	wspHandler.ServeHTTP(w, r)
+	if !attempt.failedOver() {
+		logRequest()
+	}
 }
 
 // Handle vdir type request

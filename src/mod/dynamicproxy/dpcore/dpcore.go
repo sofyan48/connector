@@ -459,8 +459,8 @@ func (p *ReverseProxy) ProxyHTTP(rw http.ResponseWriter, req *http.Request, rrr 
 	roundTripStart := time.Now()
 	res, err := transport.RoundTrip(outreq)
 	guard := bodyguard.From(req.Context())
-	guard.Answered()
 	if err != nil {
+		//The guard stays active, as the request can still go to another upstream
 		if guard.Stalled() {
 			return http.StatusRequestTimeout, bodyguard.ErrStalled
 		}
@@ -469,6 +469,7 @@ func (p *ReverseProxy) ProxyHTTP(rw http.ResponseWriter, req *http.Request, rrr 
 		}
 		return http.StatusBadGateway, err
 	}
+	guard.Answered()
 
 	// Report the upstream response time and content type back to the caller for statistics
 	rrr.UpstreamLatency = time.Since(roundTripStart)

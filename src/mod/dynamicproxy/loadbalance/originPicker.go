@@ -19,7 +19,7 @@ const (
 
 // GetRequestUpstreamTarget return the upstream target where this
 // request should be routed
-func (m *RouteManager) GetRequestUpstreamTarget(w http.ResponseWriter, r *http.Request, origins []*Upstream, useStickySession bool, disableAutoFallback bool) (*Upstream, error) {
+func (m *RouteManager) GetRequestUpstreamTarget(w http.ResponseWriter, r *http.Request, origins []*Upstream, algorithm string, useStickySession bool, disableAutoFallback bool) (*Upstream, error) {
 	if len(origins) == 0 {
 		return nil, errors.New("no upstream is defined for this host")
 	}
@@ -37,10 +37,9 @@ func (m *RouteManager) GetRequestUpstreamTarget(w http.ResponseWriter, r *http.R
 				return nil, errors.New("no online upstream is available for origin: " + r.Host)
 			}
 
-			//Get a random origin
-			targetOrigin, index, err := getRandomUpstreamByWeight(origins)
+			targetOrigin, index, err := m.pickUpstream(origins, algorithm)
 			if err != nil {
-				m.println("Unable to get random upstream", err)
+				m.println("Unable to pick an upstream", err)
 				targetOrigin = origins[0]
 				index = 0
 			}
@@ -55,7 +54,7 @@ func (m *RouteManager) GetRequestUpstreamTarget(w http.ResponseWriter, r *http.R
 		return origins[targetOriginId], nil
 	}
 
-	//No sticky session, get a random origin
+	//No sticky session
 	//Filter the offline origins (but only if there's more than 1 upstream and auto-fallback is not disabled)
 	originalUpstreamCount := len(origins)
 	origins = m.FilterOfflineOrigins(origins, originalUpstreamCount, disableAutoFallback)
@@ -63,8 +62,7 @@ func (m *RouteManager) GetRequestUpstreamTarget(w http.ResponseWriter, r *http.R
 		return nil, errors.New("no online upstream is available for origin: " + r.Host)
 	}
 
-	//Get a random origin
-	targetOrigin, _, err := getRandomUpstreamByWeight(origins)
+	targetOrigin, _, err := m.pickUpstream(origins, algorithm)
 	if err != nil {
 		m.println("Failed to get next origin", err)
 		targetOrigin = origins[0]
@@ -92,6 +90,7 @@ func (m *RouteManager) setSessionHandler(w http.ResponseWriter, r *http.Request,
 	session.Values["zr_sid_index"] = index
 	session.Options.MaxAge = 86400 //1 day
 	session.Options.Path = "/"
+	removeSessionCookie(w.Header()) //Of an upstream that was picked before for this request
 	err = session.Save(r, w)
 	if err != nil {
 		return err
@@ -123,6 +122,9 @@ func (m *RouteManager) getSessionHandler(r *http.Request, upstreams []*Upstream)
 			if !m.IsTargetOnline(originDomain) {
 				//Origin is offline
 				return -1, errors.New("origin is offline")
+			}
+			if upstream.recentlyUnreachable() {
+				return -1, errors.New("origin was unreachable a moment ago")
 			}
 
 			//Ok, the origin is still online

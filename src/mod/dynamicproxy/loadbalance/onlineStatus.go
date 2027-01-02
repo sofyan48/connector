@@ -82,5 +82,5 @@ func (m *RouteManager) FilterOfflineOrigins(origins []*Upstream, originalUpstrea
 		}
 	}
 
-	return onlineOrigins
+	return preferReachable(onlineOrigins)
 }

@@ -934,6 +934,17 @@ func ReverseProxyHandleEditEndpoint(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Load balancing algorithm, also only changed when the parameter is sent
+	loadBalanceAlgorithm := ""
+	_, loadBalanceAlgorithmSet := r.PostForm["lbAlgorithm"]
+	if loadBalanceAlgorithmSet {
+		loadBalanceAlgorithm, err = loadbalance.ParseAlgorithm(r.PostForm.Get("lbAlgorithm"))
+		if err != nil {
+			utils.SendErrorResponse(w, err.Error())
+			return
+		}
+	}
+
 	//Load the previous basic auth credentials from current proxy rules
 	targetProxyEntry, err := dynamicProxyRouter.LoadProxy(rootNameOrMatchingDomain)
 	if err != nil {
@@ -1007,6 +1018,9 @@ func ReverseProxyHandleEditEndpoint(w http.ResponseWriter, r *http.Request) {
 	newProxyEndpoint.MitigationAction = mitigationAction
 	if allowedMethodsSet {
 		newProxyEndpoint.AllowedMethods = allowedMethods
+	}
+	if loadBalanceAlgorithmSet {
+		newProxyEndpoint.LoadBalanceAlgorithm = loadBalanceAlgorithm
 	}
 	newProxyEndpoint.Tags = tags
 

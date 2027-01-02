@@ -3,6 +3,7 @@ package loadbalance
 import (
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -30,6 +31,8 @@ type RouteManager struct {
 	OnlineStatus sync.Map //Store the online status notify by uptime monitor
 	Options      Options  //Options for the load balancer
 
+	turnMutex sync.Mutex //For Upstream.turn
+
 	cacheTicker     *time.Ticker //Ticker for cache cleanup
 	cacheTickerStop chan bool    //Stop the cache cleanup
 }
@@ -43,15 +46,17 @@ type Upstream struct {
 	SkipWebSocketOriginCheck bool   //Skip origin check on websocket upgrade connections
 
 	//Load balancing configs
-	Weight int //Random weight for round robin, 0 for fallback only
+	Weight int //Share of the requests compared to the other upstreams, 0 for fallback only
 
 	//HTTP Transport Config
 	MaxConn          int   //Maxmium idle connections kept open to this upstream dpcore instance
 	RespTimeout      int64 //Response header timeout in milliseconds
 	DisableKeepAlive bool  //Do not reuse upstream connections, for servers that close after every response
 
-	//currentConnectionCounts atomic.Uint64 //Counter for number of client currently connected
-	proxy *dpcore.ReverseProxy
+	proxy            *dpcore.ReverseProxy
+	unreachableUntil atomic.Int64 //Unix time in nanoseconds, see failover.go
+	active           atomic.Int64 //Requests in progress, see algorithm.go
+	turn             int          //State of the round robin, guarded by RouteManager.turnMutex
 }
 
 // Create a new load balancer

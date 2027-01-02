@@ -243,9 +243,21 @@ func (m *Monitor) UpdateReocrdsAfterConfigChange() { // Populate the Record map 
 	m.logMutex.Unlock()
 }
 
+// notifyState reports the result of a check, unless the target was removed while it ran. Nothing
+// would correct the state of such a target later
+func (m *Monitor) notifyState(target *Target, isOnline bool) {
+	m.targetMutex.Lock()
+	defer m.targetMutex.Unlock()
+	if slices.ContainsFunc(m.Config.Targets, func(t *Target) bool { return t.URL == target.URL }) {
+		m.Config.OnlineStateNotify(target.URL, isOnline)
+	}
+}
+
 // SetTargets replaces the full target list atomically.
 // New targets are placed in the online list; targets that were previously
 // offline and still exist in the new set are kept in the offline list.
+// A target that is not monitored anymore is reported as online, as no check
+// would find out that it is back.
 func (m *Monitor) SetTargets(newTargets []*Target) {
 	m.targetMutex.Lock()
 	defer m.targetMutex.Unlock()
@@ -275,6 +287,15 @@ func (m *Monitor) SetTargets(newTargets []*Target) {
 
 	m.onlineTargets = newOnline
 	m.offlineTargets = newOffline
+	monitored := make(map[string]bool, len(newTargets))
+	for _, t := range newTargets {
+		monitored[t.URL] = true
+	}
+	for _, t := range m.Config.Targets {
+		if !monitored[t.URL] {
+			m.Config.OnlineStateNotify(t.URL, true)
+		}
+	}
 	m.Config.Targets = newTargets
 	m.UpdateReocrdsAfterConfigChange()
 }

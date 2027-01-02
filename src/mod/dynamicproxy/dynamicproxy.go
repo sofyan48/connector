@@ -21,6 +21,7 @@ import (
 	"github.com/sofyan48/connector/mod/dynamicproxy/captcha"
 	"github.com/sofyan48/connector/mod/dynamicproxy/dpcore"
 	"github.com/sofyan48/connector/mod/dynamicproxy/errorpage"
+	"github.com/sofyan48/connector/mod/dynamicproxy/loadbalance"
 	"github.com/sofyan48/connector/mod/dynamicproxy/scanprotect"
 	"github.com/sofyan48/connector/mod/dynamicproxy/secevents"
 	"github.com/sofyan48/connector/mod/dynamicproxy/threatdetect"
@@ -489,7 +490,7 @@ func (router *Router) handleNonTLSRequest(w http.ResponseWriter, r *http.Request
 		}
 	}
 
-	selectedUpstream, err := router.loadBalancer.GetRequestUpstreamTarget(w, r, sep.ActiveOrigins, sep.UseStickySession, sep.DisableAutoFallback)
+	selectedUpstream, err := router.loadBalancer.GetRequestUpstreamTarget(w, r, sep.ActiveOrigins, sep.LoadBalanceAlgorithm, sep.UseStickySession, sep.DisableAutoFallback)
 	if err != nil {
 		serveProxyRequestError(w, 404, router, errorpage.ActionHostError)
 		router.Option.Logger.PrintAndLog("dprouter", "failed to get upstream for hostname", err)
@@ -497,8 +498,15 @@ func (router *Router) handleNonTLSRequest(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	router.forwardWithFailover(w, r, sep, selectedUpstream, func(upstream *loadbalance.Upstream, attempt *upstreamAttempt) {
+		router.forwardNonTLSRequest(w, attempt.request(r), sep, upstream, attempt)
+	})
+}
+
+// forwardNonTLSRequest sends a plain HTTP request to the upstream that was picked for it
+func (router *Router) forwardNonTLSRequest(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint, selectedUpstream *loadbalance.Upstream, attempt *upstreamAttempt) {
 	if isWebSocketRequest(r) {
-		proxyHandler.hostWebSocketRequest(w, r, sep, selectedUpstream)
+		router.mux.(*ProxyHandler).hostWebSocketRequest(w, r, sep, selectedUpstream, attempt)
 		return
 	}
 
@@ -516,7 +524,7 @@ func (router *Router) handleNonTLSRequest(w http.ResponseWriter, r *http.Request
 		endpointProxyRewriteRules = sep.HeaderRewriteRules
 	}
 
-	selectedUpstream.ServeHTTP(w, r, &dpcore.ResponseRewriteRuleSet{
+	_, err := selectedUpstream.ServeHTTP(w, r, &dpcore.ResponseRewriteRuleSet{
 		ProxyDomain:             selectedUpstream.OriginIpOrDomain,
 		OriginalHost:            originalHostHeader,
 		UseTLS:                  selectedUpstream.RequireTLS,
@@ -531,6 +539,9 @@ func (router *Router) handleNonTLSRequest(w http.ResponseWriter, r *http.Request
 		AltSvc:                  router.getAltSvcValue(),
 		OnResponse:              threatdetect.ResponseHook(r),
 	})
+	if err != nil && !attempt.failover(err) {
+		router.serveHostError(w, r, sep, originalHostHeader, selectedUpstream, err)
+	}
 }
 
 func (router *Router) handleCaptchaGating(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint) (handled bool, challenged bool) {

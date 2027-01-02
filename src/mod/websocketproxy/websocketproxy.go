@@ -75,6 +75,10 @@ type Options struct {
 	Timeout                        int64                        //Connection timeout in seconds, its meaning depends on EnableTimeoutRefreshOnActivity
 	EnableTimeoutRefreshOnActivity bool                         //true: Timeout is an idle timeout, 0 means 300 seconds. false: Timeout is the max connection lifetime, 0 means no limit
 	RawByteForwarding              bool                         //Copy bytes as-is after the handshake instead of re-sending each message, see rawforward.go
+
+	//OnDial is called once with the result of the handshake with the backend, optional. The error is
+	//nil if the backend answered. Return true to take over the response to the client after an error
+	OnDial func(err error) (handled bool)
 }
 
 // ProxyHandler returns a new http.Handler interface that reverse proxies the
@@ -102,6 +106,11 @@ func NewProxy(target *url.URL, options Options) *WebsocketProxy {
 	}
 
 	return wsprox
+}
+
+// dialed reports the result of the backend handshake, see Options.OnDial
+func (w *WebsocketProxy) dialed(err error) (handled bool) {
+	return w.Options.OnDial != nil && w.Options.OnDial(err) && err != nil
 }
 
 // Utilities function for log printing
@@ -260,7 +269,15 @@ func (w *WebsocketProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 	// opening a new TCP connection time for each request. This should be
 	// optional:
 	// http://tools.ietf.org/html/draft-ietf-hybi-websocket-multiplexing-01
-	connBackend, resp, err := dialer.Dial(backendURL.String(), requestHeader)
+	connBackend, resp, err := dialer.DialContext(req.Context(), backendURL.String(), requestHeader)
+	dialErr := err
+	if resp != nil {
+		//It answered, even if it refused the handshake
+		dialErr = nil
+	}
+	if w.dialed(dialErr) {
+		return
+	}
 	if err != nil {
 		w.Println("Couldn't dial to remote backend url "+backendURL.String(), err)
 		if resp != nil {

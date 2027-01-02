@@ -1,6 +1,7 @@
 package uptime
 
 import (
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -8,6 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/sofyan48/connector/mod/info/logger"
 )
 
 // This test reproduces GitHub issue #1241: getWebsiteStatus used to leak one
@@ -104,4 +107,57 @@ func TestOnCheck(t *testing.T) {
 			t.Fatal("no result")
 		}
 	}
+}
+
+// A target must not stay offline once it is not monitored anymore, as no check would bring it back
+func TestRemovedTargetIsOnline(t *testing.T) {
+	arrived, release := make(chan bool, 10), make(chan bool)
+	failing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		arrived <- true
+		<-release
+		panic(http.ErrAbortHandler)
+	}))
+	defer failing.Close()
+	var mutex sync.Mutex
+	states := map[string]bool{}
+	log, err := logger.NewFmtLogger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	removed := &Target{ID: "removed", URL: failing.URL, Protocol: "http"}
+	kept := &Target{ID: "kept", URL: "http://kept.invalid", Protocol: "http"}
+	m := &Monitor{
+		Config: &Config{Logger: log, Targets: []*Target{removed, kept}, OnlineStateNotify: func(url string, isOnline bool) {
+			mutex.Lock()
+			defer mutex.Unlock()
+			states[url] = isOnline
+		}},
+		//A first failed check is not reported
+		OnlineStatusLog: map[string][]*Record{"removed": {{}}, "kept": {{}}},
+	}
+	check := func(step string, want map[string]bool) {
+		t.Helper()
+		mutex.Lock()
+		defer mutex.Unlock()
+		if !maps.Equal(states, want) {
+			t.Errorf("%s: got %v, want %v", step, states, want)
+		}
+	}
+
+	m.notifyState(removed, false)
+	m.notifyState(kept, false)
+	check("both are offline", map[string]bool{removed.URL: false, kept.URL: false})
+
+	//Removed while a check of it is running, which fails afterwards
+	done := make(chan bool)
+	go func() {
+		m.getWebsiteStatusWithLatency(removed, 10*time.Second)
+		close(done)
+	}()
+	<-arrived
+	m.SetTargets([]*Target{kept})
+	check("one was removed", map[string]bool{removed.URL: true, kept.URL: false})
+	close(release)
+	<-done
+	check("its last check failed", map[string]bool{removed.URL: true, kept.URL: false})
 }

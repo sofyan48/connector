@@ -106,6 +106,9 @@ func (w *WebsocketProxy) serveRawForward(rw http.ResponseWriter, req *http.Reque
 	}
 
 	res, err := transport.RoundTrip(outReq)
+	if w.dialed(err) {
+		return
+	}
 	if err != nil {
 		w.Println("Couldn't dial to remote backend url "+backendURL.String(), err)
 		http.Error(rw, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)

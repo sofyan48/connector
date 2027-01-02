@@ -249,3 +249,58 @@ func TestEditHostKeepsCaptchaExceptions(t *testing.T) {
 	check("turn off", edit(url.Values{}), false, "")
 	check("turn on again", edit(captchaOn("third")), true, "third")
 }
+
+// Clients that do not know the setting must not reset it, and a typo must not be saved
+func TestEditHostLoadBalanceAlgorithm(t *testing.T) {
+	oldRouter, oldBalancer, oldFolder := dynamicProxyRouter, loadBalancer, CONF_HTTP_PROXY
+	defer func() { dynamicProxyRouter, loadBalancer, CONF_HTTP_PROXY = oldRouter, oldBalancer, oldFolder }()
+	CONF_HTTP_PROXY = t.TempDir()
+	log, err := logger.NewFmtLogger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	loadBalancer = loadbalance.NewLoadBalancer(&loadbalance.Options{SystemUUID: "test", Logger: log})
+	defer loadBalancer.Close()
+	if dynamicProxyRouter, err = dynamicproxy.NewDynamicProxy(dynamicproxy.RouterOption{LoadBalancer: loadBalancer}); err != nil {
+		t.Fatal(err)
+	}
+	if err := (domainBackend{}).SetHost("example.com", "http://10.0.0.1:80"); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []struct {
+		form   url.Values
+		want   string
+		failed bool
+	}{
+		{url.Values{}, "", false},
+		{url.Values{"lbAlgorithm": {"round-robin"}}, "round-robin", false},
+		{url.Values{}, "round-robin", false},
+		{url.Values{"lbAlgorithm": {"fastest"}}, "round-robin", true},
+		{url.Values{"lbAlgorithm": {"least-connections"}}, "least-connections", false},
+		{url.Values{"lbAlgorithm": {"random"}}, "random", false},
+	} {
+		step.form.Set("rootname", "example.com")
+		request := httptest.NewRequest(http.MethodPost, "/api/proxy/edit", strings.NewReader(step.form.Encode()))
+		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		response := httptest.NewRecorder()
+		ReverseProxyHandleEditEndpoint(response, request)
+		if failed := strings.Contains(response.Body.String(), "error"); failed != step.failed {
+			t.Errorf("%v: got %s", step.form, response.Body)
+		}
+		running, err := dynamicProxyRouter.LoadProxy("example.com")
+		if err != nil {
+			t.Fatal(err)
+		}
+		content, err := os.ReadFile(filepath.Join(CONF_HTTP_PROXY, "example.com.config"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved := &dynamicproxy.ProxyEndpoint{}
+		if err := json.Unmarshal(content, saved); err != nil {
+			t.Fatal(err)
+		}
+		if running.LoadBalanceAlgorithm != step.want || step.want != "" && saved.LoadBalanceAlgorithm != step.want {
+			t.Errorf("%v: running %q, saved %q, want %q", step.form, running.LoadBalanceAlgorithm, saved.LoadBalanceAlgorithm, step.want)
+		}
+	}
+}

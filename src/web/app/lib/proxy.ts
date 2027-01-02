@@ -36,6 +36,8 @@ export interface ProxyHost {
   ActiveOrigins: Upstream[] | null
   InactiveOrigins: Upstream[] | null
   UseStickySession: boolean
+  /** Empty means random */
+  LoadBalanceAlgorithm: string
   Disabled: boolean
   ListeningPorts: string[] | null
   BypassGlobalTLS: boolean
@@ -113,6 +115,12 @@ export const authMethods = [
   { value: 4, label: 'Connector Auth' },
 ]
 
+export const loadBalanceAlgorithms = [
+  { value: 'random', label: 'Random', description: 'Every request goes to an upstream picked at random' },
+  { value: 'round-robin', label: 'Round robin', description: 'The upstreams take turns' },
+  { value: 'least-connections', label: 'Least connections', description: 'The upstream with the fewest requests in progress is next. Good for WebSockets, uploads and slow requests' },
+]
+
 export const mitigationActions = [
   { value: 0, label: '404 Not Found' },
   { value: 1, label: '403 Forbidden' },
@@ -165,6 +173,7 @@ export function toHostForm(host: ProxyHost) {
   const captcha = host.CaptchaConfig
   return {
     ss: host.UseStickySession,
+    lbAlgorithm: host.LoadBalanceAlgorithm || 'random',
     monitorUptime: !host.DisableUptimeMonitor,
     utmURI: host.UptimeMonitorURI ?? '',
     utmMethod: host.UptimeMonitorMethod || 'GET',

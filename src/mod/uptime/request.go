@@ -43,7 +43,7 @@ func (m *Monitor) getWebsiteStatusWithLatency(target *Target, timeout time.Durat
 		}
 
 		// Otherwise assume offline
-		m.Config.OnlineStateNotify(target.URL, false)
+		m.notifyState(target, false)
 		return false, 0, 0
 	}
 
@@ -58,7 +58,7 @@ func (m *Monitor) getWebsiteStatusWithLatency(target *Target, timeout time.Durat
 	} else {
 		succ = false
 	}
-	m.Config.OnlineStateNotify(target.URL, true)
+	m.notifyState(target, true)
 	return succ, diff, statusCode
 
 }
